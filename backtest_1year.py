@@ -6,8 +6,10 @@ under true institutional execution constraints:
 - Fixed 2.0R targets
 - Structural swing stop-loss
 - Fee-protected breakeven lock at +1.60R (locking +0.60R)
-- Strict ₹15,000 base capital sizing with max ₹120 loss/trade risk cap
-- Hard daily loss limit (-₹240)
+- Strict ₹25,000 base capital sizing (4x MIS = ₹95,000, 2 slots @ ₹47,500) with max ₹200 loss/trade risk cap
+- Hard daily loss limit (-₹400)
+- Entry window: 09:35 to 12:00 IST cutoff
+- Execution realism: adverse spread, latency slippage, unfilled/partial limit orders, stop-limit gaps
 - Itemized Zerodha and statutory transaction charges
 """
 from __future__ import annotations
@@ -15,7 +17,7 @@ from __future__ import annotations
 import os
 import math
 import json
-from datetime import datetime, date
+from datetime import datetime, date, time
 import numpy as np
 import pandas as pd
 
@@ -25,10 +27,12 @@ from backtest_3months import (
     load_preparsed_data,
     run_fast_backtest,
     friction_ratio_pct,
+    compute_equity_drawdown,
+    compute_sharpe_from_daily,
 )
 
 
-def compute_drawdown_series(daily_stats: list[dict], starting_capital: float = 15000.0):
+def compute_drawdown_series(daily_stats: list[dict], starting_capital: float = 25000.0):
     """Compute peak-to-trough equity curve drawdown statistics."""
     equity = starting_capital
     peak = starting_capital
@@ -57,22 +61,13 @@ def compute_drawdown_series(daily_stats: list[dict], starting_capital: float = 1
     }
 
 
-def compute_sharpe_ratio(daily_stats: list[dict], risk_free_rate_pct: float = 6.5) -> float:
+def compute_sharpe_ratio(
+    daily_stats: list[dict],
+    starting_capital: float = 25000.0,
+    risk_free_rate_pct: float = 6.5,
+) -> float:
     """Calculate annualized Sharpe ratio from daily realized returns."""
-    daily_pnls = [d.get("day_pnl", 0.0) for d in daily_stats]
-    if not daily_pnls or len(daily_pnls) < 10:
-        return 0.0
-
-    daily_returns = [pnl / 15000.0 for pnl in daily_pnls]
-    mean_ret = np.mean(daily_returns)
-    std_ret = np.std(daily_returns, ddof=1)
-    if std_ret <= 0.0:
-        return 0.0
-
-    rf_daily = (risk_free_rate_pct / 100.0) / 252.0
-    excess_daily = mean_ret - rf_daily
-    annualized_sharpe = (excess_daily / std_ret) * math.sqrt(252)
-    return round(float(annualized_sharpe), 2)
+    return compute_sharpe_from_daily(daily_stats, starting_capital, risk_free_rate_pct)
 
 
 def main():
@@ -88,12 +83,16 @@ def main():
     preloaded = load_preparsed_data(all_symbols)
     print("Pre-parsed data loaded successfully into memory!\n")
 
-    # Get all available trading sessions for the benchmark
-    nsei_dates = sorted(set(preloaded['NSEI']['df']['Datetime'].dt.date))
-    print(f"Available historical benchmark trading sessions: {len(nsei_dates)}")
-    print(f"Date Range: {nsei_dates[0]} to {nsei_dates[-1]}")
+    # Isolate strict 1-year trailing window (exact 12 calendar months up to latest available session)
+    all_nsei_dates = sorted(set(preloaded['NSEI']['df']['Datetime'].dt.date))
+    end_d = all_nsei_dates[-1]
+    start_1y = date(end_d.year - 1, end_d.month, end_d.day)
+    nsei_dates = [d for d in all_nsei_dates if d >= start_1y]
+    print(f"Available benchmark sessions in dataset: {len(all_nsei_dates)} ({all_nsei_dates[0]} to {end_d})")
+    print(f"1-Year Audit Window ({len(nsei_dates)} sessions): {nsei_dates[0]} to {nsei_dates[-1]}")
 
-    print("\nExecuting APEX-3 conservative next-bar execution replay across all sessions...")
+    starting_capital = 25000.0
+    print("\nExecuting APEX-3 execution-realistic next-bar replay (Rs. 25,000, 12:00 cutoff, 20-stock radar)...")
     res_1y = run_fast_backtest(
         data=preloaded,
         watchlist_symbols=watchlist,
@@ -101,13 +100,13 @@ def main():
         use_fixed_target=True,
         trail_enabled=False,
         max_slots=2,
+        starting_capital=starting_capital,
+        entry_cutoff_time=time(12, 0),
         session_dates=nsei_dates,
     )
 
-    dd_stats = compute_drawdown_series(res_1y['daily_stats'], starting_capital=15000.0)
-    sharpe = compute_sharpe_ratio(res_1y['daily_stats'], risk_free_rate_pct=6.5)
-
-    starting_capital = 15000.0
+    dd_stats = compute_equity_drawdown(res_1y['trades'], starting_capital=starting_capital)
+    sharpe = compute_sharpe_ratio(res_1y['daily_stats'], starting_capital=starting_capital, risk_free_rate_pct=6.5)
     ending_capital = res_1y['ending_capital']
     total_trades = res_1y['total_trades']
     win_trades = res_1y['winning_trades']
@@ -229,6 +228,8 @@ def main():
             "max_drawdown_inr": dd_stats["max_drawdown_inr"],
             "max_drawdown_pct": dd_stats["max_drawdown_pct"],
             "sharpe_ratio": sharpe,
+            "entry_cutoff": "12:00",
+            "execution_realism": res_1y["execution_realism"],
             "charges_breakdown": res_1y["charge_breakdown"],
             "monthly_summary": monthly_rows,
             "quarterly_summary": quarterly_rows,

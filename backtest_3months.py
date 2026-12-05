@@ -66,6 +66,50 @@ def friction_ratio_pct(gross_profit: float, total_charges: float) -> float:
     return round((total_charges / gross_profit) * 100.0, 2)
 
 
+def compute_equity_drawdown(trades: list[dict], starting_capital: float) -> dict:
+    """Compute true trade-by-trade peak-to-trough equity drawdown anchored to starting_capital."""
+    equity = float(starting_capital)
+    peak = equity
+    max_dd_inr = 0.0
+    max_dd_pct = 0.0
+
+    for t in trades:
+        equity += float(t.get("net_pnl", 0.0))
+        if equity > peak:
+            peak = equity
+        dd_inr = peak - equity
+        dd_pct = (dd_inr / peak) * 100.0 if peak > 0 else 0.0
+        if dd_inr > max_dd_inr:
+            max_dd_inr = dd_inr
+        if dd_pct > max_dd_pct:
+            max_dd_pct = dd_pct
+
+    return {
+        "max_drawdown_inr": round(max_dd_inr, 2),
+        "max_drawdown_pct": round(max_dd_pct, 2),
+        "peak_equity": round(peak, 2),
+        "final_equity": round(equity, 2),
+    }
+
+
+def compute_sharpe_from_daily(
+    daily_stats: list[dict],
+    starting_capital: float,
+    risk_free_rate_pct: float = 6.5,
+) -> float:
+    """Calculate annualized Sharpe ratio from realized daily returns over true starting_capital."""
+    if not daily_stats or len(daily_stats) < 10 or starting_capital <= 0:
+        return 0.0
+    daily_returns = [float(d.get("day_pnl", 0.0)) / starting_capital for d in daily_stats]
+    mean_ret = sum(daily_returns) / len(daily_returns)
+    variance = sum((r - mean_ret) ** 2 for r in daily_returns) / max(1, len(daily_returns) - 1)
+    std_ret = math.sqrt(variance)
+    if std_ret <= 0.0:
+        return 0.0
+    rf_daily = (risk_free_rate_pct / 100.0) / 252.0
+    return round(((mean_ret - rf_daily) / std_ret) * math.sqrt(252), 2)
+
+
 def resolve_bar_exit(
     side: Side,
     *,
@@ -458,14 +502,18 @@ def run_fast_backtest(
     starting_capital: float = None,
     session_dates: list = None,
     execution_spread_bps: float = 4.0,
+    latency_slippage_bps: float = 2.0,
+    realistic_partial_fills: bool = True,
     min_stop_distance_pct: float = None,
 ) -> dict:
-    """Replay completed-bar signals with conservative next-bar execution."""
+    """Replay completed-bar signals with execution-realistic fills (spread, latency slippage, partial/unfilled limits, stop gaps, and drawdown)."""
     config = load_config()
     cap = starting_capital if starting_capital is not None else float(getattr(config, "base_capital_inr", 25000.0))
     cutoff_time = entry_cutoff_time if entry_cutoff_time is not None else config.schedule.get_time("entry_cutoff")
     min_stop_dist = min_stop_distance_pct if min_stop_distance_pct is not None else float(getattr(config.signal, "min_stop_distance_pct", 0.0055))
     max_stop_dist = float(getattr(config.signal, "max_stop_distance_pct", 0.0090))
+    max_entry_slip_pct = float(getattr(config.entry, "max_slippage_pct", 0.15)) / 100.0
+    sl_limit_buf_pct = float(getattr(config.stops, "sl_limit_buffer_pct", 0.25)) / 100.0
 
     nifty_candles = data['NSEI']['candles']
     nifty_df = data['NSEI']['df']
@@ -489,6 +537,9 @@ def run_fast_backtest(
 
     trades = []
     daily_stats = []
+    unfilled_limit_skips = 0
+    partial_fills_count = 0
+    stop_gap_events = 0
 
     adr_by_symbol_and_date = {}
     for sym in watchlist_symbols:
@@ -577,10 +628,36 @@ def run_fast_backtest(
 
                 if can_fill:
                     s_bar = data[sym]['candles'][s_idx]
-                    gap_pct = abs(s_bar.open - pending['signal_price']) / pending['signal_price']
-                    if gap_pct <= 0.0015:
-                        side = pending['side']
-                        entry_price = round(s_bar.open + 0.05 if side == Side.BUY else s_bar.open - 0.05, 2)
+                    side = pending['side']
+                    sig_px = pending['signal_price']
+                    # Bounded marketable LIMIT entry cap (signal_price +/- max_entry_slip_pct)
+                    if side == Side.BUY:
+                        cap_price = round(math.floor((sig_px * (1.0 + max_entry_slip_pct)) / 0.05 + 1e-10) * 0.05, 2)
+                        # Unfilled limit order: bar opened above cap and never pulled back inside limit
+                        if s_bar.open > cap_price and s_bar.low > cap_price:
+                            unfilled_limit_skips += 1
+                            can_fill = False
+                        elif s_bar.open > cap_price:
+                            entry_price = cap_price
+                        else:
+                            entry_price = min(
+                                cap_price,
+                                apply_adverse_spread(s_bar.open, Side.BUY, execution_spread_bps + latency_slippage_bps, 0.05),
+                            )
+                    else:
+                        cap_price = round(math.ceil((sig_px * (1.0 - max_entry_slip_pct)) / 0.05 - 1e-10) * 0.05, 2)
+                        if s_bar.open < cap_price and s_bar.high < cap_price:
+                            unfilled_limit_skips += 1
+                            can_fill = False
+                        elif s_bar.open < cap_price:
+                            entry_price = cap_price
+                        else:
+                            entry_price = max(
+                                cap_price,
+                                apply_adverse_spread(s_bar.open, Side.SELL, execution_spread_bps + latency_slippage_bps, 0.05),
+                            )
+
+                    if can_fill:
                         levels = compute_initial_stop_and_target(
                             side=side,
                             entry_price=entry_price,
@@ -607,9 +684,27 @@ def run_fast_backtest(
                                 risk_cap=risk_cap,
                                 target_r=target_r,
                                 costs=config.costs,
-                                spread_bps=0.0,
+                                spread_bps=execution_spread_bps,
                                 tick_size=0.05,
                             )
+
+                            # Partial fill simulation when opening move already consumes >50% of limit buffer
+                            is_partial = False
+                            if qty > 1 and realistic_partial_fills and sig_px > 0:
+                                drift_ratio = abs(s_bar.open - sig_px) / sig_px
+                                if drift_ratio > (max_entry_slip_pct * 0.50):
+                                    partial_qty = max(1, math.floor(qty * 0.75))
+                                    if partial_qty < qty:
+                                        qty = partial_qty
+                                        partial_fills_count += 1
+                                        is_partial = True
+                                        # Re-check 18% fee-to-profit ratio on reduced partial quantity
+                                        t_buy = entry_price if side == Side.BUY else target_price
+                                        t_sell = target_price if side == Side.BUY else entry_price
+                                        p_charges = calculate_charges(t_buy, t_sell, qty, config.costs)["total_charges"]
+                                        p_gross_win = abs(target_price - entry_price) * qty
+                                        if p_gross_win <= 0 or (p_charges / p_gross_win) > 0.18:
+                                            qty = 0
 
                             if qty > 0:
                                 open_positions[sym] = {
@@ -622,6 +717,7 @@ def run_fast_backtest(
                                     'current_stop': levels.initial_stop,
                                     'target_price': target_price,
                                     'quantity': qty,
+                                    'partial_fill': is_partial,
                                     'entry_time': current_dt,
                                     'r_rupees': r_dist,
                                     'unrealized_r': 0.0,
@@ -644,30 +740,43 @@ def run_fast_backtest(
                 if pos['side'] == Side.BUY:
                     stop_hit = s_bar.low <= pos['current_stop']
                     target_hit = pos['target_price'] > 0 and s_bar.high >= pos['target_price']
-                    if stop_hit and target_hit:
-                        exit_price = min(pos['current_stop'], s_bar.open)
-                        exit_reason = 'FEE_LOCK_STOP' if pos['fee_lock_applied'] else 'STOP_LOSS'
-                    elif stop_hit:
-                        exit_price = min(pos['current_stop'], s_bar.open)
-                        exit_reason = 'FEE_LOCK_STOP' if pos['fee_lock_applied'] else 'STOP_LOSS'
+                    if stop_hit:
+                        stop_limit_floor = pos['current_stop'] * (1.0 - sl_limit_buf_pct)
+                        if s_bar.open < stop_limit_floor:
+                            stop_gap_events += 1
+                            exit_price = apply_adverse_spread(
+                                s_bar.open, Side.SELL, execution_spread_bps + latency_slippage_bps, 0.05
+                            )
+                            exit_reason = 'FEE_LOCK_GAP_EXIT' if pos['fee_lock_applied'] else 'STOP_LIMIT_GAP_EXIT'
+                        else:
+                            raw_stop_px = min(pos['current_stop'], s_bar.open)
+                            exit_price = apply_adverse_spread(raw_stop_px, Side.SELL, execution_spread_bps, 0.05)
+                            exit_reason = 'FEE_LOCK_STOP' if pos['fee_lock_applied'] else 'STOP_LOSS'
                     elif target_hit:
                         exit_price = pos['target_price']
                         exit_reason = 'TARGET_HIT'
                 else:
                     stop_hit = s_bar.high >= pos['current_stop']
                     target_hit = pos['target_price'] > 0 and s_bar.low <= pos['target_price']
-                    if stop_hit and target_hit:
-                        exit_price = max(pos['current_stop'], s_bar.open)
-                        exit_reason = 'FEE_LOCK_STOP' if pos['fee_lock_applied'] else 'STOP_LOSS'
-                    elif stop_hit:
-                        exit_price = max(pos['current_stop'], s_bar.open)
-                        exit_reason = 'FEE_LOCK_STOP' if pos['fee_lock_applied'] else 'STOP_LOSS'
+                    if stop_hit:
+                        stop_limit_ceil = pos['current_stop'] * (1.0 + sl_limit_buf_pct)
+                        if s_bar.open > stop_limit_ceil:
+                            stop_gap_events += 1
+                            exit_price = apply_adverse_spread(
+                                s_bar.open, Side.BUY, execution_spread_bps + latency_slippage_bps, 0.05
+                            )
+                            exit_reason = 'FEE_LOCK_GAP_EXIT' if pos['fee_lock_applied'] else 'STOP_LIMIT_GAP_EXIT'
+                        else:
+                            raw_stop_px = max(pos['current_stop'], s_bar.open)
+                            exit_price = apply_adverse_spread(raw_stop_px, Side.BUY, execution_spread_bps, 0.05)
+                            exit_reason = 'FEE_LOCK_STOP' if pos['fee_lock_applied'] else 'STOP_LOSS'
                     elif target_hit:
                         exit_price = pos['target_price']
                         exit_reason = 'TARGET_HIT'
 
                 if exit_price is None and bar_time >= time(14, 55):
-                    exit_price = s_bar.close
+                    exit_side = Side.SELL if pos['side'] == Side.BUY else Side.BUY
+                    exit_price = apply_adverse_spread(s_bar.close, exit_side, execution_spread_bps, 0.05)
                     exit_reason = 'EOD_FLATTEN_1455'
 
                 if exit_price is not None:
@@ -870,6 +979,8 @@ def run_fast_backtest(
         round((tot_charges / gross_pnl) * 100.0, 2)
         if gross_pnl > 0 else float("inf")
     )
+    dd_stats = compute_equity_drawdown(trades, cap)
+    sharpe = compute_sharpe_from_daily(daily_stats, cap)
 
     return {
         'total_trades': len(trades),
@@ -889,6 +1000,17 @@ def run_fast_backtest(
         'friction_ratio_winning_profit_pct': friction_ratio_win,
         'friction_ratio_net_gross_pct': friction_ratio_ng,
         'ending_capital': round(current_capital, 2),
+        'max_drawdown_inr': dd_stats['max_drawdown_inr'],
+        'max_drawdown_pct': dd_stats['max_drawdown_pct'],
+        'peak_equity': dd_stats['peak_equity'],
+        'sharpe_ratio': sharpe,
+        'execution_realism': {
+            'spread_bps': execution_spread_bps,
+            'latency_slippage_bps': latency_slippage_bps,
+            'unfilled_limit_skips': unfilled_limit_skips,
+            'partial_fills_count': partial_fills_count,
+            'stop_gap_events': stop_gap_events,
+        },
         'trades': trades,
         'daily_stats': daily_stats,
     }
@@ -904,7 +1026,7 @@ if __name__ == '__main__':
     print("Data loaded successfully!")
 
     three_month_dates = sorted(set(preloaded['NSEI']['df']['Datetime'].dt.date))[-57:]
-    print(f"\n--- Conservative Replay: next-bar fills, fixed 2R, exact charges ({len(three_month_dates)} sessions) ---")
+    print(f"\n--- Execution-Realistic Replay: spread+latency+partial/unfilled+stop-gaps ({len(three_month_dates)} sessions) ---")
     res_3m = run_fast_backtest(
         data=preloaded,
         watchlist_symbols=watchlist,
@@ -912,6 +1034,8 @@ if __name__ == '__main__':
         use_fixed_target=True,
         trail_enabled=False,
         max_slots=2,
+        starting_capital=25000.0,
+        entry_cutoff_time=time(12, 0),
         session_dates=three_month_dates,
     )
 
@@ -933,6 +1057,9 @@ if __name__ == '__main__':
     friction_ratio = res_3m['friction_ratio_pct']
     print(f"Statutory Friction / Gross Winning Profit: {friction_ratio:.2f}% (limit: < 26.0%)")
     print(f"Statutory Friction / Net Gross P&L: {res_3m['friction_ratio_net_gross_pct']:.2f}%")
+    print(f"Max Drawdown: Rs. {res_3m['max_drawdown_inr']:.2f} ({res_3m['max_drawdown_pct']:.2f}%) | Sharpe: {res_3m['sharpe_ratio']}")
+    er = res_3m['execution_realism']
+    print(f"Execution Realism: spread={er['spread_bps']}bps, latency={er['latency_slippage_bps']}bps, unfilled_skips={er['unfilled_limit_skips']}, partial_fills={er['partial_fills_count']}, stop_gaps={er['stop_gap_events']}")
     print("=================================================================\n")
 
     df_all_trades = pd.DataFrame(res_3m['trades'])

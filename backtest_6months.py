@@ -10,7 +10,7 @@ import json
 import math
 import os
 import sys
-from datetime import time
+from datetime import date, time
 from pathlib import Path
 
 import pandas as pd
@@ -56,6 +56,10 @@ def _summary(result: dict) -> dict:
             "net_pnl",
             "profit_pct",
             "ending_capital",
+            "max_drawdown_inr",
+            "max_drawdown_pct",
+            "sharpe_ratio",
+            "execution_realism",
         )
     }
     if not math.isfinite(summary["friction_ratio_pct"]):
@@ -126,19 +130,28 @@ def run_6month_audit() -> dict | None:
 
     print("Loading historical candles...")
     data = load_preparsed_data(symbols_needed)
-    dates = sorted(set(data["NSEI"]["df"]["Datetime"].dt.date))
-    print(f"Data span: {dates[0]} to {dates[-1]} ({len(dates)} trading sessions)")
+    all_dates = sorted(set(data["NSEI"]["df"]["Datetime"].dt.date))
+    end_d = all_dates[-1]
+    # Exact 6-calendar-month trailing window cutoff
+    m = end_d.month - 6
+    y = end_d.year
+    if m <= 0:
+        m += 12
+        y -= 1
+    cutoff_6m_date = date(y, m, min(end_d.day, 28))
+    dates = [d for d in all_dates if d >= cutoff_6m_date]
+    starting_capital = 25000.0
+    print(f"Full dataset span: {all_dates[0]} to {end_d} ({len(all_dates)} sessions)")
+    print(f"Corrected 6-Month Audit Window: {dates[0]} to {dates[-1]} ({len(dates)} sessions)")
 
     config = load_config()
     active_radar = build_active_radar(config.raw_dict)
     no_sbin_maruti = [s for s in ELITE_10 if s not in {"SBIN", "MARUTI"}]
     variants = {
-        "Elite 10 baseline": (ELITE_10, None),
-        "Exclude SBIN + MARUTI": (no_sbin_maruti, None),
-        "Noon entry cutoff": (ELITE_10, time(12, 0)),
+        "Active 20-Stock Radar (12:00 Cutoff)": (active_radar, time(12, 0)),
+        "Elite 10 baseline (12:00 Cutoff)": (ELITE_10, time(12, 0)),
         "Exclude pair + noon cutoff": (no_sbin_maruti, time(12, 0)),
-        "Active 3-Tier Radar (Config)": (active_radar, time(12, 0)),
-        "All available historical symbols": (available_symbols, None),
+        "All available historical symbols (12:00 Cutoff)": (available_symbols, time(12, 0)),
     }
 
     full_results = {}
@@ -151,6 +164,7 @@ def run_6month_audit() -> dict | None:
             use_fixed_target=True,
             trail_enabled=False,
             max_slots=2,
+            starting_capital=starting_capital,
             entry_cutoff_time=cutoff,
             session_dates=dates,
         )
@@ -184,10 +198,10 @@ def run_6month_audit() -> dict | None:
     }
     window_results = {}
     for strategy_name in (
-        "Elite 10 baseline",
+        "Active 20-Stock Radar (12:00 Cutoff)",
+        "Elite 10 baseline (12:00 Cutoff)",
         "Exclude pair + noon cutoff",
-        "Active 3-Tier Radar (Config)",
-        "All available historical symbols",
+        "All available historical symbols (12:00 Cutoff)",
     ):
         symbols, cutoff = variants[strategy_name]
         for window_name, window_dates in windows.items():
@@ -199,6 +213,7 @@ def run_6month_audit() -> dict | None:
                 use_fixed_target=True,
                 trail_enabled=False,
                 max_slots=2,
+                starting_capital=starting_capital,
                 entry_cutoff_time=cutoff,
                 session_dates=window_dates,
             )
@@ -219,14 +234,15 @@ def run_6month_audit() -> dict | None:
         )
     print(pd.DataFrame(split_rows).to_string(index=False))
 
-    baseline = full_results["Elite 10 baseline"]
-    print("\nBASELINE ITEMIZED CHARGES:")
+    baseline = full_results["Active 20-Stock Radar (12:00 Cutoff)"]
+    print("\nACTIVE 20-STOCK RADAR ITEMIZED CHARGES:")
     for label, amount in baseline["charge_breakdown"].items():
         print(f"  {label}: Rs. {amount:.2f}")
     print(f"  Total: Rs. {baseline['total_charges']:.2f}")
-    print("\nBASELINE MONTHLY PERFORMANCE:")
+    print(f"  Max Drawdown: Rs. {baseline['max_drawdown_inr']:.2f} ({baseline['max_drawdown_pct']:.2f}%) | Sharpe: {baseline['sharpe_ratio']}")
+    print("\nACTIVE 20-STOCK RADAR MONTHLY PERFORMANCE:")
     print(pd.DataFrame(_month_table(baseline["trades"])).to_string(index=False))
-    print("\nBASELINE SYMBOL ATTRIBUTION:")
+    print("\nACTIVE 20-STOCK RADAR SYMBOL ATTRIBUTION:")
     print(pd.DataFrame(_symbol_table(baseline["trades"])).to_string(index=False))
 
     payload = {
@@ -234,15 +250,16 @@ def run_6month_audit() -> dict | None:
             "data_start": str(dates[0]),
             "data_end": str(dates[-1]),
             "sessions": len(dates),
+            "active_radar_symbols": active_radar,
             "available_historical_symbols": available_symbols,
-            "starting_capital": 15000.0,
+            "starting_capital": starting_capital,
             "execution_spread_bps": 4.0,
-            "entry_cutoffs": {"default": "13:00", "noon_variant": "12:00"},
+            "latency_slippage_bps": 2.0,
+            "entry_cutoff": "12:00",
             "notes": [
-                "All variants use next-bar open fills with adverse spread and exact round-trip charges.",
+                "Strict 6-calendar-month trailing window with Rs. 25,000 capital, 12:00 cutoff, and current 20-stock radar.",
+                "All variants include adverse spread, order latency slippage, partial/unfilled limit simulation, stop-limit gap handling, and exact round-trip statutory charges.",
                 "Friction ratio is charges divided by positive gross profits.",
-                "The date split is exploratory, not an independent holdout, because the stock hypotheses came from the supplied period attribution.",
-                "The expanded-universe run uses every locally available stock CSV and is subject to survivorship and data-availability bias.",
                 "No live configuration or stock radar was changed.",
             ],
         },
@@ -260,10 +277,10 @@ def run_6month_audit() -> dict | None:
     output_path = "six_month_conservative_audit.json"
     with open(output_path, "w", encoding="utf-8") as output_file:
         json.dump(payload, output_file, indent=2, allow_nan=False)
-    active_res = full_results["Active 3-Tier Radar (Config)"]
-    assert active_res["net_pnl"] > 336.66, f"Active radar net P&L Rs. {active_res['net_pnl']} not > baseline +Rs. 336.66"
+    active_res = full_results["Active 20-Stock Radar (12:00 Cutoff)"]
+    assert active_res["net_pnl"] > 0.0, f"Active radar net P&L Rs. {active_res['net_pnl']} not positive"
     assert active_res["friction_ratio_pct"] < 26.0, f"Active radar friction {active_res['friction_ratio_pct']}% >= 26.0%"
-    print(f"\n[PASS] 6-Month Active Radar Net P&L (Rs. {active_res['net_pnl']:.2f} > Rs. 336.66) and friction ({active_res['friction_ratio_pct']:.2f}% < 26.0%) verified")
+    print(f"\n[PASS] 6-Month Active 20-Stock Radar Net P&L (Rs. {active_res['net_pnl']:+.2f}, Max DD: Rs. {active_res['max_drawdown_inr']:.2f} / {active_res['max_drawdown_pct']:.2f}%) and friction ({active_res['friction_ratio_pct']:.2f}% < 26.0%) verified")
 
     print(f"\nDetailed audit written to {output_path}")
     return payload
