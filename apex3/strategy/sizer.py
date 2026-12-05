@@ -133,6 +133,43 @@ def calculate_mcx_intraday_charges(buy_price: float, sell_price: float, quantity
     return round(brokerage + ctt + mcx_txn + sebi_charges + stamp_duty + gst, 2)
 
 
+def resolve_dynamic_max_slots(
+    equity_base: float,
+    configured_max_slots: int = 2,
+    min_live_capital_inr: float = 15000.0,
+    two_slot_capital_threshold_inr: float = 25000.0,
+) -> tuple[bool, int, str]:
+    """Resolve minimum-capital eligibility and dynamic concurrent slot count from live equity.
+
+    - Below `min_live_capital_inr` (default Rs. 15,000): new entries blocked (0 slots).
+    - `min_live_capital_inr` <= equity < `two_slot_capital_threshold_inr` (e.g. Rs. 20,000):
+      trades 1 concurrent slot using runtime equity; subsequent same-day opportunities trade
+      sequentially once the active position closes.
+    - equity >= `two_slot_capital_threshold_inr` (e.g. Rs. 25,000+): unlocks up to
+      `configured_max_slots` concurrent slots.
+    """
+    if equity_base < min_live_capital_inr:
+        return (
+            False,
+            0,
+            f"Live equity Rs. {equity_base:,.2f} is below minimum required Rs. {min_live_capital_inr:,.2f}",
+        )
+
+    max_cfg = max(1, int(configured_max_slots))
+    if max_cfg == 1 or equity_base < two_slot_capital_threshold_inr:
+        return (
+            True,
+            1,
+            f"Dynamic 1-slot allocation active (live equity Rs. {equity_base:,.2f}; 2-slot threshold Rs. {two_slot_capital_threshold_inr:,.2f})",
+        )
+
+    return (
+        True,
+        max_cfg,
+        f"Dynamic {max_cfg}-slot allocation active (live equity Rs. {equity_base:,.2f})",
+    )
+
+
 def size_position(
     symbol: str,
     side: Side,
@@ -144,6 +181,7 @@ def size_position(
     limits_config: LimitsConfig,
     risk_config: RiskConfig,
     order_margin_estimate: Optional[OrderMarginEstimate] = None,
+    open_positions_count: int = 0,
 ) -> SizingResult:
     """Compute exact risk-sized and notional-budgeted quantity for a qualified symbol.
 
@@ -306,10 +344,19 @@ def size_position(
 
     effective_leverage = min(limits_config.max_leverage, broker_leverage)
 
-    # 3. Equal Notional Allocation across max_symbols slots (e.g. 2 slots = ₹28,500 each)
+    # 3. Equal Notional Allocation across active/remaining slots
     mult = max(1, int(getattr(instrument, "lot_multiplier", 1) or 1))
     n = max(1, limits_config.max_symbols)
-    per_symbol_budget = (usable_margin * effective_leverage) / n
+    equity_base = margin_info.net_value if margin_info.net_value > 0 else margin_info.equity_available
+    if open_positions_count > 0:
+        remaining_slots = max(1, n - open_positions_count)
+        reserve_pct = limits_config.safety_reserve_pct / 100.0
+        usable_net_equity = max(0.0, equity_base * (1.0 - reserve_pct))
+        fair_slot_budget = (usable_net_equity * effective_leverage) / n
+        remaining_slot_budget = (usable_margin * effective_leverage) / remaining_slots
+        per_symbol_budget = min(fair_slot_budget, remaining_slot_budget)
+    else:
+        per_symbol_budget = (usable_margin * effective_leverage) / n
 
     # Q_notional = floor(B / (E * mult))
     unit_notional = entry_price * mult
@@ -323,7 +370,6 @@ def size_position(
     per_lot_risk = per_share_risk * mult
 
     # RISK = Rupee risk budget for this trade
-    equity_base = margin_info.net_value if margin_info.net_value > 0 else margin_info.equity_available
     trade_risk_rupees = equity_base * (risk_config.risk_per_trade_pct / 100.0)
 
     q_risk = math.floor(trade_risk_rupees / per_lot_risk) if per_lot_risk > 0 else 0
@@ -456,20 +502,36 @@ class PositionSizeResult:
     estimated_roundtrip_charges_inr: float
 
 
+def fetch_zerodha_margin_snapshot(kite_client, fallback_capital: float) -> tuple[float, float]:
+    """Fetch (available_cash, total_equity) from Zerodha Kite Connect equity margins.
+
+    When `kite_client` is provided, real-time Zerodha balances (even 0.0) are returned
+    without falling back to static config capital. Only falls back when `kite_client` is
+    None or margin query fails.
+    """
+    if kite_client is None:
+        return fallback_capital, fallback_capital
+    try:
+        margins = kite_client.margins(segment="equity")
+        avail_data = margins.get("available", {}) if isinstance(margins, dict) else {}
+        util_data = margins.get("utilised", {}) if isinstance(margins, dict) else {}
+        live_balance = max(0.0, float(avail_data.get("live_balance", margins.get("net", 0.0))))
+        equity_used = max(0.0, float(util_data.get("debits", 0.0)))
+        collateral = max(0.0, float(avail_data.get("collateral", 0.0)))
+        raw_net = float(margins.get("net", live_balance + equity_used))
+        net_equity = max(raw_net, live_balance + equity_used) if collateral <= 0.0 else max(0.0, live_balance + equity_used)
+        return live_balance, net_equity
+    except Exception:
+        return fallback_capital, fallback_capital
+
+
 def fetch_zerodha_live_capital(kite_client, fallback_capital: float) -> float:
     """
     Automatically fetches available live cash margin from Zerodha Kite Connect.
     Falls back to config starting_capital during backtests.
     """
-    if kite_client is None:
-        return fallback_capital
-    try:
-        margins = kite_client.margins(segment="equity")
-        live_balance = float(margins["available"]["live_balance"])
-        return live_balance if live_balance > 0 else fallback_capital
-    except Exception:
-        return fallback_capital
-
+    live_balance, _ = fetch_zerodha_margin_snapshot(kite_client, fallback_capital)
+    return live_balance
 
 
 def calculate_position_size(
@@ -478,36 +540,55 @@ def calculate_position_size(
     target_price: float,
     cfg: dict,
     kite_client=None,
+    open_positions_count: int = 0,
 ) -> Optional[PositionSizeResult]:
     """
     Computes controlled quantity Q = min(floor(Risk_Capital / R), floor(Slot_Budget / Entry_Price))
-    and verifies that expected 2.0R gross profit is at least 5x total Zerodha charges.
+    using runtime Zerodha balance + dynamic slot scaling, and verifies that expected 2.0R
+    gross profit covers Zerodha charges within the 18% friction cap.
     """
     if entry_price <= 0 or risk_per_share <= 0:
         return None
 
     acc_cfg = cfg.get("account", {})
     risk_cfg = cfg.get("risk_management", cfg.get("risk", {}))
+    fallback_cap = float(acc_cfg.get("starting_capital", 15000.0))
 
-    base_capital = fetch_zerodha_live_capital(
+    live_available, total_equity = fetch_zerodha_margin_snapshot(
         kite_client if acc_cfg.get("fetch_live_zerodha_margin", False) else None,
-        float(acc_cfg.get("starting_capital", 15000.0)),
+        fallback_cap,
     )
+    min_cap = float(acc_cfg.get("min_live_capital_inr", 15000.0))
+    two_slot_threshold = float(acc_cfg.get("two_slot_capital_threshold_inr", 25000.0))
+    configured_slots = int(risk_cfg.get("max_concurrent_positions", 2))
+
+    can_trade, max_slots, _ = resolve_dynamic_max_slots(
+        equity_base=total_equity,
+        configured_max_slots=configured_slots,
+        min_live_capital_inr=min_cap,
+        two_slot_capital_threshold_inr=two_slot_threshold,
+    )
+    if not can_trade or open_positions_count >= max_slots:
+        return None
 
     safety_buffer = float(acc_cfg.get("safety_reserve_buffer_pct", 0.05))
     if safety_buffer > 0.5:
         safety_buffer /= 100.0
     leverage = float(acc_cfg.get("max_intraday_leverage", 4.0))
-    max_slots = int(risk_cfg.get("max_concurrent_positions", 2))
 
-    usable_capital = base_capital * (1.0 - safety_buffer)
-    total_buying_power = usable_capital * leverage
-    slot_budget = total_buying_power / max(1, max_slots)
+    usable_total = total_equity * (1.0 - safety_buffer)
+    usable_available = live_available * (1.0 - safety_buffer)
+    fair_slot_budget = (usable_total * leverage) / max(1, max_slots)
+    if open_positions_count > 0:
+        remaining_slots = max(1, max_slots - open_positions_count)
+        slot_budget = min(fair_slot_budget, (usable_available * leverage) / remaining_slots)
+    else:
+        slot_budget = (usable_available * leverage) / max(1, max_slots)
 
     risk_pct = float(risk_cfg.get("risk_per_trade_pct", 0.0080))
     if risk_pct > 0.1:
         risk_pct /= 100.0
-    risk_capital = base_capital * risk_pct
+    risk_capital = total_equity * risk_pct
 
     qty_by_risk = math.floor(risk_capital / risk_per_share)
     qty_by_budget = math.floor(slot_budget / entry_price)

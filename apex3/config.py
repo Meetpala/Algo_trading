@@ -98,6 +98,8 @@ class LimitsConfig:
     max_leverage: float = 4.0
     min_accepted_leverage: float = 3.5
     safety_reserve_pct: float = 5.0
+    min_live_capital_inr: float = 15000.0
+    two_slot_capital_threshold_inr: float = 25000.0
 
 
 @dataclass(frozen=True)
@@ -425,8 +427,10 @@ def load_config(config_path: Optional[str] = None) -> AppConfig:
     # NSE Equity Production Fields
     exchange = str(raw.get("exchange", "NSE"))
     margin_segment = str(raw.get("margin_segment", "equity"))
-    fetch_live_margin = bool(raw.get("fetch_live_zerodha_margin", True))
+    fetch_live_margin = bool(acc_raw.get("fetch_live_zerodha_margin", raw.get("fetch_live_zerodha_margin", True)))
     base_cap = float(raw.get("base_capital_inr", acc_raw.get("starting_capital", raw.get("paper_starting_capital", 15000.0))))
+    min_live_cap = float(acc_raw.get("min_live_capital_inr", limits_raw.get("min_live_capital_inr", 15000.0)))
+    two_slot_threshold = float(acc_raw.get("two_slot_capital_threshold_inr", limits_raw.get("two_slot_capital_threshold_inr", 25000.0)))
     safety_buffer = float(raw.get("safety_reserve_buffer_pct", acc_raw.get("safety_reserve_buffer_pct", limits_raw.get("safety_reserve_pct", 0.05))))
     max_positions = int(raw.get("max_concurrent_positions", risk_raw.get("max_concurrent_positions", 2)))
     max_entries = int(raw.get("max_new_entries_per_bar", risk_raw.get("max_new_entries_per_bar", 1)))
@@ -571,6 +575,8 @@ def load_config(config_path: Optional[str] = None) -> AppConfig:
             max_leverage=float(acc_raw.get("max_intraday_leverage", limits_raw.get("max_leverage", 4.0))),
             min_accepted_leverage=float(limits_raw.get("min_accepted_leverage", 3.5)),
             safety_reserve_pct=safety_pct,
+            min_live_capital_inr=min_live_cap,
+            two_slot_capital_threshold_inr=two_slot_threshold,
         ),
         risk=RiskConfig(
             risk_per_trade_pct=risk_per_trade,

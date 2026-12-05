@@ -246,11 +246,18 @@ class KiteAdapter(BrokerInterface):
             avail_data = margins.get("available", {})
             util_data = margins.get("utilised", {})
 
-            # live_balance or net
-            live_balance = float(avail_data.get("live_balance", margins.get("net", 0.0)))
-            equity_used = float(util_data.get("debits", 0.0))
-            collateral = float(avail_data.get("collateral", 0.0))
-            net_value = float(margins.get("net", live_balance + equity_used))
+            # live_balance reflects real-time free cash (payin + realised PnL - debits).
+            live_balance = max(0.0, float(avail_data.get("live_balance", margins.get("net", 0.0))))
+            equity_used = max(0.0, float(util_data.get("debits", 0.0)))
+            collateral = max(0.0, float(avail_data.get("collateral", 0.0)))
+            raw_net = float(margins.get("net", live_balance + equity_used))
+            # In Kite v3 API, margins["net"] already deducts debits; add back equity_used
+            # (without treating pledged collateral as unrestricted cash) so open-position
+            # margin blocks do not shrink total equity_base mid-session.
+            if collateral <= 0.0:
+                net_value = max(raw_net, live_balance + equity_used)
+            else:
+                net_value = max(0.0, live_balance + equity_used)
 
             return MarginInfo(
                 equity_available=live_balance,

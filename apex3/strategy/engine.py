@@ -57,7 +57,11 @@ from apex3.strategy.regime import MarketRegime, evaluate_market_regime
 from apex3.strategy.risk import evaluate_portfolio_risk
 from apex3.strategy.schedule import SessionScheduler, SessionState
 from apex3.strategy.signal import build_opening_range, evaluate_signal, validate_late_start_signal
-from apex3.strategy.sizer import size_position
+from apex3.strategy.sizer import (
+    fetch_zerodha_margin_snapshot,
+    resolve_dynamic_max_slots,
+    size_position,
+)
 from apex3.strategy.trail import (
     calculate_initial_stop,
     calculate_stop_limit_prices,
@@ -1713,19 +1717,56 @@ class StrategyEngine:
             )
             return decisions
 
-        # If already at max simultaneous positions, cannot take new entries
+        # Dynamic runtime equity & slot scaling from live broker balance
+        raw_net = getattr(margin_info, "net_value", 0.0)
+        raw_avail = getattr(margin_info, "equity_available", 0.0)
+        net_val = float(raw_net) if isinstance(raw_net, (int, float)) and not isinstance(raw_net, bool) else 0.0
+        avail_val = float(raw_avail) if isinstance(raw_avail, (int, float)) and not isinstance(raw_avail, bool) else 0.0
+        live_equity_base = net_val if net_val > 0 else avail_val
+        min_live_cap = float(getattr(self.config.limits, "min_live_capital_inr", 15000.0))
+        two_slot_thresh = float(getattr(self.config.limits, "two_slot_capital_threshold_inr", 25000.0))
+        configured_slots = int(getattr(self.config.limits, "max_symbols", 2))
+        can_trade_capital, effective_max_slots, slot_reason = resolve_dynamic_max_slots(
+            equity_base=live_equity_base,
+            configured_max_slots=configured_slots,
+            min_live_capital_inr=min_live_cap,
+            two_slot_capital_threshold_inr=two_slot_thresh,
+        )
+        self.latest_effective_max_slots = effective_max_slots
+        self.latest_live_equity_inr = live_equity_base
+
+        if not can_trade_capital:
+            if not decisions:
+                decisions.append(
+                    StrategyDecision(
+                        decision=Decision.WAIT,
+                        timestamp_ist=now,
+                        reason_codes=["BELOW_MINIMUM_CAPITAL"],
+                        explanation=slot_reason,
+                    )
+                )
+            return decisions
+
+        from dataclasses import is_dataclass
+        effective_limits = (
+            replace(self.config.limits, max_symbols=effective_max_slots)
+            if is_dataclass(self.config.limits)
+            else self.config.limits
+        )
+
+        # If already at dynamic max simultaneous positions, cannot take new entries
         active_managed_count = sum(
             1 for p in self.state_machine.positions.values()
             if p.quantity > 0 or p.phase in (PositionPhase.ENTERING, PositionPhase.OPEN_UNPROTECTED, PositionPhase.EXITING)
         )
-        if active_managed_count >= self.config.limits.max_symbols:
+        if active_managed_count >= effective_max_slots:
             if not decisions:
                 decisions.append(
                     StrategyDecision(
                         decision=Decision.WAIT,
                         timestamp_ist=now,
                         reason_codes=["MAX_POSITIONS_REACHED"],
-                        explanation=f"Already holding maximum simultaneous positions ({active_managed_count}/{self.config.limits.max_symbols})",
+                        explanation=f"Already holding maximum simultaneous positions ({active_managed_count}/{effective_max_slots})",
                     )
                 )
             return decisions
@@ -2054,7 +2095,7 @@ class StrategyEngine:
         for sym in qualified_candidates:
             if entries_submitted >= max_new:
                 break
-            if len(risk_positions) >= self.config.limits.max_symbols:
+            if len(risk_positions) >= effective_max_slots:
                 break
             sig, inst, stock_candles, quote = evaluated_signals[sym]
             completed_stock_candles = [c for c in stock_candles if c.is_complete] or stock_candles
@@ -2215,9 +2256,10 @@ class StrategyEngine:
                 num_qualified_symbols=num_qualified,
                 margin_info=margin_info,
                 instrument=inst,
-                limits_config=self.config.limits,
+                limits_config=effective_limits,
                 risk_config=self.config.risk,
                 order_margin_estimate=order_margin_est,
+                open_positions_count=len(risk_positions),
             )
 
             if not sizing.is_valid or sizing.quantity <= 0:
@@ -2239,7 +2281,7 @@ class StrategyEngine:
                 open_positions=risk_positions,
                 margin_info=margin_info,
                 proposed_trade_risk_rupees=sizing.trade_risk_rupees,
-                limits_config=self.config.limits,
+                limits_config=effective_limits,
                 risk_config=self.config.risk,
                 additional_realized_pnl=session_pnl.realized_pnl,
                 estimated_charges=session_pnl.estimated_charges,
@@ -2657,16 +2699,32 @@ def select_best_entries_for_bar(
     acc_cfg = cfg.get("account", {})
     risk_cfg = cfg.get("risk_management", cfg.get("risk", {}))
 
-    # Check Daily Loss Limit (-₹240 on ₹15,000 capital)
-    starting_cap = float(acc_cfg.get("starting_capital", 15000.0))
+    # Fetch live equity dynamically when kite_client is connected
+    fallback_cap = float(acc_cfg.get("starting_capital", 15000.0))
+    _, equity_base = fetch_zerodha_margin_snapshot(
+        kite_client if acc_cfg.get("fetch_live_zerodha_margin", False) else None,
+        fallback_cap,
+    )
+    min_cap = float(acc_cfg.get("min_live_capital_inr", 15000.0))
+    two_slot_thresh = float(acc_cfg.get("two_slot_capital_threshold_inr", 25000.0))
+    configured_slots = int(risk_cfg.get("max_concurrent_positions", 2))
+
+    can_trade_cap, max_slots, _ = resolve_dynamic_max_slots(
+        equity_base=equity_base,
+        configured_max_slots=configured_slots,
+        min_live_capital_inr=min_cap,
+        two_slot_capital_threshold_inr=two_slot_thresh,
+    )
+    if not can_trade_cap:
+        return []
+
     daily_loss_pct = float(risk_cfg.get("daily_loss_limit_pct", 0.0160))
     if daily_loss_pct > 0.1:
         daily_loss_pct /= 100.0
-    max_daily_loss = -1.0 * starting_cap * daily_loss_pct
+    max_daily_loss = -1.0 * equity_base * daily_loss_pct
     if realized_daily_pnl_net <= max_daily_loss:
         return []
 
-    max_slots = int(risk_cfg.get("max_concurrent_positions", 2))
     if len(open_positions) >= max_slots:
         return []
 
@@ -2715,6 +2773,7 @@ def select_best_entries_for_bar(
             target_price=sig.levels.target_price,
             cfg=cfg,
             kite_client=kite_client,
+            open_positions_count=len(open_positions),
         )
         if size_res is not None:
             selected_orders.append((sig, size_res))

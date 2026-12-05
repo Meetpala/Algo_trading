@@ -159,7 +159,11 @@ def run_app():
 
     # Initialize Journal & Trade Audit Logger
     journal = Journal(db_path=config.journal.db_path)
-    trade_logger = TradeLogger(log_path="info.log", start_date="2026-10-29")
+    trade_logger = TradeLogger(
+        log_path="info.log",
+        start_date="2026-10-29",
+        base_capital_inr=config.base_capital_inr,
+    )
 
     # Initialize Broker Adapter
     if config.mode == "live":

@@ -582,6 +582,8 @@ def create_app(engine: StrategyEngine, config: AppConfig, journal: Journal) -> F
                 "available": margin_info.equity_available,
                 "used": margin_info.equity_used,
                 "net": margin_info.net_value,
+                "effective_max_slots": getattr(engine, "latest_effective_max_slots", config.limits.max_symbols),
+                "min_live_capital_inr": getattr(config.limits, "min_live_capital_inr", 15000.0),
             },
             "open_positions": open_positions,
             "decisions": decisions_summary,

@@ -1,60 +1,30 @@
 {
   "base_3m": {
-    "total_trades": 6,
+    "total_trades": 7,
     "winning_trades": 4,
-    "losing_trades": 2,
-    "win_rate": 66.67,
-    "gross_pnl": 799.5,
+    "losing_trades": 3,
+    "win_rate": 57.14,
+    "gross_pnl": 626.7,
     "gross_profit": 994.8,
-    "gross_loss": 195.3,
-    "profit_factor": 5.09,
-    "total_charges": 142.99,
+    "gross_loss": 368.1,
+    "profit_factor": 2.7,
+    "total_charges": 165.16,
     "charge_breakdown": {
-      "brokerage": 80.48,
-      "stt": 33.62,
-      "exchange_txn": 8.54,
-      "sebi": 0.26,
-      "gst": 16.07,
-      "stamp_duty": 4.01
+      "brokerage": 92.97,
+      "stt": 38.8,
+      "exchange_txn": 9.86,
+      "sebi": 0.3,
+      "gst": 18.56,
+      "stamp_duty": 4.64
     },
-    "net_pnl": 656.51,
+    "net_pnl": 461.54,
     "starting_capital": 25000.0,
-    "profit_pct": 2.63,
-    "friction_ratio_pct": 14.37,
-    "friction_ratio_winning_profit_pct": 14.37,
-    "friction_ratio_net_gross_pct": 17.88,
-    "ending_capital": 25656.51,
+    "profit_pct": 1.85,
+    "friction_ratio_pct": 16.6,
+    "friction_ratio_winning_profit_pct": 16.6,
+    "friction_ratio_net_gross_pct": 26.35,
+    "ending_capital": 25461.54,
     "daily_stats": [
-      {
-        "date": "2026-08-27",
-        "trades_count": 0,
-        "day_pnl": 0,
-        "closing_capital": 25000.0
-      },
-      {
-        "date": "2026-08-28",
-        "trades_count": 0,
-        "day_pnl": 0,
-        "closing_capital": 25000.0
-      },
-      {
-        "date": "2026-08-31",
-        "trades_count": 0,
-        "day_pnl": 0,
-        "closing_capital": 25000.0
-      },
-      {
-        "date": "2026-09-01",
-        "trades_count": 0,
-        "day_pnl": 0,
-        "closing_capital": 25000.0
-      },
-      {
-        "date": "2026-09-02",
-        "trades_count": 0,
-        "day_pnl": 0,
-        "closing_capital": 25000.0
-      },
       {
         "date": "2026-09-03",
         "trades_count": 0,
@@ -360,6 +330,36 @@
         "trades_count": 1,
         "day_pnl": -49.51,
         "closing_capital": 25656.51
+      },
+      {
+        "date": "2026-11-19",
+        "trades_count": 1,
+        "day_pnl": -194.97,
+        "closing_capital": 25461.54
+      },
+      {
+        "date": "2026-11-20",
+        "trades_count": 0,
+        "day_pnl": 0,
+        "closing_capital": 25461.54
+      },
+      {
+        "date": "2026-11-23",
+        "trades_count": 0,
+        "day_pnl": 0,
+        "closing_capital": 25461.54
+      },
+      {
+        "date": "2026-11-25",
+        "trades_count": 0,
+        "day_pnl": 0,
+        "closing_capital": 25461.54
+      },
+      {
+        "date": "2026-11-26",
+        "trades_count": 0,
+        "day_pnl": 0,
+        "closing_capital": 25461.54
       }
     ]
   },
@@ -384,21 +384,21 @@
     },
     {
       "Period": "2026-11",
-      "Trades": 1,
+      "Trades": 2,
       "Win Rate": "0.0%",
-      "Gross (Rs)": -24.3,
-      "Charges (Rs)": 25.21,
-      "Net (Rs)": -49.51,
-      "ROI (%)": "-0.2%"
+      "Gross (Rs)": -197.1,
+      "Charges (Rs)": 47.38,
+      "Net (Rs)": -244.48,
+      "ROI (%)": "-0.98%"
     },
     {
       "Period": "Full 57-Session Total",
-      "Trades": 6,
-      "Win Rate": "66.7%",
-      "Gross (Rs)": 799.5,
-      "Charges (Rs)": 142.99,
-      "Net (Rs)": 656.51,
-      "ROI (%)": "2.63%"
+      "Trades": 7,
+      "Win Rate": "57.1%",
+      "Gross (Rs)": 626.7,
+      "Charges (Rs)": 165.16,
+      "Net (Rs)": 461.54,
+      "ROI (%)": "1.85%"
     }
   ],
   "trades_sample": [
@@ -575,6 +575,35 @@
       "total_charges": 25.21,
       "net_pnl": -49.51,
       "r_multiple": -0.14
+    },
+    {
+      "date": "2026-11-19",
+      "symbol": "HDFCLIFE",
+      "side": "BUY",
+      "qty": 36,
+      "entry_time": "10:50",
+      "signal_time": "10:50",
+      "signal_price": 580.6,
+      "entry_price": 580.75,
+      "exit_time": "13:00",
+      "exit_price": 575.95,
+      "exit_reason": "STOP_LOSS",
+      "gross_pnl": -172.8,
+      "charges": {
+        "buy_turnover": 20907.0,
+        "sell_turnover": 20734.2,
+        "total_turnover": 41641.2,
+        "brokerage": 12.49,
+        "stt": 5.18,
+        "exchange_txn": 1.32,
+        "sebi": 0.04,
+        "gst": 2.49,
+        "stamp_duty": 0.63,
+        "total_charges": 22.17
+      },
+      "total_charges": 22.17,
+      "net_pnl": -194.97,
+      "r_multiple": -1.0
     }
   ]
 }

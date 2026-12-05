@@ -240,7 +240,7 @@ class TradeLogger:
             f"Quantity Filled : {quantity} shares (MIS Intraday, 4.0x Leverage)\n"
             f"Execution Price : Rs. {price:,.2f}\n"
             f"Notional Value  : Rs. {notional:,.2f}\n"
-            f"Margin Blocked  : Rs. {margin_est:,.2f} (~{margin_est / 15000.0 * 100:.1f}% of starting capital)\n"
+            f"Margin Blocked  : Rs. {margin_est:,.2f} (~{margin_est / max(1.0, self.base_capital_inr) * 100:.1f}% of base capital)\n"
             f"Order ID        : {order_id or 'N/A'}\n"
             f"Trade ID        : {trade_id or 'N/A'}\n"
             f"Entry Time (IST): {ts_str}\n"
