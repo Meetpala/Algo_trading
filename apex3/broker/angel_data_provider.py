@@ -11,7 +11,7 @@ from __future__ import annotations
 import logging
 import os
 import time
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time as dt_time, timedelta
 from typing import Any, Optional
 from zoneinfo import ZoneInfo
 
@@ -544,13 +544,30 @@ class AngelDataProvider:
         else:
             bar_bucket = int(now_ts) // 300
 
-        # Check short-term candle cache to prevent burst exhaustion
+        # Check short-term candle cache to prevent burst exhaustion.
+        # Guard against bar-boundary race: if we just crossed a 5m boundary during market hours
+        # and the cached bar hasn't caught up to the previous closed bucket, expire cache after 5s.
+        now_ist_dt = datetime.now(IST)
         cache_key = (clean, interval)
         now_mono = time.monotonic()
         if cache_key in self._candle_cache:
             cached_t, cached_bucket, cached_candles = self._candle_cache[cache_key]
-            if (bar_bucket == cached_bucket) and (now_mono - cached_t) < self._candle_cache_ttl and cached_candles:
-                return cached_candles
+            if (bar_bucket == cached_bucket) and cached_candles:
+                cache_ttl = self._candle_cache_ttl
+                if angel_interval == "FIVE_MINUTE" and dt_time(9, 20) <= now_ist_dt.time() <= dt_time(15, 30):
+                    expected_prev_epoch = (bar_bucket - 1) * 300
+                    last_comp_ts = max(
+                        (c.timestamp for c in cached_candles if getattr(c, "is_complete", True)),
+                        default=None,
+                    )
+                    if (
+                        last_comp_ts is not None
+                        and last_comp_ts.date() == now_ist_dt.date()
+                        and last_comp_ts.timestamp() < expected_prev_epoch
+                    ):
+                        cache_ttl = 5.0
+                if (now_mono - cached_t) < cache_ttl:
+                    return cached_candles
 
         # Check error backoff cooldown (e.g. rate limit 429)
         if cache_key in self._error_backoff:
