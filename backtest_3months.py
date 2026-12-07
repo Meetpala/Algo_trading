@@ -556,6 +556,13 @@ def run_fast_backtest(
         adr_by_symbol_and_date[sym] = adr14_s.to_dict()
 
     for session_date in test_dates:
+        # Dynamic per-session compounding synced to live runtime margin fetching
+        session_equity = max(cap * 0.5, current_capital)
+        usable_margin = session_equity * (1.0 - safety_reserve_pct / 100.0)
+        slot_budget = (usable_margin * leverage) / max_positions
+        risk_cap = session_equity * 0.0080
+        daily_stop = -1.0 * session_equity * 0.0160
+
         n_sess_mask = (nifty_df['Datetime'].dt.date == session_date)
         sess_indices = nifty_df[n_sess_mask].index.tolist()
         if len(sess_indices) < 6:
@@ -660,17 +667,18 @@ def run_fast_backtest(
                     if can_fill:
                         levels = compute_initial_stop_and_target(
                             side=side,
-                            entry_price=entry_price,
+                            entry_price=sig_px,
                             swing_low_5=pending['swing_low_5'],
                             swing_high_5=pending['swing_high_5'],
                             atr14=pending['atr'],
                             cfg=config.raw_dict,
                         )
                         stop_pct = levels.risk_pct
-                        if min_stop_dist <= stop_pct <= max_stop_dist:
+                        actual_stop_ok = (entry_price > levels.initial_stop) if side == Side.BUY else (entry_price < levels.initial_stop)
+                        if min_stop_dist <= stop_pct <= max_stop_dist and actual_stop_ok:
                             target_price = calculate_target_price(
                                 side=side,
-                                entry_price=entry_price,
+                                entry_price=sig_px,
                                 initial_stop=levels.initial_stop,
                                 target_r=target_r,
                                 tick_size=0.05,

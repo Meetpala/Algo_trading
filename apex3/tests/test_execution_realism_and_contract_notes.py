@@ -248,3 +248,20 @@ def test_kite_limit_sl_restrictions_partial_fill_cancel_and_modify_races(tmp_pat
     broker.place_order.assert_not_called()  # Prevented double-sell reverse short!
     assert pos.phase == PositionPhase.CLOSED
     assert pos.quantity == 0
+
+
+def test_structural_target_anchoring_avoids_three_x_slippage_drift():
+    """Structural 2.0R target stays anchored on signal_price rather than magnifying 2 bps entry slippage by 3x."""
+    from apex3.strategy.trail import calculate_target_price
+
+    sig_price = 2780.00
+    initial_stop = 2760.00
+    slipped_entry = 2780.60  # +0.60 adverse entry slippage
+    structural_target = calculate_target_price(Side.BUY, sig_price, initial_stop, target_r=2.0, tick_size=0.05)
+    entry_anchored_target = calculate_target_price(Side.BUY, slipped_entry, initial_stop, target_r=2.0, tick_size=0.05)
+
+    assert structural_target == 2820.00
+    # Unfixed entry anchoring magnifies +0.60 entry drift by 3x (+1.80 -> 2821.80)
+    assert entry_anchored_target == 2821.80
+    assert (entry_anchored_target - structural_target) == pytest.approx(1.80, abs=0.01)
+

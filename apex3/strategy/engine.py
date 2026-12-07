@@ -593,13 +593,14 @@ class StrategyEngine:
                     inst = self.broker.get_instrument_info(ent_pos.symbol)
                     raw_tick = getattr(inst, "tick_size", 0.05) if inst else 0.05
                     tick = float(raw_tick) if isinstance(raw_tick, (int, float)) and not isinstance(raw_tick, bool) and raw_tick > 0 else 0.05
-                    ent_pos.target_price = calculate_target_price(
-                        side=ent_pos.side,
-                        entry_price=ent_pos.average_entry,
-                        initial_stop=ent_pos.initial_stop_price,
-                        target_r=self.config.stops.target_r,
-                        tick_size=tick,
-                    )
+                    if ent_pos.target_price <= 0:
+                        ent_pos.target_price = calculate_target_price(
+                            side=ent_pos.side,
+                            entry_price=ent_pos.average_entry,
+                            initial_stop=ent_pos.initial_stop_price,
+                            target_r=self.config.stops.target_r,
+                            tick_size=tick,
+                        )
 
                     exit_side = Side.SELL if ent_pos.side == Side.BUY else Side.BUY
                     trigger, limit = calculate_stop_limit_prices(
@@ -692,13 +693,14 @@ class StrategyEngine:
                         ent_pos.average_entry = entry_state.average_price
                     ent_pos.best_favorable_price = ent_pos.average_entry
                     ent_pos.r_value = abs(ent_pos.average_entry - ent_pos.initial_stop_price)
-                    ent_pos.target_price = calculate_target_price(
-                        side=ent_pos.side,
-                        entry_price=ent_pos.average_entry,
-                        initial_stop=ent_pos.initial_stop_price,
-                        target_r=self.config.stops.target_r,
-                        tick_size=tick,
-                    )
+                    if ent_pos.target_price <= 0:
+                        ent_pos.target_price = calculate_target_price(
+                            side=ent_pos.side,
+                            entry_price=ent_pos.average_entry,
+                            initial_stop=ent_pos.initial_stop_price,
+                            target_r=self.config.stops.target_r,
+                            tick_size=tick,
+                        )
 
                     # Verify protective stop is active and matching confirmed fill quantity
                     sl_confirmed = False
@@ -2178,11 +2180,12 @@ class StrategyEngine:
                 tick_size=inst.tick_size,
             )
 
-            # Gate 9 Stop-width bounds: strictly enforce [min_stop_distance_pct, max_stop_distance_pct] (0.55% <= R% <= 0.90%)
+            # Gate 9 Stop-width bounds: strictly enforce [min_stop_distance_pct, max_stop_distance_pct] (0.55% <= R% <= 0.90%) on completed setup
             min_stop_pct = getattr(self.config.signal, "min_stop_distance_pct", 0.0055)
             max_stop_pct = getattr(self.config.signal, "max_stop_distance_pct", 0.0090)
             effective_max_stop = max_stop_pct
-            stop_dist_pct = abs(entry_price - initial_stop) / entry_price if entry_price > 0 else 0.0
+            stop_ref_price = sig_price if sig_price > 0 else entry_price
+            stop_dist_pct = abs(stop_ref_price - initial_stop) / stop_ref_price if stop_ref_price > 0 else 0.0
             if stop_dist_pct < min_stop_pct or stop_dist_pct > effective_max_stop:
                 decisions.append(
                     StrategyDecision(
@@ -2205,7 +2208,7 @@ class StrategyEngine:
                 if (now - bar_close_ts).total_seconds() > 300.0:
                     cand_target = calculate_target_price(
                         side=side,
-                        entry_price=entry_price,
+                        entry_price=sig_price if sig_price > 0 else entry_price,
                         initial_stop=initial_stop,
                         target_r=self.config.stops.target_r,
                         tick_size=tick,
@@ -2388,7 +2391,7 @@ class StrategyEngine:
                 managed.stop_modification_count = 0
                 managed.target_price = calculate_target_price(
                     side=side,
-                    entry_price=marketable_entry_price,
+                    entry_price=sig_price if sig_price > 0 else marketable_entry_price,
                     initial_stop=initial_stop,
                     target_r=self.config.stops.target_r,
                     tick_size=inst.tick_size,
@@ -2415,13 +2418,14 @@ class StrategyEngine:
                     managed.average_entry = actual_entry
                     managed.best_favorable_price = actual_entry
                     managed.r_value = abs(actual_entry - initial_stop)
-                    managed.target_price = calculate_target_price(
-                        side=side,
-                        entry_price=actual_entry,
-                        initial_stop=initial_stop,
-                        target_r=self.config.stops.target_r,
-                        tick_size=inst.tick_size,
-                    )
+                    if managed.target_price <= 0:
+                        managed.target_price = calculate_target_price(
+                            side=side,
+                            entry_price=actual_entry,
+                            initial_stop=initial_stop,
+                            target_r=self.config.stops.target_r,
+                            tick_size=inst.tick_size,
+                        )
 
                     exit_side = Side.SELL if side == Side.BUY else Side.BUY
                     trigger, limit = calculate_stop_limit_prices(
@@ -2507,13 +2511,14 @@ class StrategyEngine:
                     managed.average_entry = actual_entry
                     managed.best_favorable_price = actual_entry
                     managed.r_value = abs(actual_entry - initial_stop)
-                    managed.target_price = calculate_target_price(
-                        side=side,
-                        entry_price=actual_entry,
-                        initial_stop=initial_stop,
-                        target_r=self.config.stops.target_r,
-                        tick_size=inst.tick_size,
-                    )
+                    if managed.target_price <= 0:
+                        managed.target_price = calculate_target_price(
+                            side=side,
+                            entry_price=actual_entry,
+                            initial_stop=initial_stop,
+                            target_r=self.config.stops.target_r,
+                            tick_size=inst.tick_size,
+                        )
 
                     # Verify protective stop is active and matching confirmed fill quantity
                     sl_confirmed = False
