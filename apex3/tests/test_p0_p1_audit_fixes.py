@@ -114,6 +114,13 @@ def test_bajfinance_short_2026_09_09_sizer_parity_under_120_risk_cap():
         tick_size=0.05,
     )
 
+    from apex3.config import RiskConfig
+    risk_cfg_120 = RiskConfig(
+        risk_per_trade_pct=0.80,
+        daily_loss_limit_pct=1.60,
+        slippage_allowance_pct=0.0,
+        bound_loss_with_charges=True,
+    )
     live_res = size_position(
         symbol="BAJFINANCE",
         side=Side.SELL,
@@ -123,7 +130,7 @@ def test_bajfinance_short_2026_09_09_sizer_parity_under_120_risk_cap():
         instrument=InstrumentInfo(symbol="BAJFINANCE", exchange="NSE", tick_size=0.05, lot_size=1),
         num_qualified_symbols=2,
         limits_config=cfg.limits,
-        risk_config=cfg.risk,
+        risk_config=risk_cfg_120,
     )
 
     assert bt_qty == 12

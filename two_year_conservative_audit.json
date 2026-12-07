@@ -1,0 +1,31 @@
+{
+  "audit_period": "2024-12-09 to 2026-12-07",
+  "sessions_count": 495,
+  "starting_capital": 25000.0,
+  "ending_capital": 26854.04,
+  "net_pnl": 1854.04,
+  "profit_pct": 7.42,
+  "total_trades": 52,
+  "win_rate": 61.54,
+  "profit_factor": 2.23,
+  "gross_pnl": 3295.05,
+  "total_charges": 1441.01,
+  "friction_ratio_pct": 24.12,
+  "max_drawdown_inr": 1164.59,
+  "max_drawdown_pct": 4.66,
+  "sharpe_ratio": -0.68,
+  "by_year": {
+    "2025": {
+      "trades": 31,
+      "wins": 17,
+      "net": -527.24,
+      "chg": 840.64
+    },
+    "2026": {
+      "trades": 21,
+      "wins": 15,
+      "net": 2381.2799999999997,
+      "chg": 600.37
+    }
+  }
+}

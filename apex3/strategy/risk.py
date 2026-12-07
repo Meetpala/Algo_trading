@@ -83,6 +83,7 @@ def evaluate_portfolio_risk(
     """
     equity_base = margin_info.net_value if margin_info.net_value > 0 else margin_info.equity_available
     if equity_base <= 0:
+        net_zero_eq_pnl = additional_realized_pnl - estimated_charges
         return PortfolioRiskStatus(
             equity_base=equity_base,
             open_positions_count=len(open_positions),
@@ -90,15 +91,15 @@ def evaluate_portfolio_risk(
             open_risk_pct=0.0,
             realized_pnl=additional_realized_pnl,
             unrealized_pnl=0.0,
-            net_day_pnl=additional_realized_pnl - estimated_charges,
+            net_day_pnl=net_zero_eq_pnl,
             net_day_pnl_pct=0.0,
-            is_daily_loss_breached=True,
+            is_daily_loss_breached=net_zero_eq_pnl < 0.0,
             is_max_positions_reached=True,
             can_open_new_trade=False,
             gate=GateResult(
                 name="PORTFOLIO_RISK",
                 status=GateStatus.FAIL,
-                reason="Equity base is zero or negative; trading blocked",
+                reason="Equity base is zero or negative; trading blocked until funds are available",
                 data={"equity_base": equity_base},
             ),
             reasons=["ZERO_OR_NEGATIVE_EQUITY"],

@@ -200,7 +200,8 @@ def test_conviction_scoring_and_sizing(cfg):
     # Size calculation for 2 slots dynamically based on configured capital
     expected_capital = float(cfg.get("account", {}).get("starting_capital", 25000.0))
     expected_budget = (expected_capital * 0.95 * 4.0) / 2
-    expected_risk_cap = expected_capital * 0.0080
+    risk_pct = float(cfg.get("risk_management", {}).get("risk_per_trade_pct", 0.0100))
+    expected_risk_cap = expected_capital * risk_pct
     sizing = calculate_position_size(
         entry_price=sig.entry_price,
         risk_per_share=sig.levels.risk_per_share,

@@ -95,11 +95,13 @@ def test_calculate_position_size_20k_live_uses_1_slot_and_160_risk():
     }
     cfg = load_config().raw_dict
     cfg["account"]["fetch_live_zerodha_margin"] = True
+    risk_pct = float(cfg.get("risk_management", {}).get("risk_per_trade_pct", 0.0100))
+    expected_risk_cap = 20000.0 * risk_pct
 
     res = calculate_position_size(1000.0, 7.0, 1014.0, cfg, kite_client=kite)
     assert res is not None
-    assert res.planned_risk_inr <= 160.0
-    assert res.quantity == 22  # floor(160 / 7) = 22 shares (budget = 76,000 -> 76 shares)
+    assert res.planned_risk_inr <= expected_risk_cap
+    assert res.quantity == int(expected_risk_cap // 7.0)
 
 
 def test_size_position_slot2_uses_remaining_slots():

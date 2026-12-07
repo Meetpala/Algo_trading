@@ -529,11 +529,17 @@ def run_fast_backtest(
     current_capital = cap
     leverage = 4.0
     safety_reserve_pct = 5.0
+    risk_pct_cfg = float(getattr(config, "per_trade_risk_pct", 0.0100))
+    if risk_pct_cfg > 0.1:
+        risk_pct_cfg /= 100.0
+    daily_loss_pct_cfg = float(getattr(config, "daily_max_loss_pct", 0.0200))
+    if daily_loss_pct_cfg > 0.1:
+        daily_loss_pct_cfg /= 100.0
     max_positions = max_slots
     usable_margin = cap * (1.0 - safety_reserve_pct / 100.0)
     slot_budget = (usable_margin * leverage) / max_positions
-    risk_cap = cap * 0.0080
-    daily_stop = -1.0 * cap * 0.0160
+    risk_cap = cap * risk_pct_cfg
+    daily_stop = -1.0 * cap * daily_loss_pct_cfg
 
     trades = []
     daily_stats = []
@@ -560,8 +566,8 @@ def run_fast_backtest(
         session_equity = max(cap * 0.5, current_capital)
         usable_margin = session_equity * (1.0 - safety_reserve_pct / 100.0)
         slot_budget = (usable_margin * leverage) / max_positions
-        risk_cap = session_equity * 0.0080
-        daily_stop = -1.0 * session_equity * 0.0160
+        risk_cap = session_equity * risk_pct_cfg
+        daily_stop = -1.0 * session_equity * daily_loss_pct_cfg
 
         n_sess_mask = (nifty_df['Datetime'].dt.date == session_date)
         sess_indices = nifty_df[n_sess_mask].index.tolist()

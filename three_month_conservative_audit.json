@@ -4,30 +4,30 @@
     "winning_trades": 5,
     "losing_trades": 2,
     "win_rate": 71.43,
-    "gross_pnl": 839.8,
-    "gross_profit": 1052.3,
-    "gross_loss": 212.5,
-    "profit_factor": 4.95,
-    "total_charges": 160.79,
+    "gross_pnl": 1047.8,
+    "gross_profit": 1316.2,
+    "gross_loss": 268.4,
+    "profit_factor": 4.9,
+    "total_charges": 202.05,
     "charge_breakdown": {
-      "brokerage": 90.51,
-      "stt": 37.81,
-      "exchange_txn": 9.61,
-      "sebi": 0.28,
-      "gst": 18.08,
-      "stamp_duty": 4.51
+      "brokerage": 113.72,
+      "stt": 47.51,
+      "exchange_txn": 12.05,
+      "sebi": 0.4,
+      "gst": 22.7,
+      "stamp_duty": 5.67
     },
-    "net_pnl": 679.01,
+    "net_pnl": 845.75,
     "starting_capital": 25000.0,
-    "profit_pct": 2.72,
-    "friction_ratio_pct": 15.28,
-    "friction_ratio_winning_profit_pct": 15.28,
-    "friction_ratio_net_gross_pct": 19.15,
-    "ending_capital": 25679.01,
-    "max_drawdown_inr": 257.84,
-    "max_drawdown_pct": 1.01,
-    "peak_equity": 25679.01,
-    "sharpe_ratio": 1.34,
+    "profit_pct": 3.38,
+    "friction_ratio_pct": 15.35,
+    "friction_ratio_winning_profit_pct": 15.35,
+    "friction_ratio_net_gross_pct": 19.28,
+    "ending_capital": 25845.75,
+    "max_drawdown_inr": 326.28,
+    "max_drawdown_pct": 1.27,
+    "peak_equity": 25845.75,
+    "sharpe_ratio": 1.63,
     "execution_realism": {
       "spread_bps": 4.0,
       "latency_slippage_bps": 2.0,
@@ -81,296 +81,296 @@
       {
         "date": "2026-09-23",
         "trades_count": 1,
-        "day_pnl": 146.02,
-        "closing_capital": 25146.02
+        "day_pnl": 181.05,
+        "closing_capital": 25181.05
       },
       {
         "date": "2026-09-24",
         "trades_count": 1,
-        "day_pnl": 291.03,
-        "closing_capital": 25437.05
+        "day_pnl": 374.19,
+        "closing_capital": 25555.24
       },
       {
         "date": "2026-09-25",
         "trades_count": 0,
         "day_pnl": 0,
-        "closing_capital": 25437.05
+        "closing_capital": 25555.24
       },
       {
         "date": "2026-09-28",
         "trades_count": 0,
         "day_pnl": 0,
-        "closing_capital": 25437.05
+        "closing_capital": 25555.24
       },
       {
         "date": "2026-09-29",
         "trades_count": 0,
         "day_pnl": 0,
-        "closing_capital": 25437.05
+        "closing_capital": 25555.24
       },
       {
         "date": "2026-09-30",
         "trades_count": 0,
         "day_pnl": 0,
-        "closing_capital": 25437.05
+        "closing_capital": 25555.24
       },
       {
         "date": "2026-10-01",
         "trades_count": 0,
         "day_pnl": 0,
-        "closing_capital": 25437.05
+        "closing_capital": 25555.24
       },
       {
         "date": "2026-10-05",
         "trades_count": 0,
         "day_pnl": 0,
-        "closing_capital": 25437.05
+        "closing_capital": 25555.24
       },
       {
         "date": "2026-10-06",
         "trades_count": 0,
         "day_pnl": 0,
-        "closing_capital": 25437.05
+        "closing_capital": 25555.24
       },
       {
         "date": "2026-10-07",
         "trades_count": 0,
         "day_pnl": 0,
-        "closing_capital": 25437.05
+        "closing_capital": 25555.24
       },
       {
         "date": "2026-10-08",
         "trades_count": 0,
         "day_pnl": 0,
-        "closing_capital": 25437.05
+        "closing_capital": 25555.24
       },
       {
         "date": "2026-10-09",
         "trades_count": 1,
-        "day_pnl": 95.51,
-        "closing_capital": 25532.56
+        "day_pnl": 117.55,
+        "closing_capital": 25672.79
       },
       {
         "date": "2026-10-12",
         "trades_count": 0,
         "day_pnl": 0,
-        "closing_capital": 25532.56
+        "closing_capital": 25672.79
       },
       {
         "date": "2026-10-13",
         "trades_count": 0,
         "day_pnl": 0,
-        "closing_capital": 25532.56
+        "closing_capital": 25672.79
       },
       {
         "date": "2026-10-14",
         "trades_count": 0,
         "day_pnl": 0,
-        "closing_capital": 25532.56
+        "closing_capital": 25672.79
       },
       {
         "date": "2026-10-15",
         "trades_count": 0,
         "day_pnl": 0,
-        "closing_capital": 25532.56
+        "closing_capital": 25672.79
       },
       {
         "date": "2026-10-16",
         "trades_count": 0,
         "day_pnl": 0,
-        "closing_capital": 25532.56
+        "closing_capital": 25672.79
       },
       {
         "date": "2026-10-19",
         "trades_count": 0,
         "day_pnl": 0,
-        "closing_capital": 25532.56
+        "closing_capital": 25672.79
       },
       {
         "date": "2026-10-21",
         "trades_count": 0,
         "day_pnl": 0,
-        "closing_capital": 25532.56
+        "closing_capital": 25672.79
       },
       {
         "date": "2026-10-22",
         "trades_count": 0,
         "day_pnl": 0,
-        "closing_capital": 25532.56
+        "closing_capital": 25672.79
       },
       {
         "date": "2026-10-23",
         "trades_count": 0,
         "day_pnl": 0,
-        "closing_capital": 25532.56
+        "closing_capital": 25672.79
       },
       {
         "date": "2026-10-26",
         "trades_count": 0,
         "day_pnl": 0,
-        "closing_capital": 25532.56
+        "closing_capital": 25672.79
       },
       {
         "date": "2026-10-27",
         "trades_count": 0,
         "day_pnl": 0,
-        "closing_capital": 25532.56
+        "closing_capital": 25672.79
       },
       {
         "date": "2026-10-28",
         "trades_count": 0,
         "day_pnl": 0,
-        "closing_capital": 25532.56
+        "closing_capital": 25672.79
       },
       {
         "date": "2026-10-29",
         "trades_count": 0,
         "day_pnl": 0,
-        "closing_capital": 25532.56
+        "closing_capital": 25672.79
       },
       {
         "date": "2026-10-30",
         "trades_count": 0,
         "day_pnl": 0,
-        "closing_capital": 25532.56
+        "closing_capital": 25672.79
       },
       {
         "date": "2026-11-02",
         "trades_count": 0,
         "day_pnl": 0,
-        "closing_capital": 25532.56
+        "closing_capital": 25672.79
       },
       {
         "date": "2026-11-03",
         "trades_count": 0,
         "day_pnl": 0,
-        "closing_capital": 25532.56
+        "closing_capital": 25672.79
       },
       {
         "date": "2026-11-04",
         "trades_count": 0,
         "day_pnl": 0,
-        "closing_capital": 25532.56
+        "closing_capital": 25672.79
       },
       {
         "date": "2026-11-05",
         "trades_count": 0,
         "day_pnl": 0,
-        "closing_capital": 25532.56
+        "closing_capital": 25672.79
       },
       {
         "date": "2026-11-06",
         "trades_count": 0,
         "day_pnl": 0,
-        "closing_capital": 25532.56
+        "closing_capital": 25672.79
       },
       {
         "date": "2026-11-09",
         "trades_count": 0,
         "day_pnl": 0,
-        "closing_capital": 25532.56
+        "closing_capital": 25672.79
       },
       {
         "date": "2026-11-11",
         "trades_count": 0,
         "day_pnl": 0,
-        "closing_capital": 25532.56
+        "closing_capital": 25672.79
       },
       {
         "date": "2026-11-12",
         "trades_count": 0,
         "day_pnl": 0,
-        "closing_capital": 25532.56
+        "closing_capital": 25672.79
       },
       {
         "date": "2026-11-13",
         "trades_count": 0,
         "day_pnl": 0,
-        "closing_capital": 25532.56
+        "closing_capital": 25672.79
       },
       {
         "date": "2026-11-16",
         "trades_count": 0,
         "day_pnl": 0,
-        "closing_capital": 25532.56
+        "closing_capital": 25672.79
       },
       {
         "date": "2026-11-17",
         "trades_count": 0,
         "day_pnl": 0,
-        "closing_capital": 25532.56
+        "closing_capital": 25672.79
       },
       {
         "date": "2026-11-18",
         "trades_count": 1,
-        "day_pnl": -57.8,
-        "closing_capital": 25474.76
+        "day_pnl": -74.8,
+        "closing_capital": 25597.99
       },
       {
         "date": "2026-11-19",
         "trades_count": 1,
-        "day_pnl": -200.04,
-        "closing_capital": 25274.72
+        "day_pnl": -251.48,
+        "closing_capital": 25346.51
       },
       {
         "date": "2026-11-20",
         "trades_count": 0,
         "day_pnl": 0,
-        "closing_capital": 25274.72
+        "closing_capital": 25346.51
       },
       {
         "date": "2026-11-23",
         "trades_count": 0,
         "day_pnl": 0,
-        "closing_capital": 25274.72
+        "closing_capital": 25346.51
       },
       {
         "date": "2026-11-25",
         "trades_count": 0,
         "day_pnl": 0,
-        "closing_capital": 25274.72
+        "closing_capital": 25346.51
       },
       {
         "date": "2026-11-26",
         "trades_count": 0,
         "day_pnl": 0,
-        "closing_capital": 25274.72
+        "closing_capital": 25346.51
       },
       {
         "date": "2026-11-27",
         "trades_count": 1,
-        "day_pnl": 115.06,
-        "closing_capital": 25389.78
+        "day_pnl": 145.74,
+        "closing_capital": 25492.25
       },
       {
         "date": "2026-11-30",
         "trades_count": 1,
-        "day_pnl": 289.23,
-        "closing_capital": 25679.01
+        "day_pnl": 353.5,
+        "closing_capital": 25845.75
       },
       {
         "date": "2026-12-01",
         "trades_count": 0,
         "day_pnl": 0,
-        "closing_capital": 25679.01
+        "closing_capital": 25845.75
       },
       {
         "date": "2026-12-02",
         "trades_count": 0,
         "day_pnl": 0,
-        "closing_capital": 25679.01
+        "closing_capital": 25845.75
       },
       {
         "date": "2026-12-03",
         "trades_count": 0,
         "day_pnl": 0,
-        "closing_capital": 25679.01
+        "closing_capital": 25845.75
       },
       {
         "date": "2026-12-04",
         "trades_count": 0,
         "day_pnl": 0,
-        "closing_capital": 25679.01
+        "closing_capital": 25845.75
       }
     ]
   },
@@ -379,37 +379,37 @@
       "Period": "2026-09",
       "Trades": 2,
       "Win Rate": "100.0%",
-      "Gross (Rs)": 485.4,
-      "Charges (Rs)": 48.35,
-      "Net (Rs)": 437.05,
-      "ROI (%)": "1.75%"
+      "Gross (Rs)": 616.2,
+      "Charges (Rs)": 60.96,
+      "Net (Rs)": 555.24,
+      "ROI (%)": "2.22%"
     },
     {
       "Period": "2026-10",
       "Trades": 1,
       "Win Rate": "100.0%",
-      "Gross (Rs)": 119.6,
-      "Charges (Rs)": 24.09,
-      "Net (Rs)": 95.51,
-      "ROI (%)": "0.38%"
+      "Gross (Rs)": 147.2,
+      "Charges (Rs)": 29.65,
+      "Net (Rs)": 117.55,
+      "ROI (%)": "0.47%"
     },
     {
       "Period": "2026-11",
       "Trades": 4,
       "Win Rate": "50.0%",
-      "Gross (Rs)": 234.8,
-      "Charges (Rs)": 88.35,
-      "Net (Rs)": 146.45,
-      "ROI (%)": "0.59%"
+      "Gross (Rs)": 284.4,
+      "Charges (Rs)": 111.44,
+      "Net (Rs)": 172.96,
+      "ROI (%)": "0.69%"
     },
     {
       "Period": "Full 57-Session Total",
       "Trades": 7,
       "Win Rate": "71.4%",
-      "Gross (Rs)": 839.8,
-      "Charges (Rs)": 160.79,
-      "Net (Rs)": 679.01,
-      "ROI (%)": "2.72%"
+      "Gross (Rs)": 1047.8,
+      "Charges (Rs)": 202.05,
+      "Net (Rs)": 845.75,
+      "ROI (%)": "3.38%"
     }
   ],
   "trades_sample": [
@@ -417,7 +417,7 @@
       "date": "2026-09-23",
       "symbol": "HINDALCO",
       "side": "BUY",
-      "qty": 25,
+      "qty": 31,
       "entry_time": "11:25",
       "signal_time": "11:25",
       "signal_price": 989.9,
@@ -425,28 +425,28 @@
       "exit_time": "14:55",
       "exit_price": 997.1,
       "exit_reason": "EOD_FLATTEN_1455",
-      "gross_pnl": 172.5,
+      "gross_pnl": 213.9,
       "charges": {
-        "buy_turnover": 24755.0,
-        "sell_turnover": 24927.5,
-        "total_turnover": 49682.5,
-        "brokerage": 14.91,
-        "stt": 6.23,
-        "exchange_txn": 1.58,
-        "sebi": 0.04,
-        "gst": 2.97,
-        "stamp_duty": 0.74,
-        "total_charges": 26.48
+        "buy_turnover": 30696.2,
+        "sell_turnover": 30910.100000000002,
+        "total_turnover": 61606.3,
+        "brokerage": 18.48,
+        "stt": 7.73,
+        "exchange_txn": 1.96,
+        "sebi": 0.06,
+        "gst": 3.69,
+        "stamp_duty": 0.92,
+        "total_charges": 32.85
       },
-      "total_charges": 26.48,
-      "net_pnl": 146.02,
+      "total_charges": 32.85,
+      "net_pnl": 181.05,
       "r_multiple": 1.05
     },
     {
       "date": "2026-09-24",
       "symbol": "ADANIENT",
       "side": "SELL",
-      "qty": 7,
+      "qty": 9,
       "entry_time": "11:10",
       "signal_time": "11:10",
       "signal_price": 2950.6,
@@ -454,28 +454,28 @@
       "exit_time": "13:55",
       "exit_price": 2905.0,
       "exit_reason": "TARGET_HIT",
-      "gross_pnl": 312.9,
+      "gross_pnl": 402.3,
       "charges": {
-        "buy_turnover": 20335.0,
-        "sell_turnover": 20647.899999999998,
-        "total_turnover": 40982.899999999994,
-        "brokerage": 12.29,
-        "stt": 5.16,
-        "exchange_txn": 1.31,
-        "sebi": 0.04,
-        "gst": 2.46,
-        "stamp_duty": 0.61,
-        "total_charges": 21.87
+        "buy_turnover": 26145.0,
+        "sell_turnover": 26547.3,
+        "total_turnover": 52692.3,
+        "brokerage": 15.8,
+        "stt": 6.64,
+        "exchange_txn": 1.67,
+        "sebi": 0.06,
+        "gst": 3.16,
+        "stamp_duty": 0.78,
+        "total_charges": 28.11
       },
-      "total_charges": 21.87,
-      "net_pnl": 291.03,
+      "total_charges": 28.11,
+      "net_pnl": 374.19,
       "r_multiple": 1.89
     },
     {
       "date": "2026-10-09",
       "symbol": "BAJAJFINSV",
       "side": "BUY",
-      "qty": 13,
+      "qty": 16,
       "entry_time": "11:20",
       "signal_time": "11:20",
       "signal_price": 1733.1,
@@ -483,28 +483,28 @@
       "exit_time": "14:55",
       "exit_price": 1743.05,
       "exit_reason": "EOD_FLATTEN_1455",
-      "gross_pnl": 119.6,
+      "gross_pnl": 147.2,
       "charges": {
-        "buy_turnover": 22540.05,
-        "sell_turnover": 22659.649999999998,
-        "total_turnover": 45199.7,
-        "brokerage": 13.56,
-        "stt": 5.66,
-        "exchange_txn": 1.44,
-        "sebi": 0.04,
-        "gst": 2.71,
-        "stamp_duty": 0.68,
-        "total_charges": 24.09
+        "buy_turnover": 27741.6,
+        "sell_turnover": 27888.8,
+        "total_turnover": 55630.399999999994,
+        "brokerage": 16.69,
+        "stt": 6.97,
+        "exchange_txn": 1.77,
+        "sebi": 0.06,
+        "gst": 3.33,
+        "stamp_duty": 0.83,
+        "total_charges": 29.65
       },
-      "total_charges": 24.09,
-      "net_pnl": 95.51,
+      "total_charges": 29.65,
+      "net_pnl": 117.55,
       "r_multiple": 0.69
     },
     {
       "date": "2026-11-18",
       "symbol": "JSWSTEEL",
       "side": "SELL",
-      "qty": 17,
+      "qty": 22,
       "entry_time": "10:55",
       "signal_time": "10:55",
       "signal_price": 1313.6,
@@ -512,28 +512,28 @@
       "exit_time": "14:55",
       "exit_price": 1315.4,
       "exit_reason": "EOD_FLATTEN_1455",
-      "gross_pnl": -34.0,
+      "gross_pnl": -44.0,
       "charges": {
-        "buy_turnover": 22361.800000000003,
-        "sell_turnover": 22327.800000000003,
-        "total_turnover": 44689.600000000006,
-        "brokerage": 13.41,
-        "stt": 5.58,
-        "exchange_txn": 1.42,
-        "sebi": 0.04,
-        "gst": 2.68,
-        "stamp_duty": 0.67,
-        "total_charges": 23.8
+        "buy_turnover": 28938.800000000003,
+        "sell_turnover": 28894.800000000003,
+        "total_turnover": 57833.600000000006,
+        "brokerage": 17.35,
+        "stt": 7.22,
+        "exchange_txn": 1.84,
+        "sebi": 0.06,
+        "gst": 3.46,
+        "stamp_duty": 0.87,
+        "total_charges": 30.8
       },
-      "total_charges": 23.8,
-      "net_pnl": -57.8,
+      "total_charges": 30.8,
+      "net_pnl": -74.8,
       "r_multiple": -0.2
     },
     {
       "date": "2026-11-19",
       "symbol": "HDFCLIFE",
       "side": "BUY",
-      "qty": 35,
+      "qty": 44,
       "entry_time": "10:50",
       "signal_time": "10:50",
       "signal_price": 580.6,
@@ -541,28 +541,28 @@
       "exit_time": "13:00",
       "exit_price": 575.8,
       "exit_reason": "STOP_LOSS",
-      "gross_pnl": -178.5,
+      "gross_pnl": -224.4,
       "charges": {
-        "buy_turnover": 20331.5,
-        "sell_turnover": 20153.0,
-        "total_turnover": 40484.5,
-        "brokerage": 12.15,
-        "stt": 5.04,
-        "exchange_txn": 1.29,
-        "sebi": 0.04,
-        "gst": 2.43,
-        "stamp_duty": 0.61,
-        "total_charges": 21.54
+        "buy_turnover": 25559.6,
+        "sell_turnover": 25335.199999999997,
+        "total_turnover": 50894.799999999996,
+        "brokerage": 15.27,
+        "stt": 6.33,
+        "exchange_txn": 1.62,
+        "sebi": 0.06,
+        "gst": 3.05,
+        "stamp_duty": 0.77,
+        "total_charges": 27.08
       },
-      "total_charges": 21.54,
-      "net_pnl": -200.04,
+      "total_charges": 27.08,
+      "net_pnl": -251.48,
       "r_multiple": -1.03
     },
     {
       "date": "2026-11-27",
       "symbol": "AXISBANK",
       "side": "SELL",
-      "qty": 15,
+      "qty": 19,
       "entry_time": "10:55",
       "signal_time": "10:55",
       "signal_price": 1392.6,
@@ -570,28 +570,28 @@
       "exit_time": "14:55",
       "exit_price": 1383.0,
       "exit_reason": "EOD_FLATTEN_1455",
-      "gross_pnl": 137.25,
+      "gross_pnl": 173.85,
       "charges": {
-        "buy_turnover": 20745.0,
-        "sell_turnover": 20882.25,
-        "total_turnover": 41627.25,
-        "brokerage": 12.48,
-        "stt": 5.22,
-        "exchange_txn": 1.32,
-        "sebi": 0.04,
-        "gst": 2.49,
-        "stamp_duty": 0.62,
-        "total_charges": 22.19
+        "buy_turnover": 26277.0,
+        "sell_turnover": 26450.850000000002,
+        "total_turnover": 52727.850000000006,
+        "brokerage": 15.82,
+        "stt": 6.61,
+        "exchange_txn": 1.68,
+        "sebi": 0.06,
+        "gst": 3.15,
+        "stamp_duty": 0.79,
+        "total_charges": 28.11
       },
-      "total_charges": 22.19,
-      "net_pnl": 115.06,
+      "total_charges": 28.11,
+      "net_pnl": 145.74,
       "r_multiple": 0.79
     },
     {
       "date": "2026-11-30",
       "symbol": "HINDUNILVR",
       "side": "BUY",
-      "qty": 9,
+      "qty": 11,
       "entry_time": "11:00",
       "signal_time": "11:00",
       "signal_price": 2150.1,
@@ -599,21 +599,21 @@
       "exit_time": "13:05",
       "exit_price": 2185.6,
       "exit_reason": "TARGET_HIT",
-      "gross_pnl": 310.05,
+      "gross_pnl": 378.95,
       "charges": {
-        "buy_turnover": 19360.350000000002,
-        "sell_turnover": 19670.399999999998,
-        "total_turnover": 39030.75,
-        "brokerage": 11.71,
-        "stt": 4.92,
-        "exchange_txn": 1.25,
+        "buy_turnover": 23662.65,
+        "sell_turnover": 24041.6,
+        "total_turnover": 47704.25,
+        "brokerage": 14.31,
+        "stt": 6.01,
+        "exchange_txn": 1.51,
         "sebi": 0.04,
-        "gst": 2.34,
-        "stamp_duty": 0.58,
-        "total_charges": 20.82
+        "gst": 2.86,
+        "stamp_duty": 0.71,
+        "total_charges": 25.45
       },
-      "total_charges": 20.82,
-      "net_pnl": 289.23,
+      "total_charges": 25.45,
+      "net_pnl": 353.5,
       "r_multiple": 1.83
     }
   ]

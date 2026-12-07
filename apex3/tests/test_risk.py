@@ -94,3 +94,33 @@ def test_combined_open_risk_cap(limits_cfg, risk_cfg):
     )
     assert not status.can_open_new_trade
     assert any("Combined open risk" in r for r in status.reasons)
+
+
+def test_zero_equity_does_not_false_trigger_daily_loss_breach(limits_cfg, risk_cfg):
+    """Zero Zerodha margin with 0.0 realized loss must block new trades without tripping DAILY_LOSS_LIMIT_BREACHED."""
+    m = MarginInfo(equity_available=0.0, net_value=0.0)
+    status = evaluate_portfolio_risk(
+        open_positions=[],
+        margin_info=m,
+        proposed_trade_risk_rupees=0.0,
+        limits_config=limits_cfg,
+        risk_config=risk_cfg,
+        additional_realized_pnl=0.0,
+        estimated_charges=0.0,
+    )
+    assert not status.can_open_new_trade
+    assert not status.is_daily_loss_breached
+    assert "ZERO_OR_NEGATIVE_EQUITY" in status.reasons
+
+    # Actual negative P&L at zero equity still triggers daily loss breach
+    loss_status = evaluate_portfolio_risk(
+        open_positions=[],
+        margin_info=m,
+        proposed_trade_risk_rupees=0.0,
+        limits_config=limits_cfg,
+        risk_config=risk_cfg,
+        additional_realized_pnl=-150.0,
+        estimated_charges=20.0,
+    )
+    assert loss_status.is_daily_loss_breached
+
