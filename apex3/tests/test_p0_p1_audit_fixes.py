@@ -542,6 +542,55 @@ def test_aud04_reconciler_computes_dynamic_atr_stop_on_recovery_and_regime_paths
     assert pos.initial_stop_price == pytest.approx(992.75)
 
 
+def test_recovered_stop_waits_for_broker_trigger_confirmation(tmp_path):
+    """A transient broker PENDING response must not trigger a duplicate emergency exit."""
+    from apex3.reconciliation.reconciler import Reconciler
+    from apex3.reconciliation.state_machine import StateMachine
+
+    cfg = load_config()
+    broker = MagicMock()
+    broker.get_quote.return_value = Quote(
+        symbol="TRENT",
+        exchange="NSE",
+        last_price=1000.0,
+        bid=999.95,
+        ask=1000.05,
+        volume=50_000,
+        timestamp=datetime(2026, 11, 18, 10, 0, tzinfo=IST),
+        is_fresh=True,
+    )
+    broker.place_order.return_value = "SL_RETRY_1"
+    pending = OrderState(
+        order_id="SL_RETRY_1",
+        request=OrderRequest(
+            symbol="TRENT", side=Side.SELL, quantity=5, price=990.0,
+            trigger_price=992.5, product=Product.MIS, order_type=OrderType.SL,
+        ),
+        status=OrderStatus.PENDING,
+        pending_quantity=5,
+    )
+    confirmed = replace(pending, status=OrderStatus.TRIGGER_PENDING)
+    broker.get_order_status.side_effect = [pending, confirmed]
+
+    sm = StateMachine("APEX3")
+    pos = sm.get_or_create_position("TRENT")
+    pos.symbol = "TRENT"
+    pos.side = Side.BUY
+    pos.quantity = 5
+    pos.average_entry = 1000.0
+    pos.initial_stop_price = 992.5
+    pos.current_stop_price = 992.5
+    rec = Reconciler(broker, sm, Journal(db_path=str(tmp_path / "stop_pending.db")), "APEX3", config=cfg)
+
+    protected = rec.reattach_protective_stop(pos, tick_size=0.05)
+
+    assert protected is True
+    assert broker.get_order_status.call_count == 2
+    assert pos.phase == PositionPhase.OPEN_PROTECTED
+    assert pos.protective_order_id == "SL_RETRY_1"
+    assert broker.place_order.call_count == 1
+
+
 def test_aud05_triggered_open_stop_one_tick_past_limit_immediately_triggers_emergency_chase(tmp_path):
     """When SL triggers to OPEN and price is even 1 tick (0.05) past limit_px, engine immediately chases without 0.1% dead band."""
     cfg = load_config()

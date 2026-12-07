@@ -112,6 +112,99 @@ def create_app(engine: StrategyEngine, config: AppConfig, journal: Journal) -> F
 
         return False
 
+    def _reconcile_after_kite_auth() -> tuple[bool, str, list[str]]:
+        """Keep entries blocked until the refreshed broker session and account audit are clean."""
+        broker = engine.broker
+        data_provider = vars(broker).get("data_provider") if hasattr(broker, "__dict__") else None
+        if data_provider is not None:
+            try:
+                if data_provider.is_session_valid() is not True:
+                    data_provider.authenticate(force=True)
+            except Exception as exc:
+                logger.warning("Angel One session refresh failed after Kite authentication: %s", exc)
+                if not getattr(engine, "is_paused", False):
+                    engine.is_paused = True
+                    engine.pause_reason = "BROKER_SESSION_INVALID"
+                return False, "Angel One market-data session could not be refreshed; strategy remains paused.", []
+        try:
+            sessions_valid = broker.is_session_valid() is True
+        except Exception as exc:
+            logger.warning("Broker session check failed after Kite authentication: %s", exc)
+            sessions_valid = False
+        if not sessions_valid:
+            if not getattr(engine, "is_paused", False):
+                engine.is_paused = True
+                engine.pause_reason = "BROKER_SESSION_INVALID"
+            return False, "Broker sessions are not valid; strategy remains paused.", []
+
+        previous_paused = bool(getattr(engine, "is_paused", False))
+        previous_pause_reason = getattr(engine, "pause_reason", "")
+        previous_halted = bool(getattr(engine, "is_halted", False))
+        previous_halt_reason = getattr(engine, "halt_reason", "")
+        auth_pause = previous_paused and previous_pause_reason == "BROKER_SESSION_INVALID"
+        auth_halt = previous_halted and previous_halt_reason == "BROKER_SESSION_INVALID"
+        other_pause = previous_paused and not auth_pause
+        other_halt = previous_halted and not auth_halt
+
+        # Block new entries while the account/order state is being rebuilt. Preserve any
+        # operator or risk pause that was already active.
+        if not previous_paused:
+            engine.is_paused = True
+            engine.pause_reason = "STARTUP_RECONCILIATION_IN_PROGRESS"
+        try:
+            engine._startup_backfill_date = None
+            if hasattr(engine, "_late_start_catchup_done"):
+                engine._late_start_catchup_done.clear()
+            result = engine.reconcile_and_backfill_late_start()
+            unprotected = list(result.get("unprotected_positions", [])) if isinstance(result, dict) else []
+            clean = isinstance(result, dict) and result.get("is_clean") is True and not unprotected
+            if not clean:
+                engine.is_paused = True
+                engine.pause_reason = previous_pause_reason if other_pause else "STARTUP_RECONCILIATION_FAILED"
+                engine.is_halted = True
+                engine.halt_reason = previous_halt_reason if other_halt else "STARTUP_RECONCILIATION_FAILED"
+                logger.critical(
+                    "Kite authentication succeeded but startup reconciliation was not clean; strategy remains halted and paused."
+                )
+                return False, "Startup account reconciliation is not clean; strategy remains halted and paused.", unprotected
+            if hasattr(engine, "scheduler") and hasattr(engine.scheduler, "now_ist"):
+                engine._startup_backfill_date = engine.scheduler.now_ist().date()
+        except Exception as exc:
+            engine.is_paused = True
+            engine.pause_reason = previous_pause_reason if other_pause else "STARTUP_RECONCILIATION_FAILED"
+            engine.is_halted = True
+            engine.halt_reason = previous_halt_reason if other_halt else "STARTUP_RECONCILIATION_FAILED"
+            logger.exception("Startup reconciliation failed after Kite authentication")
+            return False, f"Startup account reconciliation failed ({type(exc).__name__}); strategy remains halted and paused.", []
+
+        if other_pause:
+            engine.is_paused = True
+            engine.pause_reason = previous_pause_reason
+        else:
+            engine.is_paused = False
+            engine.pause_reason = ""
+        if other_halt:
+            engine.is_halted = True
+            engine.halt_reason = previous_halt_reason
+        elif auth_halt:
+            engine.is_halted = False
+            engine.halt_reason = ""
+
+        still_blocked = bool(getattr(engine, "is_paused", False) or getattr(engine, "is_halted", False))
+        if still_blocked:
+            return True, "Broker session refreshed and account reconciliation is clean; existing strategy pause or halt remains active.", []
+        return True, "Broker session refreshed and account reconciliation is clean.", []
+
+    def _live_session_blockers() -> list[str]:
+        """Return live execution/data session blockers without treating unknown as connected."""
+        broker = engine.broker
+        try:
+            if broker.is_session_valid() is not True:
+                return ["Zerodha or market-data session is invalid."]
+        except Exception as exc:
+            return [f"Broker session check failed ({type(exc).__name__})."]
+        return []
+
     @app.before_request
     def restrict_to_localhost():
         # Allow healthcheck, ping, OAuth callback, and login initiation
@@ -168,21 +261,34 @@ def create_app(engine: StrategyEngine, config: AppConfig, journal: Journal) -> F
         session_valid = zerodha_valid and angel_valid
 
         degraded_reasons = []
+        if str(getattr(config, "mode", "paper")).lower() != "live":
+            degraded_reasons.append("Trading mode is PAPER; live trading is disabled.")
         if not zerodha_valid:
-            degraded_reasons.append(f"Zerodha: {providers_status.get('zerodha', {}).get('status', 'INVALID')} ({providers_status.get('zerodha', {}).get('error') or 'Token expired'})")
+            degraded_reasons.append(
+                f"Zerodha: {providers_status.get('zerodha', {}).get('status', 'INVALID')} "
+                f"({providers_status.get('zerodha', {}).get('error') or 'Token expired'}). "
+                "Daily Zerodha login required: open /login/kite or run scripts/sync_token_to_cloud.py."
+            )
         if not angel_valid:
-            degraded_reasons.append(f"Angel One: {providers_status.get('angel_one', {}).get('status', 'INVALID')} ({providers_status.get('angel_one', {}).get('error') or 'Connection dropped'})")
+            degraded_reasons.append(
+                f"Angel One: {providers_status.get('angel_one', {}).get('status', 'INVALID')} "
+                f"({providers_status.get('angel_one', {}).get('error') or 'Connection dropped'}). "
+                "Angel One re-authentication is required."
+            )
+        if getattr(engine, "is_halted", False):
+            degraded_reasons.append(f"Strategy halted: {getattr(engine, 'halt_reason', '') or 'manual or safety halt'}.")
         if getattr(engine, "is_paused", False):
-            degraded_reasons.append(f"Engine Paused: {getattr(engine, 'pause_reason', 'Manual pause')}")
+            degraded_reasons.append(f"Strategy paused: {getattr(engine, 'pause_reason', '') or 'manual pause'}.")
 
-        action_required = "None - all systems ready"
-        if not zerodha_valid:
-            action_required = "Daily Zerodha login required: open /login/kite or run scripts/sync_token_to_cloud.py"
-        elif not angel_valid:
-            action_required = "Angel One re-authentication in progress"
+        can_trade_live = not degraded_reasons
+        action_required = (
+            "No action required; live trading is ready."
+            if can_trade_live
+            else " ".join(degraded_reasons)
+        )
 
         return jsonify({
-            "status": "healthy" if session_valid else "degraded",
+            "status": "ready" if can_trade_live else "not_ready",
             "mode": config.mode.upper(),
             "broker_session_valid": session_valid,
             "is_paused": bool(getattr(engine, "is_paused", False)),
@@ -191,10 +297,10 @@ def create_app(engine: StrategyEngine, config: AppConfig, journal: Journal) -> F
             "providers": providers_status,
             "degraded_reasons": degraded_reasons,
             "readiness": {
-                "can_trade_live": session_valid and not getattr(engine, "is_paused", False),
+                "can_trade_live": can_trade_live,
                 "action_required": action_required,
             }
-        }), (200 if session_valid else 503)
+        }), (200 if can_trade_live else 503)
 
     @app.route("/ping")
     def ping():
@@ -284,28 +390,9 @@ def create_app(engine: StrategyEngine, config: AppConfig, journal: Journal) -> F
             except Exception:
                 pass
 
-            data_prov = getattr(engine.broker, "data_provider", None)
-            if data_prov and hasattr(data_prov, "is_session_valid") and hasattr(data_prov, "authenticate"):
-                try:
-                    if not data_prov.is_session_valid():
-                        data_prov.authenticate(force=True)
-                except Exception:
-                    pass
-
-            try:
-                engine.is_halted = False
-                engine.halt_reason = ""
-                engine.is_paused = False
-                engine.pause_reason = ""
-                engine._startup_backfill_date = None
-                if hasattr(engine, "_late_start_catchup_done"):
-                    engine._late_start_catchup_done.clear()
-                engine.reconcile_and_backfill_late_start()
-            except Exception:
-                pass
-
+            ready, _message, _unprotected = _reconcile_after_kite_auth()
             session["operator_authorized"] = True
-            resp = redirect("/?auth=success")
+            resp = redirect("/?auth=success" if ready else "/?auth=not_ready")
             resp.set_cookie("apex3_auth", _get_operator_token(), httponly=False, samesite="Lax", max_age=86400 * 30)
             return resp
         except Exception as e:
@@ -370,33 +457,30 @@ def create_app(engine: StrategyEngine, config: AppConfig, journal: Journal) -> F
             except Exception:
                 pass
 
-            data_prov = getattr(engine.broker, "data_provider", None)
-            if data_prov and hasattr(data_prov, "is_session_valid") and hasattr(data_prov, "authenticate"):
-                try:
-                    if not data_prov.is_session_valid():
-                        data_prov.authenticate(force=True)
-                except Exception:
-                    pass
             if hasattr(kite_inst, "_instrument_info_cache"):
                 kite_inst._instrument_info_cache.clear()
             if hasattr(kite_inst, "_mis_margin_cache"):
                 kite_inst._mis_margin_cache.clear()
 
-            try:
-                engine.is_halted = False
-                engine.halt_reason = ""
-                engine.is_paused = False
-                engine.pause_reason = ""
-                engine._startup_backfill_date = None
-                if hasattr(engine, "_late_start_catchup_done"):
-                    engine._late_start_catchup_done.clear()
-                engine.reconcile_and_backfill_late_start()
-            except Exception:
-                pass
+            ready, message, unprotected = _reconcile_after_kite_auth()
+            if not ready:
+                return jsonify({
+                    "status": "NOT_READY",
+                    "message": message,
+                    "is_paused": bool(getattr(engine, "is_paused", False)),
+                    "is_halted": bool(getattr(engine, "is_halted", False)),
+                    "strategy_resumed": False,
+                    "unprotected_positions": unprotected,
+                }), 503
 
             return jsonify({
                 "status": "SUCCESS",
-                "message": "KITE_ACCESS_TOKEN updated in .env and live broker session hot-reloaded successfully.",
+                "message": message,
+                "is_paused": bool(getattr(engine, "is_paused", False)),
+                "is_halted": bool(getattr(engine, "is_halted", False)),
+                "strategy_resumed": not bool(
+                    getattr(engine, "is_paused", False) or getattr(engine, "is_halted", False)
+                ),
             })
         except Exception as e:
             return jsonify({"status": "ERROR", "message": str(e)}), 500
@@ -662,18 +746,51 @@ def create_app(engine: StrategyEngine, config: AppConfig, journal: Journal) -> F
             return jsonify({"status": "error", "message": "Unauthorized: valid operator token required"}), 401
         data = request.json or {}
         pause_req = data.get("pause", not engine.is_paused)
-        engine.is_paused = pause_req
-        engine.pause_reason = "Manual operator pause" if engine.is_paused else ""
-        if not engine.is_paused:
-            engine._daily_loss_halt_date = None
-            setattr(engine, "_consecutive_pnl_failures", 0)
-            engine._startup_backfill_date = None
-            if hasattr(engine, "_late_start_catchup_done"):
-                engine._late_start_catchup_done.clear()
-            try:
-                engine.reconcile_and_backfill_late_start()
-            except Exception:
-                pass
+        if not isinstance(pause_req, bool):
+            return jsonify({"status": "error", "message": "'pause' must be true or false."}), 400
+
+        if pause_req:
+            engine.is_paused = True
+            engine.pause_reason = "Manual operator pause"
+            return jsonify({"status": "success", "is_paused": True})
+
+        now = engine.scheduler.now_ist()
+        if getattr(engine, "_daily_loss_halt_date", None) == now.date():
+            return jsonify({
+                "status": "blocked",
+                "message": "The daily loss or accounting lock remains active for this trading session.",
+            }), 409
+        if getattr(engine, "is_halted", False):
+            return jsonify({
+                "status": "blocked",
+                "message": f"Strategy halt must be resolved before resuming: {getattr(engine, 'halt_reason', '') or 'safety halt'}.",
+            }), 409
+
+        if str(getattr(config, "mode", "paper")).lower() == "live":
+            blockers = _live_session_blockers()
+            if blockers:
+                return jsonify({"status": "blocked", "message": " ".join(blockers)}), 503
+            ready, message, unprotected = _reconcile_after_kite_auth()
+            if not ready:
+                return jsonify({
+                    "status": "blocked",
+                    "message": message,
+                    "is_paused": True,
+                    "is_halted": bool(getattr(engine, "is_halted", False)),
+                    "unprotected_positions": unprotected,
+                }), 409 if unprotected else 503
+            unprotected = engine.reconciler.verify_protective_stops()
+            if unprotected:
+                engine.is_paused = True
+                engine.pause_reason = "UNPROTECTED_LIVE_POSITION"
+                return jsonify({
+                    "status": "blocked",
+                    "message": "Cannot resume while a live position lacks a broker-confirmed protective stop.",
+                    "unprotected_positions": unprotected,
+                }), 409
+
+        engine.is_paused = False
+        engine.pause_reason = ""
         return jsonify({"status": "success", "is_paused": engine.is_paused})
 
     @app.route("/api/emergency_flatten", methods=["POST"])

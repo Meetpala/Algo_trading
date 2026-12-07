@@ -12,6 +12,29 @@ echo "=================================================================="
 APP_USER="${SUDO_USER:-$USER}"
 APP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
+# Never switch a user's deployment to LIVE implicitly. Validate the chosen mode
+# and the minimum live credentials before changing the host or restarting Docker.
+ENV_FILE="$APP_DIR/.env"
+APEX3_MODE="paper"
+if [ -f "$ENV_FILE" ]; then
+    APEX3_MODE="$(sed -n 's/^APEX3_MODE=//p' "$ENV_FILE" | tail -n 1 | tr -d '\r"' | xargs)"
+    APEX3_MODE="${APEX3_MODE:-paper}"
+fi
+case "$(printf '%s' "$APEX3_MODE" | tr '[:upper:]' '[:lower:]')" in
+    paper|live) ;;
+    *) echo "ERROR: APEX3_MODE must be 'paper' or 'live'." >&2; exit 1 ;;
+esac
+
+if [ "$(printf '%s' "$APEX3_MODE" | tr '[:upper:]' '[:lower:]')" = "live" ]; then
+    for REQUIRED_KEY in DASHBOARD_API_TOKEN KITE_API_KEY KITE_API_SECRET ANGEL_API_KEY ANGEL_CLIENT_CODE ANGEL_PIN ANGEL_TOTP_SECRET; do
+        REQUIRED_VALUE="$(sed -n "s/^${REQUIRED_KEY}=//p" "$ENV_FILE" | tail -n 1 | tr -d '\r"' | xargs)"
+        if [ -z "$REQUIRED_VALUE" ] || [ "$REQUIRED_VALUE" = "replace_with_32_byte_random_hex_token" ]; then
+            echo "ERROR: Live mode is configured but $REQUIRED_KEY is missing or still a placeholder in .env." >&2
+            exit 1
+        fi
+    done
+fi
+
 # 1. Configure system timezone to Asia/Kolkata & enforce NTP synchronization
 echo "[1/6] Configuring system timezone to Asia/Kolkata (IST) & NTP sync..."
 sudo timedatectl set-timezone Asia/Kolkata
@@ -88,15 +111,8 @@ $HTTPS_DOMAIN {
 EOF
 fi
 
-if [ -f "$APP_DIR/.env" ]; then
-    if ! grep -q "^APEX3_MODE=" "$APP_DIR/.env"; then
-        echo "APEX3_MODE=live" >> "$APP_DIR/.env"
-    fi
-fi
-
 echo "[6/6] Building and launching APEX-3 Docker container..."
-sudo docker compose down 2>/dev/null || true
-sudo docker compose build --no-cache
+sudo docker compose build
 sudo docker compose up -d
 
 echo ""
@@ -105,7 +121,8 @@ echo "  SUCCESS: APEX-3 IS NOW RUNNING ON THE CLOUD (WITH AUTO-HTTPS)!  "
 echo "=================================================================="
 echo "  Cloud Public IP   : $PUBLIC_IP"
 echo "  HTTPS Domain      : https://$HTTPS_DOMAIN"
-echo "  Operator Dashboard: https://$HTTPS_DOMAIN  (or http://$PUBLIC_IP:5000)"
+echo "  Operator Dashboard: https://$HTTPS_DOMAIN"
+echo "  Configured Mode   : $APEX3_MODE"
 echo "  Kite 1-Click Login: https://$HTTPS_DOMAIN/login/kite"
 echo "  Health Check      : https://$HTTPS_DOMAIN/health"
 echo ""

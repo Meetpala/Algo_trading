@@ -99,13 +99,64 @@ def test_health_zerodha_token_expiry_requests_login():
 
 def test_health_healthy_when_both_connected():
     cfg = AppConfig()
+    object.__setattr__(cfg, "mode", "live")
     hybrid = HybridBrokerAdapter(data_provider=_data(True), execution_broker=_exec(True))
     engine = StrategyEngine(cfg, hybrid, MagicMock())
     res = create_app(engine, cfg, MagicMock()).test_client().get("/health")
     body = res.get_json()
     assert res.status_code == 200
-    assert body["status"] == "healthy" and body["degraded_reasons"] == []
+    assert body["status"] == "ready" and body["degraded_reasons"] == []
     assert body["readiness"]["can_trade_live"] is True
+
+
+def test_health_reports_paused_strategy_as_not_ready():
+    cfg = AppConfig()
+    object.__setattr__(cfg, "mode", "live")
+    hybrid = HybridBrokerAdapter(data_provider=_data(True), execution_broker=_exec(True))
+    engine = StrategyEngine(cfg, hybrid, MagicMock())
+    engine.is_paused = True
+    engine.pause_reason = "Manual operator pause"
+
+    res = create_app(engine, cfg, MagicMock()).test_client().get("/health")
+    body = res.get_json()
+
+    assert res.status_code == 503
+    assert body["status"] == "not_ready"
+    assert body["readiness"]["can_trade_live"] is False
+    assert "paused" in body["readiness"]["action_required"].lower()
+    assert "Manual operator pause" in body["readiness"]["action_required"]
+
+
+def test_health_does_not_call_paper_mode_live_ready():
+    cfg = AppConfig()
+    object.__setattr__(cfg, "mode", "paper")
+    hybrid = HybridBrokerAdapter(data_provider=_data(True), execution_broker=_exec(True))
+    engine = StrategyEngine(cfg, hybrid, MagicMock())
+
+    res = create_app(engine, cfg, MagicMock()).test_client().get("/health")
+    body = res.get_json()
+
+    assert res.status_code == 503
+    assert body["status"] == "not_ready"
+    assert body["readiness"]["can_trade_live"] is False
+    assert "PAPER" in body["readiness"]["action_required"]
+
+
+def test_health_does_not_call_halted_strategy_live_ready():
+    cfg = AppConfig()
+    object.__setattr__(cfg, "mode", "live")
+    hybrid = HybridBrokerAdapter(data_provider=_data(True), execution_broker=_exec(True))
+    engine = StrategyEngine(cfg, hybrid, MagicMock())
+    engine.is_halted = True
+    engine.halt_reason = "STARTUP_RECONCILIATION_FAILED"
+
+    res = create_app(engine, cfg, MagicMock()).test_client().get("/health")
+    body = res.get_json()
+
+    assert res.status_code == 503
+    assert body["status"] == "not_ready"
+    assert body["readiness"]["can_trade_live"] is False
+    assert "halted" in body["readiness"]["action_required"].lower()
 
 
 def test_angel_diagnostics_is_read_only_never_logs_in():

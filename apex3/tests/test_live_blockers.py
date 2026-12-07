@@ -2452,8 +2452,12 @@ def test_api_set_token_endpoint():
         cfg = AppConfig()
         object.__setattr__(cfg.dashboard, "auth_required", True)
         mock_broker = MagicMock()
+        mock_broker.is_session_valid.return_value = True
         mock_journal = MagicMock()
         engine = StrategyEngine(cfg, mock_broker, mock_journal)
+        engine.reconcile_and_backfill_late_start = MagicMock(
+            return_value={"is_clean": True, "unprotected_positions": []}
+        )
         app = create_app(engine, cfg, mock_journal)
         client = app.test_client()
 
@@ -2543,9 +2547,10 @@ def test_pnl_accounting_transient_resilience():
 
 
 def test_toggle_pause_clears_daily_loss_halt_date():
-    """Verify that operator unpausing clears daily halt date and failure counters."""
+    """Operator unpause must not bypass the same-day hard daily loss/accounting lock."""
     from unittest.mock import MagicMock
-    from datetime import date
+    from datetime import date, datetime
+    from zoneinfo import ZoneInfo
     from apex3.config import load_config
     from apex3.strategy.engine import StrategyEngine
     from apex3.dashboard.app import create_app
@@ -2558,6 +2563,7 @@ def test_toggle_pause_clears_daily_loss_halt_date():
     engine.pause_reason = "DAILY_PNL_ACCOUNTING_FAILED"
     engine._daily_loss_halt_date = date(2026, 11, 2)
     engine._consecutive_pnl_failures = 5
+    engine.scheduler.now_ist = MagicMock(return_value=datetime(2026, 11, 2, 10, 0, tzinfo=ZoneInfo("Asia/Kolkata")))
 
     app = create_app(engine, cfg, journal)
     client = app.test_client()
@@ -2567,10 +2573,141 @@ def test_toggle_pause_clears_daily_loss_halt_date():
         json={"pause": False},
         headers={"Origin": "http://127.0.0.1:5000", "Authorization": "Bearer apex3_secure_operator_token"},
     )
-    assert r.status_code == 200
+    assert r.status_code == 409
+    assert engine.is_paused is True
+    assert engine._daily_loss_halt_date == date(2026, 11, 2)
+    assert engine._consecutive_pnl_failures == 5
+    assert "daily" in r.get_json()["message"].lower()
+
+
+def test_operator_can_resume_after_manual_pause_when_account_is_flat():
+    from unittest.mock import MagicMock
+    from apex3.config import load_config
+    from apex3.strategy.engine import StrategyEngine
+    from apex3.dashboard.app import create_app
+
+    cfg = load_config()
+    broker = MagicMock()
+    broker.get_orders.return_value = []
+    journal = MagicMock()
+    engine = StrategyEngine(cfg, broker, journal)
+    engine.is_paused = True
+    engine.pause_reason = "Manual operator pause"
+    client = create_app(engine, cfg, journal).test_client()
+
+    response = client.post(
+        "/api/pause",
+        json={"pause": False},
+        headers={"Origin": "http://127.0.0.1:5000", "Authorization": "Bearer apex3_secure_operator_token"},
+    )
+
+    assert response.status_code == 200
     assert engine.is_paused is False
-    assert engine._daily_loss_halt_date is None
-    assert engine._consecutive_pnl_failures == 0
+    assert engine.pause_reason == ""
+
+
+def test_operator_cannot_resume_with_unprotected_live_position():
+    from unittest.mock import MagicMock
+    from apex3.config import load_config
+    from apex3.strategy.engine import StrategyEngine
+    from apex3.dashboard.app import create_app
+    from apex3.reconciliation.state_machine import PositionPhase
+    from apex3.models import Side
+
+    cfg = load_config()
+    object.__setattr__(cfg, "mode", "live")
+    broker = MagicMock()
+    broker.is_session_valid.return_value = True
+    broker.get_providers_status.return_value = {
+        "zerodha": {"session_valid": True},
+        "angel_one": {"session_valid": True},
+    }
+    broker.get_orders.return_value = []
+    journal = MagicMock()
+    engine = StrategyEngine(cfg, broker, journal)
+    engine.is_paused = True
+    engine.pause_reason = "Manual operator pause"
+    pos = engine.state_machine.get_or_create_position("TRENT")
+    pos.side = Side.BUY
+    pos.quantity = 5
+    pos.phase = PositionPhase.OPEN_UNPROTECTED
+    client = create_app(engine, cfg, journal).test_client()
+
+    response = client.post(
+        "/api/pause",
+        json={"pause": False},
+        headers={"Origin": "http://127.0.0.1:5000", "Authorization": "Bearer apex3_secure_operator_token"},
+    )
+
+    assert response.status_code == 409
+    assert engine.is_paused is True
+    assert engine.pause_reason == "Manual operator pause"
+    assert "TRENT" in response.get_json()["unprotected_positions"]
+
+
+def test_api_set_token_does_not_clear_manual_pause():
+    from unittest.mock import MagicMock
+    from apex3.config import AppConfig
+    from apex3.strategy.engine import StrategyEngine
+    from apex3.dashboard.app import create_app
+
+    cfg = AppConfig()
+    object.__setattr__(cfg.dashboard, "auth_required", True)
+    broker = MagicMock()
+    broker.is_session_valid.return_value = True
+    journal = MagicMock()
+    engine = StrategyEngine(cfg, broker, journal)
+    engine.is_paused = True
+    engine.pause_reason = "Manual operator pause"
+    engine.reconcile_and_backfill_late_start = MagicMock(
+        return_value={"is_clean": True, "unprotected_positions": []}
+    )
+    client = create_app(engine, cfg, journal).test_client()
+
+    response = client.post(
+        "/api/set_token",
+        json={"access_token": "fresh_tok_456"},
+        headers={"Origin": "http://127.0.0.1:5000", "Authorization": "Bearer apex3_secure_operator_token"},
+    )
+
+    assert response.status_code == 200
+    assert response.get_json()["status"] == "SUCCESS"
+    assert engine.is_paused is True
+    assert engine.pause_reason == "Manual operator pause"
+
+
+def test_api_set_token_stays_paused_when_startup_reconciliation_fails():
+    from unittest.mock import MagicMock
+    from apex3.config import AppConfig
+    from apex3.strategy.engine import StrategyEngine
+    from apex3.dashboard.app import create_app
+
+    cfg = AppConfig()
+    object.__setattr__(cfg.dashboard, "auth_required", True)
+    broker = MagicMock()
+    broker.is_session_valid.return_value = True
+    journal = MagicMock()
+    engine = StrategyEngine(cfg, broker, journal)
+    engine.is_paused = True
+    engine.pause_reason = "BROKER_SESSION_INVALID"
+    engine.is_halted = True
+    engine.halt_reason = "BROKER_SESSION_INVALID"
+    engine.reconcile_and_backfill_late_start = MagicMock(
+        return_value={"is_clean": False, "unprotected_positions": ["TRENT"]}
+    )
+    client = create_app(engine, cfg, journal).test_client()
+
+    response = client.post(
+        "/api/set_token",
+        json={"access_token": "fresh_tok_789"},
+        headers={"Origin": "http://127.0.0.1:5000", "Authorization": "Bearer apex3_secure_operator_token"},
+    )
+
+    assert response.status_code == 503
+    assert response.get_json()["status"] == "NOT_READY"
+    assert engine.is_paused is True
+    assert engine.is_halted is True
+    assert engine.pause_reason == "STARTUP_RECONCILIATION_FAILED"
 
 
 def test_manual_order_in_zerodha_does_not_halt_algo():

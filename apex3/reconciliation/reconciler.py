@@ -84,6 +84,30 @@ class Reconciler:
             time_module.sleep(0.05)
         return last_state
 
+    def _confirm_protective_stop(self, order_id: str, expected_qty: int, timeout_sec: float = 2.0) -> Optional[Any]:
+        """Wait for a newly submitted stop to reach broker-confirmed protection or a terminal state."""
+        start_t = time_module.monotonic()
+        last_state = None
+        while time_module.monotonic() - start_t < timeout_sec:
+            try:
+                state = self.broker.get_order_status(order_id)
+            except Exception:
+                state = None
+            if state:
+                last_state = state
+                request = getattr(state, "request", None)
+                state_qty = (
+                    getattr(state, "quantity", None)
+                    or getattr(request, "quantity", None)
+                    or getattr(state, "pending_quantity", 0)
+                )
+                if state.status == OrderStatus.TRIGGER_PENDING and int(state_qty or 0) == expected_qty:
+                    return state
+                if state.status in (OrderStatus.CANCELLED, OrderStatus.REJECTED, OrderStatus.COMPLETE):
+                    return state
+            time_module.sleep(0.05)
+        return last_state
+
     def _calculate_marketable_exit_price(
         self,
         symbol: str,
@@ -332,7 +356,7 @@ class Reconciler:
             sl_order_id = self.broker.place_order(sl_req)
             if not isinstance(sl_order_id, str) or not sl_order_id:
                 return False
-            sl_state = self.broker.get_order_status(sl_order_id)
+            sl_state = self._confirm_protective_stop(sl_order_id, expected_qty=pos.quantity)
             if sl_state and getattr(sl_state, "status", None) == OrderStatus.TRIGGER_PENDING:
                 pos.protective_order_id = sl_order_id
                 pos.current_stop_price = trigger_px
@@ -347,6 +371,42 @@ class Reconciler:
                         explanation=f"Re-attached protective SL {sl_order_id} for {pos.symbol} at {trigger_px:.2f} during startup reconciliation",
                     )
                 return True
+
+            if sl_state and getattr(sl_state, "status", None) == OrderStatus.COMPLETE:
+                filled_qty = int(getattr(sl_state, "filled_quantity", 0) or 0)
+                pos.quantity = max(0, pos.quantity - filled_qty)
+                if pos.quantity == 0:
+                    pos.phase = PositionPhase.CLOSED
+                    pos.protective_order_id = ""
+                    return True
+
+            # A pending or triggered-but-unfilled stop may still execute. Cancel and confirm it
+            # before the caller is allowed to submit a separate emergency exit.
+            if not sl_state or getattr(sl_state, "status", None) not in (OrderStatus.CANCELLED, OrderStatus.REJECTED):
+                try:
+                    self.broker.cancel_order(sl_order_id)
+                except Exception as cancel_error:
+                    logger.error("Could not cancel unconfirmed recovered stop %s for %s: %s", sl_order_id, pos.symbol, cancel_error)
+                terminal = self._confirm_order_terminal(sl_order_id, timeout_sec=2.0)
+                terminal_status = getattr(terminal, "status", None)
+                if terminal_status == OrderStatus.COMPLETE:
+                    filled_qty = int(getattr(terminal, "filled_quantity", 0) or 0)
+                    pos.quantity = max(0, pos.quantity - filled_qty)
+                    if pos.quantity == 0:
+                        pos.phase = PositionPhase.CLOSED
+                        pos.protective_order_id = ""
+                        return True
+                if terminal_status not in (OrderStatus.CANCELLED, OrderStatus.REJECTED):
+                    pos.protective_order_id = sl_order_id
+                    pos.phase = PositionPhase.ERROR
+                    logger.critical(
+                        "Recovered stop %s for %s remains unconfirmed after cancel; refusing an overlapping emergency exit",
+                        sl_order_id,
+                        pos.symbol,
+                    )
+                    return False
+
+            pos.protective_order_id = ""
         except Exception as e:
             logger.error("Failed to re-attach protective SL for %s on startup: %s", pos.symbol, e)
         return False
@@ -525,6 +585,13 @@ class Reconciler:
                     if pos.phase == PositionPhase.OPEN_UNPROTECTED and reattach_stops:
                         reattached = self.reattach_protective_stop(pos, tick_size=tick_sz)
                         if not reattached:
+                            if pos.phase == PositionPhase.ERROR and pos.protective_order_id:
+                                logger.critical(
+                                    "FAIL_CLOSED: Recovered stop for %s is still unconfirmed; no second exit order will be submitted",
+                                    pos.symbol,
+                                )
+                                open_strategy_count += 1
+                                continue
                             logger.critical(
                                 "FAIL_CLOSED: Could not confirm protective SL for recovered position %s (qty=%d). "
                                 "Submitting emergency bounded limit exit!",
@@ -632,7 +699,11 @@ class Reconciler:
         unprotected_symbols = [
             p.symbol
             for p in self.sm.positions.values()
-            if p.quantity > 0 and p.phase in (PositionPhase.OPEN_UNPROTECTED, PositionPhase.EXITING) and not p.protective_order_id
+            if p.quantity > 0 and p.phase in (
+                PositionPhase.OPEN_UNPROTECTED,
+                PositionPhase.EXITING,
+                PositionPhase.ERROR,
+            )
         ]
 
         if unknown_symbols:

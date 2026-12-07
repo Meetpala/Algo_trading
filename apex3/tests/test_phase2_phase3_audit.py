@@ -486,6 +486,7 @@ def test_live_data_paper_mode_routes_live_quotes_and_triggers_paper_sl():
 def test_health_endpoint_and_alert_notifier():
     """Verify /health endpoint returns 200 JSON and AlertNotifier dispatches Telegram payload."""
     cfg = AppConfig()
+    object.__setattr__(cfg, "mode", "live")
     mock_broker = MagicMock()
     mock_broker.is_session_valid.return_value = True
     mock_journal = MagicMock()
@@ -496,7 +497,7 @@ def test_health_endpoint_and_alert_notifier():
     res = client.get("/health")
     assert res.status_code == 200
     body = res.get_json()
-    assert body["status"] == "healthy"
+    assert body["status"] == "ready"
     assert body["broker_session_valid"] is True
 
     # Test AlertNotifier Telegram call with mocked requests.post

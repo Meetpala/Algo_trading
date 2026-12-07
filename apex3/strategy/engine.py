@@ -404,6 +404,7 @@ class StrategyEngine:
                 "timestamp_ist": now.isoformat(),
                 "is_clean": audit.is_clean,
                 "is_flat": audit.is_flat,
+                "unprotected_positions": list(getattr(audit, "unprotected_positions", []) or []),
                 "backfilled_symbols": backfilled_symbols,
                 "rebuilt_opening_ranges": rebuilt_ors,
                 "recovered_positions": [

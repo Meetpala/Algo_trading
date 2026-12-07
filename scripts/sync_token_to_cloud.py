@@ -1,115 +1,179 @@
-"""One-click script to exchange a Zerodha redirect URL (or request_token) and sync KITE_ACCESS_TOKEN to both local .env and the Google Cloud VM (http://34.14.147.10:5000)."""
+"""Exchange and securely sync a Zerodha access token to the configured APEX-3 cloud."""
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import re
 import sys
 import urllib.parse
 import urllib.request
+
 from dotenv import load_dotenv, set_key
 from kiteconnect import KiteConnect
-
-load_dotenv(os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".env")), override=True)
-CLOUD_BASE_URL = os.environ.get("CLOUD_BASE_URL") or os.environ.get("APEX3_CLOUD_URL") or "http://34.14.147.10:5000"
 
 
 def extract_request_token(raw_input: str) -> str:
     raw = raw_input.strip()
     if "request_token=" in raw:
         parsed = urllib.parse.urlparse(raw)
-        qs = urllib.parse.parse_qs(parsed.query)
-        if "request_token" in qs and qs["request_token"]:
-            return qs["request_token"][0].strip()
-        m = re.search(r"request_token=([^&\s]+)", raw)
-        if m:
-            return m.group(1).strip()
+        query = urllib.parse.parse_qs(parsed.query)
+        if query.get("request_token"):
+            return query["request_token"][0].strip()
+        match = re.search(r"request_token=([^&\s]+)", raw)
+        if match:
+            return match.group(1).strip()
     return raw
 
 
-def push_access_token_to_cloud(access_token: str) -> dict:
-    op_token = os.environ.get("DASHBOARD_API_TOKEN", "").strip()
-    if not op_token:
-        try:
-            with urllib.request.urlopen(f"{CLOUD_BASE_URL}/", timeout=10) as r:
-                html = r.read().decode("utf-8")
-            m = re.search(r"OPERATOR_TOKEN\s*=\s*[\x22\x27]([^\x22\x27]+)[\x22\x27]", html)
-            op_token = m.group(1).strip() if m else ""
-        except Exception:
-            pass
-    if not op_token:
-        op_token = "apex3_operator_live_2026"
+def resolve_cloud_base_url(cloud_url: str | None = None) -> str:
+    """Require an explicitly configured HTTPS cloud origin; never fall back to plain HTTP."""
+    raw_url = (cloud_url or os.environ.get("APEX3_CLOUD_URL") or os.environ.get("CLOUD_BASE_URL") or "").strip()
+    if not raw_url:
+        raise ValueError("Set APEX3_CLOUD_URL to the cloud HTTPS dashboard origin or pass --cloud-url.")
+    parsed = urllib.parse.urlsplit(raw_url)
+    if (
+        parsed.scheme.lower() != "https"
+        or not parsed.netloc
+        or parsed.username
+        or parsed.password
+        or parsed.query
+        or parsed.fragment
+        or parsed.path not in ("", "/")
+    ):
+        raise ValueError("Cloud URL must be an HTTPS origin, for example https://your-cloud-host.")
+    return f"https://{parsed.netloc}"
 
-    payload = json.dumps({"access_token": access_token}).encode("utf-8")
-    req = urllib.request.Request(
-        f"{CLOUD_BASE_URL}/api/set_token",
-        data=payload,
+
+def resolve_operator_token(operator_token: str | None = None) -> str:
+    token = (operator_token or os.environ.get("DASHBOARD_API_TOKEN") or "").strip()
+    if token in ("", "replace_with_32_byte_random_hex_token", "apex3_operator_live_2026"):
+        raise ValueError("Set DASHBOARD_API_TOKEN in the local environment before syncing a cloud token.")
+    return token
+
+
+def _post_json(url: str, payload: dict, cloud_url: str, operator_token: str, timeout: int) -> dict:
+    request = urllib.request.Request(
+        url,
+        data=json.dumps(payload).encode("utf-8"),
         headers={
             "Content-Type": "application/json",
-            "X-Operator-Token": op_token,
-            "Origin": CLOUD_BASE_URL,
+            "Authorization": f"Bearer {operator_token}",
+            "Origin": cloud_url,
         },
         method="POST",
     )
-    with urllib.request.urlopen(req, timeout=25) as r:
-        return json.loads(r.read().decode("utf-8"))
+    with urllib.request.urlopen(request, timeout=timeout) as response:
+        result = json.loads(response.read().decode("utf-8"))
+    if not isinstance(result, dict):
+        raise ValueError("Cloud token endpoint returned an unexpected response.")
+    return result
 
 
-def verify_cloud_status() -> dict:
-    with urllib.request.urlopen(f"{CLOUD_BASE_URL}/", timeout=10) as r:
-        html = r.read().decode("utf-8")
-    m = re.search(r"OPERATOR_TOKEN\s*=\s*[\x22\x27]([^\x22\x27]+)[\x22\x27]", html)
-    op_token = m.group(1) if m else ""
-
-    req = urllib.request.Request(
-        f"{CLOUD_BASE_URL}/api/status",
-        headers={"X-Operator-Token": op_token},
+def push_access_token_to_cloud(
+    access_token: str,
+    cloud_base_url: str | None = None,
+    operator_token: str | None = None,
+) -> dict:
+    cloud_url = resolve_cloud_base_url(cloud_base_url)
+    api_token = resolve_operator_token(operator_token)
+    if not access_token.strip():
+        raise ValueError("KITE_ACCESS_TOKEN is empty; no token was sent to the cloud.")
+    return _post_json(
+        f"{cloud_url}/api/set_token",
+        {"access_token": access_token},
+        cloud_url,
+        api_token,
+        timeout=25,
     )
-    with urllib.request.urlopen(req, timeout=15) as r:
-        return json.loads(r.read().decode("utf-8"))
 
 
-def main() -> None:
-    global CLOUD_BASE_URL
-    import argparse
-    parser = argparse.ArgumentParser(description="Sync Zerodha access token to Cloud VM")
-    parser.add_argument("url_or_token", nargs="?", default=None, help="Redirect URL or request token")
-    parser.add_argument("--cloud-url", type=str, default=None, help="Cloud VM base URL")
-    args = parser.parse_args()
+def verify_cloud_status(
+    cloud_base_url: str | None = None,
+    operator_token: str | None = None,
+) -> dict:
+    cloud_url = resolve_cloud_base_url(cloud_base_url)
+    api_token = resolve_operator_token(operator_token)
+    request = urllib.request.Request(
+        f"{cloud_url}/api/status",
+        headers={"Authorization": f"Bearer {api_token}"},
+    )
+    with urllib.request.urlopen(request, timeout=15) as response:
+        result = json.loads(response.read().decode("utf-8"))
+    if not isinstance(result, dict):
+        raise ValueError("Cloud status endpoint returned an unexpected response.")
+    return result
 
+
+def main(argv: list[str] | None = None) -> int:
     env_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".env"))
     load_dotenv(env_path, override=True)
 
-    if args.cloud_url:
-        CLOUD_BASE_URL = args.cloud_url.rstrip("/")
+    parser = argparse.ArgumentParser(description="Securely sync a Zerodha access token to the APEX-3 cloud")
+    parser.add_argument("url_or_token", nargs="?", default=None, help="Redirect URL or one-time request token")
+    parser.add_argument("--cloud-url", type=str, default=None, help="Cloud HTTPS origin")
+    args = parser.parse_args(argv)
 
-    api_key = os.environ.get("KITE_API_KEY", "")
-    api_secret = os.environ.get("KITE_API_SECRET", "")
+    try:
+        cloud_url = resolve_cloud_base_url(args.cloud_url)
+        operator_token = resolve_operator_token()
+    except ValueError as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 2
 
     if args.url_or_token:
-        req_token = extract_request_token(args.url_or_token)
-        print(f"[1/3] Exchanging request_token ({req_token[:8]}...) with Zerodha Kite Connect...")
-        kite = KiteConnect(api_key=api_key)
-        data = kite.generate_session(req_token, api_secret=api_secret)
-        access_token = data["access_token"]
+        api_key = os.environ.get("KITE_API_KEY", "").strip()
+        api_secret = os.environ.get("KITE_API_SECRET", "").strip()
+        if not api_key or not api_secret:
+            print("ERROR: KITE_API_KEY and KITE_API_SECRET are required to exchange a request token.", file=sys.stderr)
+            return 2
+        request_token = extract_request_token(args.url_or_token)
+        try:
+            kite = KiteConnect(api_key=api_key)
+            data = kite.generate_session(request_token, api_secret=api_secret)
+            access_token = str(data.get("access_token", "")).strip()
+            if not access_token:
+                raise ValueError("Zerodha did not return an access token.")
+        except Exception as exc:
+            print(f"ERROR: Zerodha request-token exchange failed ({type(exc).__name__}).", file=sys.stderr)
+            return 1
         set_key(env_path, "KITE_ACCESS_TOKEN", access_token)
-        print(f"      New KITE_ACCESS_TOKEN generated and saved to local .env ({access_token[:8]}...)")
+        print("[1/3] Zerodha access token generated and saved to local .env (value hidden).")
     else:
-        access_token = os.environ.get("KITE_ACCESS_TOKEN", "")
-        print(f"[1/3] Using existing KITE_ACCESS_TOKEN from local .env ({access_token[:8]}...)")
+        access_token = os.environ.get("KITE_ACCESS_TOKEN", "").strip()
+        if not access_token:
+            print("ERROR: Supply a Zerodha redirect/request token or set KITE_ACCESS_TOKEN in .env.", file=sys.stderr)
+            return 2
+        print("[1/3] Using the existing local Zerodha access token (value hidden).")
 
-    print(f"[2/3] Pushing KITE_ACCESS_TOKEN to Cloud VM ({CLOUD_BASE_URL}/api/set_token)...")
-    res = push_access_token_to_cloud(access_token)
-    print(f"      Cloud Response: {res}")
+    print(f"[2/3] Sending token to cloud over HTTPS: {cloud_url}/api/set_token")
+    try:
+        result = push_access_token_to_cloud(access_token, cloud_url, operator_token)
+    except Exception as exc:
+        print(f"ERROR: Cloud token sync failed ({type(exc).__name__}).", file=sys.stderr)
+        return 1
+    result_status = str(result.get("status", "UNKNOWN"))
+    print(f"      Cloud result: {result_status}; {result.get('message', 'No status message returned.')}")
 
-    print(f"[3/3] Verifying live Cloud VM status ({CLOUD_BASE_URL}/api/status)...")
-    st = verify_cloud_status()
-    print(f"      Mode: {st.get('mode')} | Paused: {st.get('is_paused')} | Session: {st.get('session', {}).get('state')}")
-    print(f"      Live Zerodha Margin on Cloud: Rs. {st.get('margins', {}).get('available')}")
-    print(f"      Live Zerodha Orders on Cloud: {st.get('live_orders_status')} ({len(st.get('live_orders', []))} orders)")
-    print(f"      Active Watchlist on Cloud ({len(st.get('watchlist', []))} stocks): {', '.join(st.get('watchlist', []))}")
+    print(f"[3/3] Checking cloud account status: {cloud_url}/api/status")
+    try:
+        status = verify_cloud_status(cloud_url, operator_token)
+    except Exception as exc:
+        print(f"ERROR: Cloud status verification failed ({type(exc).__name__}).", file=sys.stderr)
+        return 1
+    print(
+        "      Mode: {mode} | Paused: {paused} | Halted: {halted} | Session: {session}".format(
+            mode=status.get("mode", "UNKNOWN"),
+            paused=status.get("is_paused", "UNKNOWN"),
+            halted=status.get("is_halted", "UNKNOWN"),
+            session=status.get("session", {}).get("state", "UNKNOWN"),
+        )
+    )
+    if result_status != "SUCCESS":
+        print("ERROR: The cloud accepted no ready-to-trade state; keep trading disabled and resolve its readiness blockers.", file=sys.stderr)
+        return 1
+    return 0
 
 
 if __name__ == "__main__":
-    main()
-
+    raise SystemExit(main())
