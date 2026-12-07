@@ -2710,6 +2710,44 @@ def test_api_set_token_stays_paused_when_startup_reconciliation_fails():
     assert engine.pause_reason == "STARTUP_RECONCILIATION_FAILED"
 
 
+def test_api_set_token_cannot_clear_same_day_daily_loss_lock():
+    from datetime import date, datetime
+    from zoneinfo import ZoneInfo
+    from unittest.mock import MagicMock
+    from apex3.config import AppConfig
+    from apex3.strategy.engine import StrategyEngine
+    from apex3.dashboard.app import create_app
+
+    cfg = AppConfig()
+    object.__setattr__(cfg.dashboard, "auth_required", True)
+    broker = MagicMock()
+    broker.is_session_valid.return_value = True
+    journal = MagicMock()
+    engine = StrategyEngine(cfg, broker, journal)
+    engine.scheduler.now_ist = MagicMock(
+        return_value=datetime(2026, 11, 2, 10, 0, tzinfo=ZoneInfo("Asia/Kolkata"))
+    )
+    engine.is_paused = True
+    engine.pause_reason = "BROKER_SESSION_INVALID"
+    engine._daily_loss_halt_date = date(2026, 11, 2)
+    engine.reconcile_and_backfill_late_start = MagicMock(
+        return_value={"is_clean": True, "unprotected_positions": []}
+    )
+    client = create_app(engine, cfg, journal).test_client()
+
+    response = client.post(
+        "/api/set_token",
+        json={"access_token": "fresh_tok_daily_lock"},
+        headers={"Origin": "http://127.0.0.1:5000", "Authorization": "Bearer apex3_secure_operator_token"},
+    )
+
+    assert response.status_code == 503
+    assert response.get_json()["status"] == "NOT_READY"
+    assert engine.is_paused is True
+    assert engine._daily_loss_halt_date == date(2026, 11, 2)
+    engine.reconcile_and_backfill_late_start.assert_not_called()
+
+
 def test_manual_order_in_zerodha_does_not_halt_algo():
     """Verify that manual orders/positions on Zerodha do NOT halt the strategy or block other symbols."""
     from unittest.mock import MagicMock

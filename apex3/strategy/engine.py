@@ -973,6 +973,12 @@ class StrategyEngine:
             if pos.protective_order_id:
                 try:
                     sl_order = self.broker.get_order_status(pos.protective_order_id)
+                    if (
+                        getattr(pos, "recovered_stop_triggered", False)
+                        and sl_order
+                        and sl_order.status not in (OrderStatus.OPEN, OrderStatus.PARTIALLY_FILLED)
+                    ):
+                        delattr(pos, "recovered_stop_triggered")
                     if sl_order and sl_order.status == OrderStatus.COMPLETE:
                         fill_px = sl_order.average_price or pos.current_stop_price
                         self.journal.log_event(
@@ -1111,6 +1117,17 @@ class StrategyEngine:
                                 )
                             )
                             continue
+                        # After restart, a triggered stop may be an exchange resting exit.
+                        # Keep waiting on that order rather than changing its limit price.
+                        if getattr(pos, "recovered_stop_triggered", False):
+                            continue
+                    elif (
+                        sl_order
+                        and sl_order.status == OrderStatus.PARTIALLY_FILLED
+                        and getattr(pos, "recovered_stop_triggered", False)
+                    ):
+                        # Preserve a recovered partially filled stop until it reaches a terminal state.
+                        continue
                     elif sl_order and sl_order.status in (OrderStatus.CANCELLED, OrderStatus.REJECTED):
                         sl_filled = getattr(sl_order, "filled_quantity", 0)
                         if isinstance(sl_filled, (int, float)) and sl_filled > 0:

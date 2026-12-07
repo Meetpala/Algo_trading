@@ -161,12 +161,13 @@ def main(argv: list[str] | None = None) -> int:
     except Exception as exc:
         print(f"ERROR: Cloud status verification failed ({type(exc).__name__}).", file=sys.stderr)
         return 1
+    session_info = status.get("session") or {}
     print(
         "      Mode: {mode} | Paused: {paused} | Halted: {halted} | Session: {session}".format(
             mode=status.get("mode", "UNKNOWN"),
             paused=status.get("is_paused", "UNKNOWN"),
             halted=status.get("is_halted", "UNKNOWN"),
-            session=status.get("session", {}).get("state", "UNKNOWN"),
+            session=session_info.get("state", "UNKNOWN"),
         )
     )
     if result_status != "SUCCESS":

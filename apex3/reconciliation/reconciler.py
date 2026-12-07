@@ -108,6 +108,22 @@ class Reconciler:
             time_module.sleep(0.05)
         return last_state
 
+    def _cancel_stale_stop_and_confirm(self, order_id: str, symbol: str) -> bool:
+        """Cancel a stale protective stop and require a terminal broker confirmation."""
+        try:
+            self.broker.cancel_order(order_id)
+        except Exception as exc:
+            logger.warning("Cancel request for stale stop %s (%s) failed: %s", order_id, symbol, exc)
+        try:
+            terminal = self._confirm_order_terminal(order_id, timeout_sec=2.0)
+        except Exception as exc:
+            logger.error("Could not confirm stale stop %s (%s) cancellation: %s", order_id, symbol, exc)
+            return False
+        return bool(
+            terminal
+            and getattr(terminal, "status", None) in (OrderStatus.CANCELLED, OrderStatus.REJECTED)
+        )
+
     def _calculate_marketable_exit_price(
         self,
         symbol: str,
@@ -372,9 +388,11 @@ class Reconciler:
                     )
                 return True
 
+            applied_stop_fill_qty = 0
             if sl_state and getattr(sl_state, "status", None) == OrderStatus.COMPLETE:
                 filled_qty = int(getattr(sl_state, "filled_quantity", 0) or 0)
                 pos.quantity = max(0, pos.quantity - filled_qty)
+                applied_stop_fill_qty = filled_qty
                 if pos.quantity == 0:
                     pos.phase = PositionPhase.CLOSED
                     pos.protective_order_id = ""
@@ -391,7 +409,8 @@ class Reconciler:
                 terminal_status = getattr(terminal, "status", None)
                 if terminal_status == OrderStatus.COMPLETE:
                     filled_qty = int(getattr(terminal, "filled_quantity", 0) or 0)
-                    pos.quantity = max(0, pos.quantity - filled_qty)
+                    newly_reported_fill_qty = max(0, filled_qty - applied_stop_fill_qty)
+                    pos.quantity = max(0, pos.quantity - newly_reported_fill_qty)
                     if pos.quantity == 0:
                         pos.phase = PositionPhase.CLOSED
                         pos.protective_order_id = ""
@@ -435,6 +454,7 @@ class Reconciler:
             )
 
         unknown_symbols: list[str] = []
+        triggered_stop_symbols: list[str] = []
         open_strategy_count = 0
 
         # Query broker orders to support restart recovery of strategy positions
@@ -502,15 +522,82 @@ class Reconciler:
                     pos.current_stop_price = bp.protective_stop_price or 0.0
                     pos.entry_timestamp = getattr(bp, "entry_time", None) or getattr(matching_orders[0], "last_updated", None) or datetime.now(IST)
 
-                    # Reconnect resting protective stop order if present
-                    matching_stops = [
+                    # Recover any still-active protective stop. OPEN/PARTIALLY_FILLED stop-limit
+                    # orders have already triggered and are exits in flight, so never add another order.
+                    active_strategy_stops = [
                         o for o in matching_orders
                         if o.request.order_type == OrderType.SL
-                        and o.status == OrderStatus.TRIGGER_PENDING
+                        and o.status in (
+                            OrderStatus.PENDING,
+                            OrderStatus.OPEN,
+                            OrderStatus.TRIGGER_PENDING,
+                            OrderStatus.PARTIALLY_FILLED,
+                            OrderStatus.UNKNOWN,
+                            OrderStatus.ERROR,
+                        )
                     ]
-                    if matching_stops:
-                        pos.protective_order_id = matching_stops[0].order_id
-                        pos.current_stop_price = matching_stops[0].request.trigger_price or matching_stops[0].request.price
+                    expected_exit_side = Side.SELL if pos.side == Side.BUY else Side.BUY
+                    triggered_stops = [
+                        o for o in active_strategy_stops
+                        if o.status == OrderStatus.OPEN
+                        and o.request.side == expected_exit_side
+                        and o.request.product == Product.MIS
+                        and o.request.quantity >= bp_qty
+                    ]
+                    partial_stops = [
+                        o for o in active_strategy_stops
+                        if o.status == OrderStatus.PARTIALLY_FILLED
+                        and o.request.side == expected_exit_side
+                        and o.request.product == Product.MIS
+                        and o.request.quantity >= bp_qty
+                    ]
+                    valid_stops = [
+                        o for o in active_strategy_stops
+                        if o.status == OrderStatus.TRIGGER_PENDING
+                        and o.request.quantity == bp_qty
+                        and o.request.side == expected_exit_side
+                        and o.request.product == Product.MIS
+                    ]
+                    selected_stop = valid_stops[0] if valid_stops else None
+                    selected_triggered_stop = triggered_stops[0] if triggered_stops else None
+                    selected_partial_stop = partial_stops[0] if partial_stops else None
+                    selected_active_order = selected_triggered_stop or selected_partial_stop or selected_stop
+                    stale_stops = [o for o in active_strategy_stops if o is not selected_active_order]
+                    unresolved_stops = [
+                        o for o in stale_stops
+                        if not self._cancel_stale_stop_and_confirm(o.order_id, bp.symbol)
+                    ]
+
+                    if selected_partial_stop:
+                        pos.protective_order_id = selected_partial_stop.order_id
+                        pos.exit_order_id = selected_partial_stop.order_id
+                    if unresolved_stops:
+                        pos.protective_order_id = unresolved_stops[0].order_id
+                        pos.phase = PositionPhase.ERROR
+                        logger.critical(
+                            "FAIL_CLOSED: Existing stop(s) for %s are duplicated or mismatched and cancellation is unconfirmed; refusing replacement",
+                            bp.symbol,
+                        )
+                    elif selected_triggered_stop:
+                        pos.protective_order_id = selected_triggered_stop.order_id
+                        pos.phase = PositionPhase.OPEN_PROTECTED
+                        pos.recovered_stop_triggered = True
+                        triggered_stop_symbols.append(bp.symbol)
+                        logger.warning(
+                            "Restored triggered protective stop %s for %s as a resting stop-limit exit; no duplicate order will be submitted",
+                            selected_triggered_stop.order_id,
+                            bp.symbol,
+                        )
+                    elif selected_partial_stop:
+                        pos.phase = PositionPhase.EXITING
+                        logger.warning(
+                            "Restored partially filled protective stop %s for %s as an exit in flight; no second order will be submitted",
+                            selected_partial_stop.order_id,
+                            bp.symbol,
+                        )
+                    elif selected_stop:
+                        pos.protective_order_id = selected_stop.order_id
+                        pos.current_stop_price = selected_stop.request.trigger_price or selected_stop.request.price
                         pos.phase = PositionPhase.OPEN_PROTECTED
                         logger.info("Restored active strategy position %s (qty=%d) with stop %s on restart", bp.symbol, bp_qty, pos.protective_order_id)
                     else:
@@ -705,6 +792,9 @@ class Reconciler:
                 PositionPhase.ERROR,
             )
         ]
+        unprotected_symbols.extend(
+            symbol for symbol in triggered_stop_symbols if symbol not in unprotected_symbols
+        )
 
         if unknown_symbols:
             msg = f"Unknown manual positions detected on broker: {unknown_symbols}. Strategy paused."
@@ -765,11 +855,15 @@ class Reconciler:
                 if pos.protective_order_id and pos.protective_order_id in orders:
                     broker_sl = orders[pos.protective_order_id]
                     expected_exit_side = Side.SELL if pos.side == Side.BUY else Side.BUY
+                    request = getattr(broker_sl, "request", None)
                     # Protective stop must be TRIGGER_PENDING, correctly sized, and correct exit side
                     if (
                         broker_sl.status == OrderStatus.TRIGGER_PENDING
-                        and broker_sl.request.quantity == pos.quantity
-                        and broker_sl.request.side == expected_exit_side
+                        and request is not None
+                        and request.quantity == pos.quantity
+                        and request.side == expected_exit_side
+                        and request.order_type == OrderType.SL
+                        and request.product == Product.MIS
                     ):
                         is_covered = True
                         pos.phase = PositionPhase.OPEN_PROTECTED

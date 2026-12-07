@@ -114,6 +114,23 @@ def create_app(engine: StrategyEngine, config: AppConfig, journal: Journal) -> F
 
     def _reconcile_after_kite_auth() -> tuple[bool, str, list[str]]:
         """Keep entries blocked until the refreshed broker session and account audit are clean."""
+        try:
+            session_date = engine.scheduler.now_ist().date()
+            daily_lock_date = getattr(engine, "_daily_loss_halt_date", None)
+            if daily_lock_date == session_date:
+                engine.is_paused = True
+                if getattr(engine, "pause_reason", "") not in (
+                    "DAILY_LOSS_LIMIT_BREACHED",
+                    "DAILY_PNL_ACCOUNTING_FAILED",
+                ):
+                    engine.pause_reason = "DAILY_SESSION_LOCK_ACTIVE"
+                return False, "The same-day daily loss or accounting lock remains active; broker re-login cannot resume trading.", []
+        except Exception as exc:
+            logger.warning("Could not verify the daily session lock after Kite authentication: %s", exc)
+            engine.is_paused = True
+            engine.pause_reason = "STARTUP_RECONCILIATION_FAILED"
+            return False, "Daily risk-lock status could not be verified; strategy remains paused.", []
+
         broker = engine.broker
         data_provider = vars(broker).get("data_provider") if hasattr(broker, "__dict__") else None
         if data_provider is not None:
@@ -279,6 +296,8 @@ def create_app(engine: StrategyEngine, config: AppConfig, journal: Journal) -> F
             degraded_reasons.append(f"Strategy halted: {getattr(engine, 'halt_reason', '') or 'manual or safety halt'}.")
         if getattr(engine, "is_paused", False):
             degraded_reasons.append(f"Strategy paused: {getattr(engine, 'pause_reason', '') or 'manual pause'}.")
+        if getattr(engine, "_daily_loss_halt_date", None) == now_ist.date():
+            degraded_reasons.append("Same-day daily loss or accounting lock is active; new entries remain blocked.")
 
         can_trade_live = not degraded_reasons
         action_required = (

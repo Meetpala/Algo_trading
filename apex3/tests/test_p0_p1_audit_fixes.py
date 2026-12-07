@@ -591,6 +591,122 @@ def test_recovered_stop_waits_for_broker_trigger_confirmation(tmp_path):
     assert broker.place_order.call_count == 1
 
 
+def test_recovery_does_not_accept_wrong_sized_existing_stop_or_place_an_overlapping_order(tmp_path):
+    """A stale stop that covers only part of a live position must block recovery until cancelled."""
+    from apex3.reconciliation.reconciler import Reconciler
+    from apex3.reconciliation.state_machine import StateMachine
+
+    cfg = load_config()
+    broker = MagicMock()
+    broker.get_positions.return_value = [
+        PositionState(symbol="TRENT", side=Side.BUY, quantity=5, average_entry=1000.0, product=Product.MIS)
+    ]
+    entry = OrderRequest(
+        symbol="TRENT", side=Side.BUY, quantity=5, price=1000.0,
+        product=Product.MIS, order_type=OrderType.LIMIT, tag="APEX3_TRENT_ENT",
+    )
+    undersized_stop = OrderRequest(
+        symbol="TRENT", side=Side.SELL, quantity=2, price=987.0, trigger_price=990.0,
+        product=Product.MIS, order_type=OrderType.SL, tag="APEX3_TRENT_SLR",
+    )
+    broker.get_orders.return_value = [
+        OrderState(order_id="ENT_1", request=entry, status=OrderStatus.COMPLETE, filled_quantity=5),
+        OrderState(order_id="SL_OLD", request=undersized_stop, status=OrderStatus.TRIGGER_PENDING, pending_quantity=2),
+    ]
+    broker.get_trades.return_value = []
+    broker.get_order_status.return_value = OrderState(
+        order_id="SL_OLD", request=undersized_stop, status=OrderStatus.PENDING, pending_quantity=2
+    )
+    sm = StateMachine("APEX3")
+    rec = Reconciler(broker, sm, Journal(db_path=str(tmp_path / "undersized_stop.db")), "APEX3", config=cfg)
+    rec._confirm_order_terminal = MagicMock(return_value=broker.get_order_status.return_value)
+
+    audit = rec.audit_startup_state(watched_symbols=[], reattach_stops=True)
+
+    pos = sm.positions["TRENT"]
+    assert audit.is_clean is False
+    assert audit.unprotected_positions == ["TRENT"]
+    assert pos.phase == PositionPhase.ERROR
+    assert pos.protective_order_id == "SL_OLD"
+    broker.cancel_order.assert_called_once_with("SL_OLD")
+    broker.place_order.assert_not_called()
+
+
+def test_recovery_tracks_triggered_stop_as_existing_exit_instead_of_adding_another_order(tmp_path):
+    """A triggered SL resting as an OPEN limit exit must be tracked, not duplicated."""
+    from apex3.reconciliation.reconciler import Reconciler
+    from apex3.reconciliation.state_machine import StateMachine
+
+    cfg = load_config()
+    broker = MagicMock()
+    broker.get_positions.return_value = [
+        PositionState(symbol="TRENT", side=Side.BUY, quantity=4, average_entry=1000.0, product=Product.MIS)
+    ]
+    entry = OrderRequest(
+        symbol="TRENT", side=Side.BUY, quantity=4, price=1000.0,
+        product=Product.MIS, order_type=OrderType.LIMIT, tag="APEX3_TRENT_ENT",
+    )
+    triggered_stop = OrderRequest(
+        symbol="TRENT", side=Side.SELL, quantity=4, price=987.0, trigger_price=990.0,
+        product=Product.MIS, order_type=OrderType.SL, tag="APEX3_TRENT_SLR",
+    )
+    broker.get_orders.return_value = [
+        OrderState(order_id="ENT_1", request=entry, status=OrderStatus.COMPLETE, filled_quantity=4),
+        OrderState(order_id="SL_OPEN", request=triggered_stop, status=OrderStatus.OPEN, pending_quantity=4),
+    ]
+    broker.get_trades.return_value = []
+    sm = StateMachine("APEX3")
+    rec = Reconciler(broker, sm, Journal(db_path=str(tmp_path / "triggered_stop_open.db")), "APEX3", config=cfg)
+
+    audit = rec.audit_startup_state(watched_symbols=[], reattach_stops=True)
+
+    pos = sm.positions["TRENT"]
+    assert audit.is_clean is False
+    assert pos.phase == PositionPhase.OPEN_PROTECTED
+    assert pos.exit_order_id == ""
+    assert pos.protective_order_id == "SL_OPEN"
+    broker.place_order.assert_not_called()
+
+
+def test_recovered_completed_stop_fill_is_not_applied_twice(tmp_path):
+    """A terminal stop status can be polled more than once; apply its fills only once."""
+    from apex3.reconciliation.reconciler import Reconciler
+    from apex3.reconciliation.state_machine import StateMachine
+
+    cfg = load_config()
+    broker = MagicMock()
+    broker.get_quote.return_value = Quote(
+        symbol="TRENT", exchange="NSE", last_price=1000.0, bid=999.95, ask=1000.05,
+        volume=50000, timestamp=datetime(2026, 11, 18, 10, 0, tzinfo=IST), is_fresh=True,
+    )
+    broker.place_order.return_value = "SL_RETRY_2"
+    complete = OrderState(
+        order_id="SL_RETRY_2",
+        request=OrderRequest(
+            symbol="TRENT", side=Side.SELL, quantity=5, price=987.0,
+            trigger_price=990.0, product=Product.MIS, order_type=OrderType.SL,
+        ),
+        status=OrderStatus.COMPLETE,
+        filled_quantity=2,
+    )
+    broker.get_order_status.return_value = complete
+    sm = StateMachine("APEX3")
+    pos = sm.get_or_create_position("TRENT")
+    pos.side = Side.BUY
+    pos.quantity = 5
+    pos.average_entry = 1000.0
+    pos.initial_stop_price = 990.0
+    pos.current_stop_price = 990.0
+    rec = Reconciler(broker, sm, Journal(db_path=str(tmp_path / "partial_stop_fill.db")), "APEX3", config=cfg)
+
+    protected = rec.reattach_protective_stop(pos, tick_size=0.05)
+
+    assert protected is False
+    assert pos.quantity == 3
+    assert pos.phase == PositionPhase.ERROR
+    assert pos.protective_order_id == "SL_RETRY_2"
+
+
 def test_aud05_triggered_open_stop_one_tick_past_limit_immediately_triggers_emergency_chase(tmp_path):
     """When SL triggers to OPEN and price is even 1 tick (0.05) past limit_px, engine immediately chases without 0.1% dead band."""
     cfg = load_config()

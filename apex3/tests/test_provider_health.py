@@ -159,6 +159,28 @@ def test_health_does_not_call_halted_strategy_live_ready():
     assert "halted" in body["readiness"]["action_required"].lower()
 
 
+def test_health_keeps_same_day_daily_loss_lock_not_ready_even_if_pause_flag_was_cleared():
+    from datetime import date, datetime
+    from zoneinfo import ZoneInfo
+
+    cfg = AppConfig()
+    object.__setattr__(cfg, "mode", "live")
+    hybrid = HybridBrokerAdapter(data_provider=_data(True), execution_broker=_exec(True))
+    engine = StrategyEngine(cfg, hybrid, MagicMock())
+    engine.scheduler.now_ist = MagicMock(
+        return_value=datetime(2026, 11, 2, 10, 0, tzinfo=ZoneInfo("Asia/Kolkata"))
+    )
+    engine._daily_loss_halt_date = date(2026, 11, 2)
+    engine.is_paused = False
+
+    response = create_app(engine, cfg, MagicMock()).test_client().get("/health")
+    body = response.get_json()
+
+    assert response.status_code == 503
+    assert body["readiness"]["can_trade_live"] is False
+    assert "daily" in body["readiness"]["action_required"].lower()
+
+
 def test_angel_diagnostics_is_read_only_never_logs_in():
     prov = AngelDataProvider(api_key="k", client_code="C1", pin="1", totp_secret="S")
     prov.authenticate = MagicMock()

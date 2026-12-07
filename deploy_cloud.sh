@@ -15,19 +15,23 @@ APP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # Never switch a user's deployment to LIVE implicitly. Validate the chosen mode
 # and the minimum live credentials before changing the host or restarting Docker.
 ENV_FILE="$APP_DIR/.env"
-APEX3_MODE="paper"
-if [ -f "$ENV_FILE" ]; then
+APEX3_MODE="${APEX3_MODE:-}"
+if [ -z "$APEX3_MODE" ] && [ -f "$ENV_FILE" ]; then
     APEX3_MODE="$(sed -n 's/^APEX3_MODE=//p' "$ENV_FILE" | tail -n 1 | tr -d '\r"' | xargs)"
-    APEX3_MODE="${APEX3_MODE:-paper}"
 fi
+APEX3_MODE="${APEX3_MODE:-paper}"
 case "$(printf '%s' "$APEX3_MODE" | tr '[:upper:]' '[:lower:]')" in
     paper|live) ;;
     *) echo "ERROR: APEX3_MODE must be 'paper' or 'live'." >&2; exit 1 ;;
 esac
+APEX3_MODE="$(printf '%s' "$APEX3_MODE" | tr '[:upper:]' '[:lower:]')"
 
-if [ "$(printf '%s' "$APEX3_MODE" | tr '[:upper:]' '[:lower:]')" = "live" ]; then
+if [ "$APEX3_MODE" = "live" ]; then
     for REQUIRED_KEY in DASHBOARD_API_TOKEN KITE_API_KEY KITE_API_SECRET ANGEL_API_KEY ANGEL_CLIENT_CODE ANGEL_PIN ANGEL_TOTP_SECRET; do
-        REQUIRED_VALUE="$(sed -n "s/^${REQUIRED_KEY}=//p" "$ENV_FILE" | tail -n 1 | tr -d '\r"' | xargs)"
+        REQUIRED_VALUE=""
+        if [ -f "$ENV_FILE" ]; then
+            REQUIRED_VALUE="$(sed -n "s/^${REQUIRED_KEY}=//p" "$ENV_FILE" | tail -n 1 | tr -d '\r"' | xargs)"
+        fi
         if [ -z "$REQUIRED_VALUE" ] || [ "$REQUIRED_VALUE" = "replace_with_32_byte_random_hex_token" ]; then
             echo "ERROR: Live mode is configured but $REQUIRED_KEY is missing or still a placeholder in .env." >&2
             exit 1
@@ -112,8 +116,8 @@ EOF
 fi
 
 echo "[6/6] Building and launching APEX-3 Docker container..."
-sudo docker compose build
-sudo docker compose up -d
+sudo env "APEX3_MODE=$APEX3_MODE" docker compose build
+sudo env "APEX3_MODE=$APEX3_MODE" docker compose up -d
 
 echo ""
 echo "=================================================================="
