@@ -175,6 +175,10 @@ def create_app(engine: StrategyEngine, config: AppConfig, journal: Journal) -> F
             result = engine.reconcile_and_backfill_late_start()
             unprotected = list(result.get("unprotected_positions", [])) if isinstance(result, dict) else []
             clean = isinstance(result, dict) and result.get("is_clean") is True and not unprotected
+            # Mark backfill date regardless of clean/unclean so the trading loop does not immediately
+            # re-trigger a duplicate reconciliation on the very next 0.5-3s cycle.
+            if hasattr(engine, "scheduler") and hasattr(engine.scheduler, "now_ist"):
+                engine._startup_backfill_date = engine.scheduler.now_ist().date()
             if not clean:
                 engine.is_paused = True
                 engine.pause_reason = previous_pause_reason if other_pause else "STARTUP_RECONCILIATION_FAILED"
@@ -184,15 +188,33 @@ def create_app(engine: StrategyEngine, config: AppConfig, journal: Journal) -> F
                     "Kite authentication succeeded but startup reconciliation was not clean; strategy remains halted and paused."
                 )
                 return False, "Startup account reconciliation is not clean; strategy remains halted and paused.", unprotected
+        except Exception as exc:
+            # Candle backfill or Angel One API failure during cold-start is non-fatal when the
+            # account was previously clean (paused only due to BROKER_SESSION_INVALID).
+            # Escalate to a halt only when there were pre-existing open positions that need
+            # confirmed protective stops.  For a flat account, stay paused (not halted) so the
+            # operator can resume manually without a full restart.
             if hasattr(engine, "scheduler") and hasattr(engine.scheduler, "now_ist"):
                 engine._startup_backfill_date = engine.scheduler.now_ist().date()
-        except Exception as exc:
-            engine.is_paused = True
-            engine.pause_reason = previous_pause_reason if other_pause else "STARTUP_RECONCILIATION_FAILED"
-            engine.is_halted = True
-            engine.halt_reason = previous_halt_reason if other_halt else "STARTUP_RECONCILIATION_FAILED"
-            logger.exception("Startup reconciliation failed after Kite authentication")
-            return False, f"Startup account reconciliation failed ({type(exc).__name__}); strategy remains halted and paused.", []
+            open_positions = [p for p in engine.state_machine.positions.values() if getattr(p, "quantity", 0) > 0]
+            if open_positions:
+                engine.is_paused = True
+                engine.pause_reason = previous_pause_reason if other_pause else "STARTUP_RECONCILIATION_FAILED"
+                engine.is_halted = True
+                engine.halt_reason = previous_halt_reason if other_halt else "STARTUP_RECONCILIATION_FAILED"
+                logger.exception("Startup reconciliation failed after Kite authentication (open positions present — halted)")
+                return False, f"Startup account reconciliation failed ({type(exc).__name__}); open positions detected, strategy remains halted and paused.", []
+            else:
+                engine.is_paused = True
+                engine.pause_reason = previous_pause_reason if other_pause else "STARTUP_RECONCILIATION_FAILED"
+                # Do NOT set is_halted for a flat account — a soft pause is sufficient and the
+                # operator can resume from the dashboard without restarting the container.
+                logger.warning(
+                    "Startup reconciliation encountered an error after Kite authentication (account appears flat): %s. "
+                    "Strategy is paused but not halted; operator can resume from dashboard.",
+                    exc,
+                )
+                return False, f"Startup reconciliation error ({type(exc).__name__}): {exc}. Account appears flat — strategy paused, not halted. Resume from dashboard.", []
 
         if other_pause:
             engine.is_paused = True
