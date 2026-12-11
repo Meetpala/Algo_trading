@@ -100,13 +100,14 @@ def _build_session_candles(day: datetime, base_px: float, is_bench: bool = False
     return candles
 
 
-def test_late_start_0950_standby_no_spam_then_full_hybrid_e2e_lifecycle(tmp_path):
+def test_late_start_0950_standby_no_spam_then_full_hybrid_e2e_lifecycle(tmp_path, monkeypatch):
     """Verify:
     1. Before morning login, engine does NOT spam Angel historical APIs on every tick.
     2. Turning on / logging in at 09:50 IST automatically runs late-start backfill, reconstructs 09:15-09:30 OR,
        fetches live Zerodha balance (Rs. 20,000 -> 1 slot), places LIMIT entry + SL protection, moves stop at +1.60R,
        cancels SL before placing target exit at +2.0R, and reconciles cleanly to CLOSED.
     """
+    monkeypatch.setattr("apex3.broker.kite_adapter.is_nse_market_hours", lambda *a, **k: True)
     cfg = load_config()
     object.__setattr__(cfg, "mode", "live")
     object.__setattr__(cfg.secrets, "live_trading_enabled", True)

@@ -15,7 +15,7 @@ import logging
 import os
 import sys
 import time
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Optional
 from zoneinfo import ZoneInfo
 
@@ -257,7 +257,25 @@ def run_app():
         return
 
     # Initialize Strategy Engine
-    engine = StrategyEngine(config=config, broker=broker, journal=journal, trade_logger=trade_logger)
+    # Order-tag namespace for this strategy. Every system sharing the Zerodha account must use
+    # its own prefix: flatten/reconciliation cancel orders by tag prefix, so a shared prefix
+    # lets one bot cancel another bot's protective stops.
+    raw_tag = os.environ.get("APEX3_SESSION_TAG", "APXEQ")
+    session_tag = "".join(ch for ch in raw_tag if ch.isascii() and ch.isalnum()).upper()[:5] or "APXEQ"
+    logger.info("Strategy order-tag prefix: %s", session_tag)
+    engine = StrategyEngine(
+        config=config, broker=broker, journal=journal, session_tag=session_tag, trade_logger=trade_logger
+    )
+
+    # Holiday calendar freshness: the holiday list is static and must be updated every year.
+    try:
+        today_ist = datetime.now(IST).date()
+        for cal_year in sorted({today_ist.year, (today_ist + timedelta(days=30)).year}):
+            cal_ok, cal_msg = engine.scheduler.validate_calendar_freshness(cal_year)
+            if not cal_ok:
+                logger.critical("HOLIDAY CALENDAR: %s Add holidays_%d to config.yaml.", cal_msg, cal_year)
+    except Exception as cal_err:
+        logger.warning("Holiday calendar freshness check failed: %s", cal_err)
 
     if config.mode == "live":
         if broker.is_session_valid():
@@ -270,25 +288,36 @@ def run_app():
                 session_tag=engine.session_tag,
                 config=config,
             )
-            radar_cfg = getattr(config, "raw_dict", {}).get("radar", {}) if hasattr(config, "raw_dict") else {}
-            watched = list(radar_cfg.get("core_watchlist", [])) + list(radar_cfg.get("extended_pool", []))
-            if not watched:
-                watched = list(config.watchlist.symbols) + list(config.watchlist.scanner_universe)
+            watched = engine.get_active_watchlist()
             rec_status = reconciler.audit_startup_state(watched_symbols=watched, reattach_stops=True)
-            if not rec_status.is_clean:
+            if rec_status.unprotected_positions:
                 msg = (
                     f"CRITICAL PRE-FLIGHT AUDIT WARNING: {rec_status.message}. "
-                    "Engine paused until conflicting external positions/orders are resolved."
+                    "Engine paused until the unprotected strategy position is resolved."
                 )
                 logger.critical(msg)
                 engine.is_paused = True
-                engine.pause_reason = "UNKNOWN_MANUAL_POSITIONS"
+                engine.pause_reason = "STARTUP_UNPROTECTED_POSITION"
             else:
-                logger.info("PRE-FLIGHT AUDIT PASSED: Account state verified. Flat=%s", rec_status.is_flat)
+                if rec_status.unknown_symbols:
+                    # Manual positions / other bots on the same account: those symbols are skipped,
+                    # the rest of the radar trades normally.
+                    logger.warning(
+                        "PRE-FLIGHT AUDIT: manual/foreign positions in %s; these symbols are excluded from the radar.",
+                        sorted(rec_status.unknown_symbols),
+                    )
+                elif not rec_status.is_clean:
+                    # Broker read failed at boot (network / rate limit). The trading loop repeats
+                    # the reconciliation on its first cycle, so do not lock the whole session here.
+                    logger.warning("PRE-FLIGHT AUDIT could not read broker state (%s); the trading loop will retry.", rec_status.message)
+                else:
+                    logger.info("PRE-FLIGHT AUDIT PASSED: Account state verified. Flat=%s", rec_status.is_flat)
                 try:
                     backfill_res = engine.reconcile_and_backfill_late_start()
                     if backfill_res.get("recovered_positions"):
                         notifier.notify_unexpected_restart(config.mode, backfill_res["recovered_positions"])
+                    if not backfill_res.get("audit_fetch_failed"):
+                        engine._startup_backfill_date = datetime.now(IST).date()
                 except Exception as bfe:
                     logger.warning("Late-start backfill warning: %s", bfe)
         else:

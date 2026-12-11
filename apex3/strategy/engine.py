@@ -172,7 +172,7 @@ class StrategyEngine:
                 last_state = st
                 if st.status in (OrderStatus.CANCELLED, OrderStatus.REJECTED, OrderStatus.COMPLETE):
                     return st
-            time_mod.sleep(0.05)
+            time_mod.sleep(0.2)
         return last_state
 
     def _confirm_protective_sl(self, sl_order_id: str, expected_qty: int, timeout_sec: float = 2.0) -> bool:
@@ -191,7 +191,7 @@ class StrategyEngine:
                     return True
                 if sl_state.status not in (OrderStatus.PENDING, None):
                     break
-            time_mod.sleep(0.05)
+            time_mod.sleep(0.2)
         return False
 
     def _create_exit_order_request(
@@ -269,6 +269,25 @@ class StrategyEngine:
             strategy_id=self.session_tag,
         )
 
+    def _is_strategy_position(self, position: Any) -> bool:
+        """True when a broker position belongs to this strategy (tracked by the state machine).
+
+        The Zerodha account may also hold manual positions or positions opened by other
+        bots (options / commodities). Those must never feed this strategy's risk maths.
+        """
+        if str(getattr(position, "exchange", "NSE") or "NSE").upper() not in ("NSE", ""):
+            return False
+        managed = self.state_machine.positions.get(getattr(position, "symbol", ""))
+        if managed is None:
+            return False
+        return managed.quantity > 0 or managed.phase in (
+            PositionPhase.ENTERING,
+            PositionPhase.OPEN_PROTECTED,
+            PositionPhase.OPEN_UNPROTECTED,
+            PositionPhase.EXITING,
+            PositionPhase.ERROR,
+        )
+
     def has_in_flight_orders(self) -> bool:
         """Return True if any managed position has orders in-flight or is unprotected."""
         for pos in self.state_machine.positions.values():
@@ -327,11 +346,36 @@ class StrategyEngine:
 
             # 1. Reconcile positions, orders, and trades; re-attach missing SL orders
             audit = self.reconciler.audit_startup_state(symbols, reattach_stops=True)
-            if not audit.is_clean or getattr(audit, "unprotected_positions", []):
+            unprotected_now = list(getattr(audit, "unprotected_positions", []) or [])
+            foreign_symbols = list(getattr(audit, "unknown_symbols", []) or [])
+            audit_fetch_failed = (not audit.is_clean) and not foreign_symbols and not unprotected_now
+            if audit_fetch_failed:
+                # Broker read failed (network / rate limit). Nothing is known to be unsafe, so do
+                # not lock the session: report it and let the next cycle retry the reconciliation.
+                logger.warning("Late-start reconciliation could not read broker state (%s); will retry.", audit.message)
+                return {
+                    "timestamp_ist": now.isoformat(),
+                    "is_clean": False,
+                    "is_flat": False,
+                    "audit_fetch_failed": True,
+                    "unprotected_positions": [],
+                    "foreign_symbols": [],
+                    "backfilled_symbols": [],
+                    "rebuilt_opening_ranges": [],
+                    "recovered_positions": [],
+                    "benchmark_candles_count": 0,
+                }
+            if unprotected_now:
                 self.is_paused = True
+                self.pause_reason = "STARTUP_UNPROTECTED_POSITION"
                 logger.critical(
                     "FAIL_CLOSED: Late-start reconciliation detected unsafe position state (%s); pausing strategy new entries.",
                     audit.message,
+                )
+            elif foreign_symbols:
+                logger.warning(
+                    "Late-start reconciliation: manual/foreign positions in %s are excluded from the radar; strategy continues.",
+                    sorted(foreign_symbols),
                 )
 
             # 2. Backfill 5m candles for benchmark and watchlist symbols
@@ -402,8 +446,14 @@ class StrategyEngine:
 
             return {
                 "timestamp_ist": now.isoformat(),
-                "is_clean": audit.is_clean,
-                "is_flat": audit.is_flat,
+                # Clean for THIS strategy: no unprotected strategy position. Foreign positions
+                # only remove their symbols from the radar.
+                "is_clean": bool(audit.is_clean or (foreign_symbols and not unprotected_now)),
+                "is_flat": audit.is_flat if audit.is_clean else not any(
+                    p.quantity > 0 for p in self.state_machine.positions.values()
+                ),
+                "audit_fetch_failed": False,
+                "foreign_symbols": sorted(foreign_symbols),
                 "unprotected_positions": list(getattr(audit, "unprotected_positions", []) or []),
                 "backfilled_symbols": backfilled_symbols,
                 "rebuilt_opening_ranges": rebuilt_ors,
@@ -458,6 +508,16 @@ class StrategyEngine:
                 )
             ]
 
+        if self.is_paused and self.pause_reason == "BROKER_SESSION_INVALID":
+            try:
+                session_restored = self.broker.is_session_valid() is True
+            except Exception:
+                session_restored = False
+            if session_restored:
+                logger.info("Broker session is valid again; clearing BROKER_SESSION_INVALID pause and resuming.")
+                self.is_paused = False
+                self.pause_reason = ""
+
         # Automatic Late-Start Startup Reconciliation & Candle Backfill on First Authenticated Active Cycle
         if (
             self._startup_backfill_date != session_date
@@ -467,7 +527,9 @@ class StrategyEngine:
         ):
             self._startup_backfill_date = session_date
             try:
-                self.reconcile_and_backfill_late_start(now)
+                backfill_result = self.reconcile_and_backfill_late_start(now)
+                if isinstance(backfill_result, dict) and backfill_result.get("audit_fetch_failed") is True:
+                    self._startup_backfill_date = None
             except Exception as bfe:
                 logger.warning("First-cycle late-start backfill warning: %s", bfe)
 
@@ -1549,6 +1611,8 @@ class StrategyEngine:
                 qty = abs(position.quantity)
                 if qty <= 0:
                     continue
+                if not self._is_strategy_position(position):
+                    continue
                 pos_side = Side.SELL if position.quantity < 0 else position.side
                 mark = self.broker.get_quote(position.symbol)
                 if not mark.is_fresh or mark.last_price <= 0:
@@ -1592,6 +1656,15 @@ class StrategyEngine:
             )
             self.latest_session_pnl = session_pnl
             margin_info = self.broker.get_margins()
+            # Keep trade logger's capital reference in sync with live equity every cycle
+            live_eq = getattr(margin_info, "net_value", 0.0) or getattr(margin_info, "equity_available", 0.0)
+            if (
+                isinstance(live_eq, (int, float))
+                and not isinstance(live_eq, bool)
+                and live_eq > 0
+                and self.trade_logger
+            ):
+                self.trade_logger.update_live_equity(live_eq)
             daily_risk_status = evaluate_portfolio_risk(
                 open_positions=risk_positions,
                 margin_info=margin_info,

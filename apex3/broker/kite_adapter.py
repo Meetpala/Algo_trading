@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import logging
 import os
+import time as _time
 from datetime import date, datetime, time as dtime, timedelta
 from typing import Any, Optional
 from zoneinfo import ZoneInfo
@@ -161,6 +162,15 @@ class KiteAdapter(BrokerInterface):
         self._order_variety_cache: dict[str, str] = {}
         self._quote_permission_denied: bool = False
         self._cache_date: Optional[str] = None
+        # Short-lived snapshot cache for account reads (positions / orders / trades).
+        # One engine cycle reads each of these 2-3 times within milliseconds; serving the
+        # repeats from a <=1s snapshot keeps the bot well inside Kite's 10 req/s budget,
+        # which is shared by every process using the same API key. Any order mutation
+        # (place / modify / cancel) clears the snapshot so post-order reads are always live.
+        self._read_cache: dict[str, tuple[float, Any]] = {}
+        self._read_cache_ttl: float = 1.0
+        self._session_ok_mono: float = 0.0
+        self._session_ok_ttl: float = 20.0
 
         if _kiteconnect_available and _KiteConnect is not None:
             if self._api_key:
@@ -186,6 +196,21 @@ class KiteAdapter(BrokerInterface):
                 raise RateLimitTimeoutError(err_msg)
             return True
         return True
+
+    def _read_cache_get(self, key: str) -> Optional[Any]:
+        entry = self._read_cache.get(key)
+        if entry is None:
+            return None
+        stamp, value = entry
+        if (_time.monotonic() - stamp) > self._read_cache_ttl:
+            return None
+        return list(value) if isinstance(value, list) else value
+
+    def _read_cache_put(self, key: str, value: Any) -> None:
+        self._read_cache[key] = (_time.monotonic(), list(value) if isinstance(value, list) else value)
+
+    def _invalidate_read_cache(self) -> None:
+        self._read_cache.clear()
 
     def _require_live(self) -> None:
         """Guard that raises if live mode is disabled."""
@@ -350,7 +375,17 @@ class KiteAdapter(BrokerInterface):
         price = request.price
         trigger_price = request.trigger_price if order_type_str == "SL" else None
         tag = request.tag[:20] if request.tag else None
-        variety = self.get_dynamic_variety(getattr(request, "variety", None))
+        explicit_variety = str(getattr(request, "variety", None) or "").strip().lower()
+        variety = self.get_dynamic_variety(explicit_variety or None)
+        if variety == "amo" and explicit_variety != "amo":
+            # An intraday engine must never queue an after-market order: an AMO placed after
+            # the close executes at the NEXT session's open as a fresh, unmanaged position.
+            raise ValueError(
+                f"OUTSIDE_MARKET_HOURS_BLOCK: refusing to place {request.side.value} {request.symbol} "
+                "outside NSE market hours (it would become an After Market Order). "
+                "Pass variety='amo' explicitly if an AMO is really intended."
+            )
+        self._invalidate_read_cache()
 
         logger.info(
             "Placing LIVE Kite order: %s %s %d @ %s (Type: %s, Trig: %s, Variety: %s)",
@@ -380,16 +415,12 @@ class KiteAdapter(BrokerInterface):
             return str(order_id)
         except Exception as e:
             err_msg = str(e).lower()
-            if "after market order" in err_msg or "cannot be converted" in err_msg or "amo" in err_msg or "regular" in err_msg:
-                fallback_variety = "regular" if variety == "amo" else "amo"
-                logger.warning(
-                    "Kite order placement failed with variety='%s' (%s); retrying with variety='%s'",
-                    variety,
-                    e,
-                    fallback_variety,
-                )
+            # Self-heal only in the safe direction (an explicit AMO that the exchange wants as a
+            # regular order). A regular order is never retried as an AMO.
+            if variety == "amo" and ("regular" in err_msg or "market is open" in err_msg):
+                logger.warning("Kite AMO placement failed (%s); retrying with variety='regular'", e)
                 order_id = self._kite.place_order(
-                    variety=fallback_variety,
+                    variety="regular",
                     exchange=request.exchange,
                     tradingsymbol=request.symbol,
                     transaction_type=request.side.value,
@@ -400,9 +431,11 @@ class KiteAdapter(BrokerInterface):
                     trigger_price=trigger_price,
                     tag=tag,
                 )
-                self._order_variety_cache[str(order_id)] = fallback_variety
+                self._order_variety_cache[str(order_id)] = "regular"
                 return str(order_id)
             raise
+        finally:
+            self._invalidate_read_cache()
 
     def modify_order(
         self,
@@ -435,6 +468,7 @@ class KiteAdapter(BrokerInterface):
             params["order_type"] = norm_ot
 
         chosen_variety = variety or self._order_variety_cache.get(str(order_id)) or self.get_dynamic_variety()
+        self._invalidate_read_cache()
         logger.info("Modifying LIVE Kite order %s (variety=%s): %s", order_id, chosen_variety, params)
         try:
             self._kite.modify_order(
@@ -470,6 +504,7 @@ class KiteAdapter(BrokerInterface):
         self._acquire_rate_limit("orders")
 
         chosen_variety = variety or self._order_variety_cache.get(str(order_id)) or self.get_dynamic_variety()
+        self._invalidate_read_cache()
         logger.info("Cancelling LIVE Kite order %s (variety=%s)", order_id, chosen_variety)
         try:
             self._kite.cancel_order(variety=chosen_variety, order_id=order_id)
@@ -529,6 +564,9 @@ class KiteAdapter(BrokerInterface):
     def get_orders(self) -> list[OrderState]:
         """Fetch all orders for the current session from Kite."""
         self._require_kite()
+        cached = self._read_cache_get("orders")
+        if cached is not None:
+            return cached
         self._acquire_rate_limit("orders")
         raw_orders = self._kite.orders()
         states = []
@@ -558,19 +596,55 @@ class KiteAdapter(BrokerInterface):
                     is_strategy_owned=True,
                 )
             )
+        self._read_cache_put("orders", states)
         return states
 
     def get_trades(self) -> list[dict]:
-        """Fetch all executed trades from Kite."""
+        """Fetch all executed trades from Kite, normalized to the APEX-3 trade schema.
+
+        Kite's /trades payload uses `average_price`, `transaction_type`, `tradingsymbol`
+        and `fill_timestamp`; it has no `price`, `side`, `symbol` or `timestamp` keys.
+        Session P&L accounting reads the latter, so without this mapping every live fill
+        is seen with price 0 and daily P&L accounting fails closed after the first trade.
+        Original Kite keys are preserved alongside the canonical ones.
+        """
         self._require_kite()
+        cached = self._read_cache_get("trades")
+        if cached is not None:
+            return cached
         self._acquire_rate_limit("orders")
-        return self._kite.trades()
+        raw_trades = self._kite.trades() or []
+        normalized: list[dict] = []
+        for raw in raw_trades:
+            if not isinstance(raw, dict):
+                continue
+            trade = dict(raw)
+            if not trade.get("price"):
+                trade["price"] = float(raw.get("average_price") or 0.0)
+            kite_side = str(raw.get("transaction_type") or "").upper().strip()
+            if not trade.get("side") and kite_side in ("BUY", "SELL"):
+                trade["side"] = kite_side
+            if not trade.get("symbol"):
+                trade["symbol"] = raw.get("tradingsymbol") or ""
+            if not trade.get("quantity"):
+                trade["quantity"] = int(raw.get("quantity") or raw.get("filled") or 0)
+            if not trade.get("timestamp"):
+                # order_timestamp is time-only ("09:16:39") and is not a usable datetime.
+                fill_ts = raw.get("fill_timestamp") or raw.get("exchange_timestamp")
+                if fill_ts:
+                    trade["timestamp"] = fill_ts
+            normalized.append(trade)
+        self._read_cache_put("trades", normalized)
+        return normalized
 
     # ── Positions ────────────────────────────────────────────────
 
     def get_positions(self) -> list[PositionState]:
         """Fetch current positions from Kite."""
         self._require_kite()
+        cached = self._read_cache_get("positions")
+        if cached is not None:
+            return cached
         self._acquire_rate_limit("orders")
         raw_pos = self._kite.positions()
         net_pos = raw_pos.get("net", [])
@@ -592,8 +666,10 @@ class KiteAdapter(BrokerInterface):
                     unrealized_pnl=float(p.get("unrealised", 0.0)),
                     realized_pnl=float(p.get("realised", 0.0)),
                     product=getattr(Product, str(p.get("product", "MIS")).upper().strip(), Product.UNKNOWN),
+                    exchange=str(p.get("exchange", "NSE") or "NSE").upper().strip(),
                 )
             )
+        self._read_cache_put("positions", positions)
         return positions
 
     # ── Market Data ──────────────────────────────────────────────
@@ -939,12 +1015,18 @@ class KiteAdapter(BrokerInterface):
         if self._kite is None:
             return False
         if self._access_token:
+            # The engine asks this up to twice per cycle; a confirmed-good session is trusted
+            # for a few seconds instead of spending a Kite request on every call.
+            if self._session_ok_mono and (_time.monotonic() - self._session_ok_mono) < self._session_ok_ttl:
+                return True
             try:
                 profile = self._kite.profile()
                 if bool(profile and profile.get("user_id")):
+                    self._session_ok_mono = _time.monotonic()
                     return True
             except Exception:
                 pass
+            self._session_ok_mono = 0.0
 
         # If running in cloud/24x7 mode and token was refreshed in .env, hot-reload it
         if self._api_key and self._api_key == os.environ.get("KITE_API_KEY", "").strip():
@@ -957,8 +1039,10 @@ class KiteAdapter(BrokerInterface):
                     self._kite.set_access_token(new_token)
                     self._instrument_info_cache.clear()
                     self._mis_margin_cache.clear()
+                    self._invalidate_read_cache()
                     profile = self._kite.profile()
                     if bool(profile and profile.get("user_id")):
+                        self._session_ok_mono = _time.monotonic()
                         logger.info("Hot-reloaded refreshed KITE_ACCESS_TOKEN from .env successfully.")
                         return True
             except Exception:

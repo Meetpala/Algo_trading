@@ -7,14 +7,34 @@ CRITICAL: Never log credentials, access tokens, API secrets, or TOTP codes.
 """
 from __future__ import annotations
 
+import functools
 import json
+import logging
 import sqlite3
+import threading
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Optional
 from zoneinfo import ZoneInfo
 
 IST = ZoneInfo("Asia/Kolkata")
+
+
+_journal_logger = logging.getLogger("apex3.journal")
+
+
+def _never_raise(method):
+    """Journal writes are an audit trail; a storage error must never abort order handling."""
+
+    @functools.wraps(method)
+    def wrapper(self, *args, **kwargs):
+        try:
+            return method(self, *args, **kwargs)
+        except sqlite3.Error as exc:
+            _journal_logger.error("Journal write %s failed: %s", method.__name__, exc)
+            return None
+
+    return wrapper
 
 
 class Journal:
@@ -32,16 +52,37 @@ class Journal:
         """
         self._db_path = db_path
         self._conn: Optional[sqlite3.Connection] = None
+        self._local = threading.local()
+        self._in_memory = str(db_path) == ":memory:" or "mode=memory" in str(db_path)
         self._ensure_tables()
 
+    def _open_conn(self, shared: bool) -> sqlite3.Connection:
+        conn = sqlite3.connect(self._db_path, timeout=5.0, check_same_thread=not shared)
+        conn.execute("PRAGMA journal_mode=WAL")
+        conn.execute("PRAGMA foreign_keys=ON")
+        conn.row_factory = sqlite3.Row
+        return conn
+
     def _get_conn(self) -> sqlite3.Connection:
-        """Get or create a database connection."""
-        if self._conn is None:
-            self._conn = sqlite3.connect(self._db_path)
-            self._conn.execute("PRAGMA journal_mode=WAL")
-            self._conn.execute("PRAGMA foreign_keys=ON")
-            self._conn.row_factory = sqlite3.Row
-        return self._conn
+        """Get or create a database connection for the calling thread.
+
+        The journal is created on the main thread but written from the trading-loop thread
+        and read from dashboard request threads. A single default sqlite3 connection raises
+        ProgrammingError when used from any other thread, so file databases get one
+        connection per thread (WAL allows concurrent readers alongside the writer).
+        An in-memory database exists only inside its one connection, so it is shared.
+        """
+        if self._in_memory:
+            if self._conn is None:
+                self._conn = self._open_conn(shared=True)
+            return self._conn
+        conn = getattr(self._local, "conn", None)
+        if conn is None:
+            conn = self._open_conn(shared=False)
+            self._local.conn = conn
+            if self._conn is None:
+                self._conn = conn
+        return conn
 
     def _ensure_tables(self) -> None:
         """Create journal tables if they don't exist."""
@@ -160,6 +201,7 @@ class Journal:
 
     # ----- Event logging -----
 
+    @_never_raise
     def log_event(
         self,
         event_type: str,
@@ -202,6 +244,7 @@ class Journal:
         conn.commit()
         return cursor.lastrowid  # type: ignore[return-value]
 
+    @_never_raise
     def log_order(
         self,
         order_id: str,
@@ -254,6 +297,7 @@ class Journal:
         conn.commit()
         return cursor.lastrowid  # type: ignore[return-value]
 
+    @_never_raise
     def log_fill(
         self,
         order_id: str,
@@ -286,6 +330,7 @@ class Journal:
         conn.commit()
         return cursor.lastrowid  # type: ignore[return-value]
 
+    @_never_raise
     def log_stop_change(
         self,
         symbol: str,
@@ -325,6 +370,7 @@ class Journal:
         conn.commit()
         return cursor.lastrowid  # type: ignore[return-value]
 
+    @_never_raise
     def log_warning(
         self,
         severity: str,
@@ -357,6 +403,7 @@ class Journal:
         conn.commit()
         return cursor.lastrowid  # type: ignore[return-value]
 
+    @_never_raise
     def log_daily_summary(
         self,
         mode: str,
@@ -482,6 +529,18 @@ class Journal:
             (date_str,),
         ).fetchone()
         return dict(row) if row else None
+
+    def close_thread_connection(self) -> None:
+        """Close the calling thread's connection (file databases only)."""
+        conn = getattr(self._local, "conn", None)
+        if conn is not None and not self._in_memory:
+            try:
+                conn.close()
+            except sqlite3.Error:
+                pass
+            self._local.conn = None
+            if self._conn is conn:
+                self._conn = None
 
     def close(self) -> None:
         """Close the database connection."""

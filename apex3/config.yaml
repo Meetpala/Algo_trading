@@ -160,9 +160,9 @@ dashboard:
 
 rate_limits:
   orders_per_second: 10
-  orders_per_minute: 200
+  orders_per_minute: 400              # Kite: 10 orders/s, 400 orders/min, 5000 orders/day per user/API key
   quotes_per_second: 5
-  historical_per_second: 3
+  historical_per_second: 2            # Angel One getCandleData: 2-3 req/s, 80-120 req/min (per client code)
   general_per_second: 10
 
 costs:

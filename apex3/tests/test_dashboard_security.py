@@ -73,3 +73,38 @@ def test_stream_and_cookie_authorization(monkeypatch):
     assert res_cookie.status_code == 200
     assert res_cookie.get_json()["timestamp_ist"] is not None
 
+
+
+def test_auth_query_hint_never_authorizes_a_visitor(monkeypatch):
+    """`/?auth=success` is a display hint; it must not unlock the dashboard for whoever opens it."""
+    client = _client(monkeypatch)
+    for hint in ("success", "already_active"):
+        res = client.get(f"/?auth={hint}", environ_overrides=EXTERNAL)
+        assert "s3cret-operator-token" not in res.get_data(as_text=True)
+    assert client.get("/api/status", environ_overrides=EXTERNAL).status_code == 401
+
+
+def test_failed_oauth_callback_reveals_nothing(monkeypatch):
+    client = _client(monkeypatch)
+    res = client.get("/auth/callback?request_token=<script>x</script>", environ_overrides=EXTERNAL)
+    body = res.get_data(as_text=True)
+    assert "s3cret-operator-token" not in body
+    assert "<script>x</script>" not in body
+    assert "s3cret-operator-token" not in (res.headers.get("Set-Cookie") or "")
+    assert client.get("/api/status", environ_overrides=EXTERNAL).status_code == 401
+
+
+def test_set_token_rejects_values_that_could_inject_env_lines(monkeypatch):
+    client = _client(monkeypatch)
+    hdrs = {"X-Operator-Token": "s3cret-operator-token", "Origin": "http://localhost"}
+    r = client.post("/api/set_token", json={"access_token": "abcdefgh\nAPEX3_MODE=live"},
+                    headers=hdrs, environ_overrides=EXTERNAL)
+    assert r.status_code == 400
+
+
+def test_raw_test_order_endpoint_is_disabled_by_default(monkeypatch):
+    monkeypatch.delenv("APEX3_ENABLE_TEST_ORDER", raising=False)
+    client = _client(monkeypatch)
+    hdrs = {"X-Operator-Token": "s3cret-operator-token", "Origin": "http://localhost"}
+    r = client.post("/api/test_order", json={}, headers=hdrs, environ_overrides=EXTERNAL)
+    assert r.status_code == 403

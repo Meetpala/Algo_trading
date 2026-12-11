@@ -71,6 +71,13 @@ class Reconciler:
         self.session_tag = session_tag
         self.config = config
 
+    @staticmethod
+    def _is_own_exchange(exchange: Any) -> bool:
+        """This strategy trades NSE cash only; other segments belong to other systems."""
+        if not isinstance(exchange, str):
+            return True
+        return exchange.strip().upper() in ("NSE", "")
+
     def _confirm_order_terminal(self, order_id: str, timeout_sec: float = 3.0) -> Optional[Any]:
         """Poll broker until order reaches a terminal state (CANCELLED, REJECTED, COMPLETE)."""
         start_t = time_module.time()
@@ -81,7 +88,7 @@ class Reconciler:
                 last_state = st
                 if st.status in (OrderStatus.CANCELLED, OrderStatus.REJECTED, OrderStatus.COMPLETE):
                     return st
-            time_module.sleep(0.05)
+            time_module.sleep(0.2)
         return last_state
 
     def _confirm_protective_stop(self, order_id: str, expected_qty: int, timeout_sec: float = 2.0) -> Optional[Any]:
@@ -105,7 +112,7 @@ class Reconciler:
                     return state
                 if state.status in (OrderStatus.CANCELLED, OrderStatus.REJECTED, OrderStatus.COMPLETE):
                     return state
-            time_module.sleep(0.05)
+            time_module.sleep(0.2)
         return last_state
 
     def _cancel_stale_stop_and_confirm(self, order_id: str, symbol: str) -> bool:
@@ -484,8 +491,12 @@ class Reconciler:
         except Exception:
             broker_trades = []
 
+        watched_set = {str(s).strip().upper() for s in (watched_symbols or [])}
         for bp in broker_positions:
             if getattr(bp, "product", Product.MIS) != Product.MIS:
+                continue
+            if not self._is_own_exchange(getattr(bp, "exchange", "NSE")):
+                # NFO / MCX / other-segment positions belong to other systems on this account.
                 continue
             bp_qty = abs(bp.quantity)
             bp_side = Side.SELL if bp.quantity < 0 else getattr(bp, "side", Side.BUY)
@@ -510,6 +521,7 @@ class Reconciler:
                     o for o in broker_orders
                     if getattr(o, "request", None) and o.request.symbol == bp.symbol
                     and self.sm.is_strategy_order(o.request.tag)
+                    and self._is_own_exchange(getattr(o.request, "exchange", "NSE"))
                 ]
                 if matching_orders:
                     # Restore strategy position
@@ -703,8 +715,10 @@ class Reconciler:
 
                     open_strategy_count += 1
                 else:
-                    # Foreign / manual position
-                    unknown_symbols.append(bp.symbol)
+                    # Foreign / manual position. Only symbols this strategy actually scans
+                    # matter (they are removed from the radar); anything else is ignored.
+                    if not watched_set or str(bp.symbol).strip().upper() in watched_set:
+                        unknown_symbols.append(bp.symbol)
             else:
                 if pos.quantity != bp_qty:
                     pos.quantity = bp_qty
@@ -713,7 +727,11 @@ class Reconciler:
 
         # Check for pending strategy entry orders in broker orderbook (PositionPhase.ENTERING)
         for o in broker_orders:
-            if getattr(o, "request", None) and self.sm.is_strategy_order(o.request.tag):
+            if (
+                getattr(o, "request", None)
+                and self.sm.is_strategy_order(o.request.tag)
+                and self._is_own_exchange(getattr(o.request, "exchange", "NSE"))
+            ):
                 if o.status in (OrderStatus.OPEN, OrderStatus.TRIGGER_PENDING) and o.request.order_type in (OrderType.LIMIT, OrderType.MARKET):
                     sym = o.request.symbol
                     pos = self.sm.positions.get(sym)
@@ -797,13 +815,17 @@ class Reconciler:
         )
 
         if unknown_symbols:
-            msg = f"Unknown manual positions detected on broker: {unknown_symbols}. Strategy paused."
-            self.journal.log_warning(
-                severity="CRITICAL",
-                code="UNKNOWN_MANUAL_POSITIONS",
-                message=msg,
-                data={"unknown_symbols": unknown_symbols},
-            )
+            msg = f"Manual/foreign positions detected on broker: {unknown_symbols}. These symbols are excluded from the strategy."
+            # This audit runs every engine cycle; journal the condition once per change, not every 3 seconds.
+            unknown_key = tuple(sorted(unknown_symbols))
+            if unknown_key != getattr(self, "_last_unknown_symbols_key", None):
+                self._last_unknown_symbols_key = unknown_key
+                self.journal.log_warning(
+                    severity="WARNING",
+                    code="UNKNOWN_MANUAL_POSITIONS",
+                    message=msg,
+                    data={"unknown_symbols": unknown_symbols},
+                )
             return ReconciliationStatus(
                 is_clean=False,
                 has_unknown_positions=True,
@@ -878,6 +900,24 @@ class Reconciler:
                     )
         return unprotected
 
+    def _open_strategy_positions(self, broker_positions: list[Any]) -> list[Any]:
+        """Open MIS positions that this strategy is responsible for flattening.
+
+        Manual positions and positions held by other systems on the same account are never
+        liquidated by this strategy, so they must not keep the flatten check from confirming flat.
+        """
+        owned: list[Any] = []
+        for p in broker_positions:
+            if getattr(p, "product", Product.MIS) != Product.MIS or abs(p.quantity) <= 0:
+                continue
+            if not self._is_own_exchange(getattr(p, "exchange", "NSE")):
+                continue
+            managed = self.sm.positions.get(p.symbol)
+            if managed is None or managed.phase in (PositionPhase.FLAT, PositionPhase.CLOSED):
+                continue
+            owned.append(p)
+        return owned
+
     def execute_flatten_sequence(self, timeout_sec: float = 10.0) -> tuple[bool, str]:
         """Execute the controlled MIS square-off sequence and poll until account is confirmed flat.
 
@@ -911,7 +951,7 @@ class Reconciler:
         for o in orders:
             # Track and cancel ALL unresolved / non-terminal strategy orders
             if o.status not in (OrderStatus.COMPLETE, OrderStatus.CANCELLED, OrderStatus.REJECTED):
-                if self.sm.is_strategy_order(o.request.tag):
+                if self.sm.is_strategy_order(o.request.tag) and self._is_own_exchange(getattr(o.request, "exchange", "NSE")):
                     strategy_order_ids.append(o.order_id)
                     try:
                         self.broker.cancel_order(o.order_id)
@@ -942,6 +982,8 @@ class Reconciler:
         exit_orders: dict[str, str] = {}
         for bp in broker_positions:
             if getattr(bp, "product", Product.MIS) != Product.MIS:
+                continue
+            if not self._is_own_exchange(getattr(bp, "exchange", "NSE")):
                 continue
             bp_qty = abs(bp.quantity)
             if bp_qty == 0:
@@ -1116,7 +1158,7 @@ class Reconciler:
         while time_module.time() - start_t < timeout_sec:
             try:
                 fresh_bp = self.broker.get_positions()
-                open_bp = [p for p in fresh_bp if getattr(p, "product", Product.MIS) == Product.MIS and abs(p.quantity) > 0]
+                open_bp = self._open_strategy_positions(fresh_bp)
                 remaining_symbols = [p.symbol for p in open_bp]
 
                 # Check if all strategy orders reached terminal status
@@ -1167,7 +1209,7 @@ class Reconciler:
         if not all_flat:
             try:
                 fresh_bp = self.broker.get_positions()
-                open_bp = [p for p in fresh_bp if getattr(p, "product", Product.MIS) == Product.MIS and abs(p.quantity) > 0]
+                open_bp = self._open_strategy_positions(fresh_bp)
                 remaining_symbols = [p.symbol for p in open_bp]
                 unconfirmed_orders = []
                 for oid in all_tracked_order_ids:

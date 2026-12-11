@@ -11,6 +11,7 @@ from __future__ import annotations
 import logging
 import os
 import time
+from collections import deque
 from datetime import date, datetime, time as dt_time, timedelta
 from typing import Any, Optional
 from zoneinfo import ZoneInfo
@@ -135,6 +136,12 @@ class AngelDataProvider:
         self._last_session_valid_cache: bool = False
         self._last_diag_mono: float = 0.0
         self._last_diag_cache: Optional[dict] = None
+        # Angel One counts usage per client code: getCandleData is capped per minute
+        # (80-120/min depending on the doc revision) and quotes at 5000/hour. Stay under both.
+        self._candle_call_times: deque[float] = deque()
+        self._candle_calls_per_minute: int = 70
+        self._quote_cache: dict[tuple[str, str], tuple[float, Quote]] = {}
+        self._quote_cache_ttl: float = 1.0
 
         if api_key and client_code and pin and totp_secret:
             self.authenticate()
@@ -397,6 +404,20 @@ class AngelDataProvider:
         now_ist = datetime.now(IST)
 
         clean_symbols = [s.replace("-EQ", "").upper() for s in symbols]
+
+        # Within one engine cycle the same symbol is quoted several times a few milliseconds
+        # apart (position management, risk mark, entry scan). Reuse a snapshot younger than
+        # the TTL instead of spending Angel's hourly quote quota on identical requests.
+        now_mono_q = time.monotonic()
+        cached_hits = {
+            sym: self._quote_cache[(exchange, sym)][1]
+            for sym in clean_symbols
+            if (exchange, sym) in self._quote_cache
+            and (now_mono_q - self._quote_cache[(exchange, sym)][0]) <= self._quote_cache_ttl
+        }
+        if clean_symbols and len(cached_hits) == len(set(clean_symbols)):
+            return dict(cached_hits)
+
         tokens_map: dict[str, str] = {}
         for sym in clean_symbols:
             tok = self.resolve_token(sym, exchange)
@@ -469,7 +490,9 @@ class AngelDataProvider:
                             if not sym and len(chunk) == 1 and len(clean_symbols) == 1:
                                 sym = clean_symbols[0]
                             if sym:
-                                quotes[sym] = self._parse_market_item(item, sym, exchange)
+                                parsed_q = self._parse_market_item(item, sym, exchange)
+                                quotes[sym] = parsed_q
+                                self._quote_cache[(exchange, sym)] = (time.monotonic(), parsed_q)
             except Exception as e:
                 logger.error("Error in getMarketData batch chunk: %s", e)
 
@@ -579,6 +602,16 @@ class AngelDataProvider:
                 del self._error_backoff[cache_key]
 
         if self._smart_api:
+            # Per-minute ceiling (sliding window) on top of the per-second limiter.
+            while self._candle_call_times and (now_mono - self._candle_call_times[0]) > 60.0:
+                self._candle_call_times.popleft()
+            if len(self._candle_call_times) >= self._candle_calls_per_minute:
+                logger.warning("Angel One candle per-minute budget reached; serving cached candles for %s", clean)
+                if cache_key in self._candle_cache and self._candle_cache[cache_key][2]:
+                    return self._candle_cache[cache_key][2]
+                return []
+            self._candle_call_times.append(now_mono)
+
             if self._rate_limiter:
                 acquired = self._rate_limiter.acquire("historical", timeout=4.0)
                 if not acquired:

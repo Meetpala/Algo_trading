@@ -148,9 +148,15 @@ def make_broker_tag(session_tag: str, symbol: str = "", suffix: str = "") -> str
     Joined by '_' and truncated to at most 20 characters total.
     Ensures tag.startswith(session_tag_prefix) always matches.
     """
-    prefix = (session_tag or "APEX3")[:5]
-    sym_short = (symbol or "")[:6]
-    sfx = (suffix or "")[:6]
+    # Kite documents the tag as alphanumeric (max 20 chars). Underscore separators are
+    # accepted in practice, but symbol characters such as '&' (M&M) or '-' (BAJAJ-AUTO)
+    # are stripped so a tag can never be the reason an order is rejected.
+    def _alnum(text: str) -> str:
+        return "".join(ch for ch in (text or "") if ch.isascii() and ch.isalnum())
+
+    prefix = _alnum(session_tag or "APEX3")[:5] or "APEX3"
+    sym_short = _alnum(symbol)[:6]
+    sfx = _alnum(suffix)[:6]
     parts = [p for p in (prefix, sym_short, sfx) if p]
     tag = "_".join(parts)
     return tag[:20]
@@ -190,6 +196,7 @@ class PositionState:
     unrealized_pnl: float = 0.0
     realized_pnl: float = 0.0
     product: Product = Product.MIS
+    exchange: str = "NSE"
     # Protective stop tracking
     protective_order_id: str = ""
     protective_stop_price: float = 0.0

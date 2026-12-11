@@ -1,0 +1,1129 @@
+{
+ "ADANIENT": {
+  "n": 1,
+  "wins": 1,
+  "net": 374.19,
+  "gross": 402.3,
+  "charges": 28.11,
+  "pf": 999.0,
+  "dd": 0.0,
+  "secs": 6.5,
+  "trades": [
+   {
+    "date": "2026-09-24",
+    "symbol": "ADANIENT",
+    "side": "SELL",
+    "net": 374.19,
+    "reason": "TARGET_HIT"
+   }
+  ],
+  "in_radar": true
+ },
+ "ADANIPORTS": {
+  "n": 1,
+  "wins": 0,
+  "net": -119.29,
+  "gross": -93.8,
+  "charges": 25.49,
+  "pf": 0.0,
+  "dd": 119.29,
+  "secs": 6.5,
+  "trades": [
+   {
+    "date": "2026-09-04",
+    "symbol": "ADANIPORTS",
+    "side": "BUY",
+    "net": -119.29,
+    "reason": "EOD_FLATTEN_1455"
+   }
+  ],
+  "in_radar": false
+ },
+ "APOLLOHOSP": {
+  "n": 2,
+  "wins": 0,
+  "net": -259.87,
+  "gross": -213.6,
+  "charges": 46.27,
+  "pf": 0.0,
+  "dd": 259.87,
+  "secs": 7.0,
+  "trades": [
+   {
+    "date": "2026-01-08",
+    "symbol": "APOLLOHOSP",
+    "side": "SELL",
+    "net": -61.85,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-02-06",
+    "symbol": "APOLLOHOSP",
+    "side": "SELL",
+    "net": -198.02,
+    "reason": "STOP_LOSS"
+   }
+  ],
+  "in_radar": false
+ },
+ "ASIANPAINT": {
+  "n": 0,
+  "wins": 0,
+  "net": 0,
+  "gross": 0,
+  "charges": 0,
+  "pf": 999.0,
+  "dd": 0.0,
+  "secs": 7.2,
+  "trades": [],
+  "in_radar": false
+ },
+ "AXISBANK": {
+  "n": 1,
+  "wins": 1,
+  "net": 76.11,
+  "gross": 104.0,
+  "charges": 27.89,
+  "pf": 999.0,
+  "dd": 0.0,
+  "secs": 7.5,
+  "trades": [
+   {
+    "date": "2026-05-25",
+    "symbol": "AXISBANK",
+    "side": "BUY",
+    "net": 76.11,
+    "reason": "EOD_FLATTEN_1455"
+   }
+  ],
+  "in_radar": true
+ },
+ "BAJAJ-AUTO": {
+  "n": 0,
+  "wins": 0,
+  "net": 0,
+  "gross": 0,
+  "charges": 0,
+  "pf": 999.0,
+  "dd": 0.0,
+  "secs": 6.8,
+  "trades": [],
+  "in_radar": false
+ },
+ "BAJAJFINSV": {
+  "n": 2,
+  "wins": 1,
+  "net": 84.52,
+  "gross": 138.75,
+  "charges": 54.23,
+  "pf": 17.42,
+  "dd": 33.03,
+  "secs": 7.4,
+  "trades": [
+   {
+    "date": "2026-04-24",
+    "symbol": "BAJAJFINSV",
+    "side": "SELL",
+    "net": -33.03,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-10-09",
+    "symbol": "BAJAJFINSV",
+    "side": "BUY",
+    "net": 117.55,
+    "reason": "EOD_FLATTEN_1455"
+   }
+  ],
+  "in_radar": true
+ },
+ "BAJFINANCE": {
+  "n": 1,
+  "wins": 0,
+  "net": -245.15,
+  "gross": -218.4,
+  "charges": 26.75,
+  "pf": 0.0,
+  "dd": 245.15,
+  "secs": 6.6,
+  "trades": [
+   {
+    "date": "2026-09-09",
+    "symbol": "BAJFINANCE",
+    "side": "SELL",
+    "net": -245.15,
+    "reason": "STOP_LOSS"
+   }
+  ],
+  "in_radar": true
+ },
+ "BEL": {
+  "n": 1,
+  "wins": 0,
+  "net": -181.89,
+  "gross": -149.1,
+  "charges": 32.79,
+  "pf": 0.0,
+  "dd": 181.89,
+  "secs": 6.7,
+  "trades": [
+   {
+    "date": "2026-02-24",
+    "symbol": "BEL",
+    "side": "SELL",
+    "net": -181.89,
+    "reason": "EOD_FLATTEN_1455"
+   }
+  ],
+  "in_radar": false
+ },
+ "BHARTIARTL": {
+  "n": 1,
+  "wins": 1,
+  "net": 96.54,
+  "gross": 123.9,
+  "charges": 27.36,
+  "pf": 999.0,
+  "dd": 0.0,
+  "secs": 7.0,
+  "trades": [
+   {
+    "date": "2026-03-25",
+    "symbol": "BHARTIARTL",
+    "side": "BUY",
+    "net": 96.54,
+    "reason": "EOD_FLATTEN_1455"
+   }
+  ],
+  "in_radar": true
+ },
+ "BPCL": {
+  "n": 2,
+  "wins": 0,
+  "net": -493.53,
+  "gross": -439.3,
+  "charges": 54.23,
+  "pf": 0.0,
+  "dd": 493.53,
+  "secs": 6.7,
+  "trades": [
+   {
+    "date": "2026-03-13",
+    "symbol": "BPCL",
+    "side": "SELL",
+    "net": -247.43,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-06-03",
+    "symbol": "BPCL",
+    "side": "SELL",
+    "net": -246.1,
+    "reason": "STOP_LOSS"
+   }
+  ],
+  "in_radar": false
+ },
+ "BRITANNIA": {
+  "n": 1,
+  "wins": 0,
+  "net": -227.35,
+  "gross": -202.8,
+  "charges": 24.55,
+  "pf": 0.0,
+  "dd": 227.35,
+  "secs": 6.5,
+  "trades": [
+   {
+    "date": "2026-05-04",
+    "symbol": "BRITANNIA",
+    "side": "BUY",
+    "net": -227.35,
+    "reason": "STOP_LOSS"
+   }
+  ],
+  "in_radar": false
+ },
+ "CHOLAFIN": {
+  "n": 3,
+  "wins": 0,
+  "net": -495.04,
+  "gross": -397.75,
+  "charges": 97.29,
+  "pf": 0.05,
+  "dd": 495.04,
+  "secs": 6.4,
+  "trades": [
+   {
+    "date": "2026-02-09",
+    "symbol": "CHOLAFIN",
+    "side": "BUY",
+    "net": -12.55,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-02-13",
+    "symbol": "CHOLAFIN",
+    "side": "SELL",
+    "net": -238.96,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-08-20",
+    "symbol": "CHOLAFIN",
+    "side": "BUY",
+    "net": -243.53,
+    "reason": "STOP_LOSS"
+   }
+  ],
+  "in_radar": false
+ },
+ "CIPLA": {
+  "n": 1,
+  "wins": 1,
+  "net": 54.72,
+  "gross": 81.7,
+  "charges": 26.98,
+  "pf": 999.0,
+  "dd": 0.0,
+  "secs": 7.5,
+  "trades": [
+   {
+    "date": "2026-05-04",
+    "symbol": "CIPLA",
+    "side": "BUY",
+    "net": 54.72,
+    "reason": "EOD_FLATTEN_1455"
+   }
+  ],
+  "in_radar": true
+ },
+ "COALINDIA": {
+  "n": 3,
+  "wins": 1,
+  "net": -412.44,
+  "gross": -326.7,
+  "charges": 85.74,
+  "pf": 0.25,
+  "dd": 495.27,
+  "secs": 7.0,
+  "trades": [
+   {
+    "date": "2026-02-12",
+    "symbol": "COALINDIA",
+    "side": "SELL",
+    "net": 82.83,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-02-24",
+    "symbol": "COALINDIA",
+    "side": "SELL",
+    "net": -247.93,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-10-01",
+    "symbol": "COALINDIA",
+    "side": "SELL",
+    "net": -247.34,
+    "reason": "STOP_LOSS"
+   }
+  ],
+  "in_radar": false
+ },
+ "DRREDDY": {
+  "n": 2,
+  "wins": 0,
+  "net": -476.53,
+  "gross": -420.4,
+  "charges": 56.13,
+  "pf": 0.0,
+  "dd": 476.53,
+  "secs": 7.7,
+  "trades": [
+   {
+    "date": "2025-12-10",
+    "symbol": "DRREDDY",
+    "side": "BUY",
+    "net": -238.14,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-10-06",
+    "symbol": "DRREDDY",
+    "side": "BUY",
+    "net": -238.39,
+    "reason": "STOP_LOSS"
+   }
+  ],
+  "in_radar": false
+ },
+ "EICHERMOT": {
+  "n": 2,
+  "wins": 1,
+  "net": 234.71,
+  "gross": 285.15,
+  "charges": 50.44,
+  "pf": 999.0,
+  "dd": 22.53,
+  "secs": 7.1,
+  "trades": [
+   {
+    "date": "2026-07-27",
+    "symbol": "EICHERMOT",
+    "side": "BUY",
+    "net": 257.24,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-08-05",
+    "symbol": "EICHERMOT",
+    "side": "BUY",
+    "net": -22.53,
+    "reason": "EOD_FLATTEN_1455"
+   }
+  ],
+  "in_radar": false
+ },
+ "HCLTECH": {
+  "n": 2,
+  "wins": 0,
+  "net": -379.26,
+  "gross": -330.7,
+  "charges": 48.56,
+  "pf": 0.0,
+  "dd": 379.26,
+  "secs": 7.4,
+  "trades": [
+   {
+    "date": "2026-01-27",
+    "symbol": "HCLTECH",
+    "side": "SELL",
+    "net": -238.28,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-04-29",
+    "symbol": "HCLTECH",
+    "side": "BUY",
+    "net": -140.98,
+    "reason": "EOD_FLATTEN_1455"
+   }
+  ],
+  "in_radar": false
+ },
+ "HDFCBANK": {
+  "n": 0,
+  "wins": 0,
+  "net": 0,
+  "gross": 0,
+  "charges": 0,
+  "pf": 999.0,
+  "dd": 0.0,
+  "secs": 7.0,
+  "trades": [],
+  "in_radar": true
+ },
+ "HDFCLIFE": {
+  "n": 2,
+  "wins": 2,
+  "net": 343.43,
+  "gross": 398.7,
+  "charges": 55.27,
+  "pf": 999.0,
+  "dd": 0.0,
+  "secs": 7.4,
+  "trades": [
+   {
+    "date": "2025-12-31",
+    "symbol": "HDFCLIFE",
+    "side": "BUY",
+    "net": 3.48,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-02-06",
+    "symbol": "HDFCLIFE",
+    "side": "SELL",
+    "net": 339.95,
+    "reason": "TARGET_HIT"
+   }
+  ],
+  "in_radar": true
+ },
+ "HEROMOTOCO": {
+  "n": 2,
+  "wins": 2,
+  "net": 105.93,
+  "gross": 157.7,
+  "charges": 51.77,
+  "pf": 999.0,
+  "dd": 0.0,
+  "secs": 7.5,
+  "trades": [
+   {
+    "date": "2025-12-31",
+    "symbol": "HEROMOTOCO",
+    "side": "BUY",
+    "net": 39.63,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-07-27",
+    "symbol": "HEROMOTOCO",
+    "side": "BUY",
+    "net": 66.3,
+    "reason": "EOD_FLATTEN_1455"
+   }
+  ],
+  "in_radar": true
+ },
+ "HINDALCO": {
+  "n": 2,
+  "wins": 1,
+  "net": 153.11,
+  "gross": 211.6,
+  "charges": 58.49,
+  "pf": 93.0,
+  "dd": 27.94,
+  "secs": 7.5,
+  "trades": [
+   {
+    "date": "2026-05-04",
+    "symbol": "HINDALCO",
+    "side": "BUY",
+    "net": -27.94,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-09-23",
+    "symbol": "HINDALCO",
+    "side": "BUY",
+    "net": 181.05,
+    "reason": "EOD_FLATTEN_1455"
+   }
+  ],
+  "in_radar": true
+ },
+ "HINDUNILVR": {
+  "n": 1,
+  "wins": 1,
+  "net": 339.57,
+  "gross": 375.2,
+  "charges": 35.63,
+  "pf": 999.0,
+  "dd": 0.0,
+  "secs": 7.4,
+  "trades": [
+   {
+    "date": "2026-03-27",
+    "symbol": "HINDUNILVR",
+    "side": "SELL",
+    "net": 339.57,
+    "reason": "TARGET_HIT"
+   }
+  ],
+  "in_radar": true
+ },
+ "ICICIBANK": {
+  "n": 1,
+  "wins": 0,
+  "net": -246.64,
+  "gross": -220.5,
+  "charges": 26.14,
+  "pf": 0.0,
+  "dd": 246.64,
+  "secs": 7.4,
+  "trades": [
+   {
+    "date": "2026-03-05",
+    "symbol": "ICICIBANK",
+    "side": "BUY",
+    "net": -246.64,
+    "reason": "STOP_LOSS"
+   }
+  ],
+  "in_radar": false
+ },
+ "INDUSINDBK": {
+  "n": 3,
+  "wins": 0,
+  "net": -489.9,
+  "gross": -402.35,
+  "charges": 87.55,
+  "pf": 0.05,
+  "dd": 489.9,
+  "secs": 7.4,
+  "trades": [
+   {
+    "date": "2026-05-22",
+    "symbol": "INDUSINDBK",
+    "side": "BUY",
+    "net": -243.5,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-05-25",
+    "symbol": "INDUSINDBK",
+    "side": "BUY",
+    "net": -240.97,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-06-17",
+    "symbol": "INDUSINDBK",
+    "side": "BUY",
+    "net": -5.43,
+    "reason": "EOD_FLATTEN_1455"
+   }
+  ],
+  "in_radar": false
+ },
+ "INFY": {
+  "n": 1,
+  "wins": 0,
+  "net": -245.32,
+  "gross": -219.75,
+  "charges": 25.57,
+  "pf": 0.0,
+  "dd": 245.32,
+  "secs": 7.6,
+  "trades": [
+   {
+    "date": "2026-01-12",
+    "symbol": "INFY",
+    "side": "SELL",
+    "net": -245.32,
+    "reason": "STOP_LOSS"
+   }
+  ],
+  "in_radar": false
+ },
+ "ITC": {
+  "n": 0,
+  "wins": 0,
+  "net": 0,
+  "gross": 0,
+  "charges": 0,
+  "pf": 999.0,
+  "dd": 0.0,
+  "secs": 9.0,
+  "trades": [],
+  "in_radar": true
+ },
+ "JSWSTEEL": {
+  "n": 1,
+  "wins": 0,
+  "net": -141.77,
+  "gross": -111.8,
+  "charges": 29.97,
+  "pf": 0.0,
+  "dd": 141.77,
+  "secs": 8.2,
+  "trades": [
+   {
+    "date": "2025-12-18",
+    "symbol": "JSWSTEEL",
+    "side": "BUY",
+    "net": -141.77,
+    "reason": "EOD_FLATTEN_1455"
+   }
+  ],
+  "in_radar": true
+ },
+ "KOTAKBANK": {
+  "n": 1,
+  "wins": 1,
+  "net": 99.51,
+  "gross": 125.4,
+  "charges": 25.89,
+  "pf": 999.0,
+  "dd": 0.0,
+  "secs": 7.4,
+  "trades": [
+   {
+    "date": "2026-03-13",
+    "symbol": "KOTAKBANK",
+    "side": "SELL",
+    "net": 99.51,
+    "reason": "FEE_LOCK_STOP"
+   }
+  ],
+  "in_radar": true
+ },
+ "LT": {
+  "n": 1,
+  "wins": 0,
+  "net": -224.48,
+  "gross": -199.5,
+  "charges": 24.98,
+  "pf": 0.0,
+  "dd": 224.48,
+  "secs": 7.5,
+  "trades": [
+   {
+    "date": "2026-05-11",
+    "symbol": "LT",
+    "side": "SELL",
+    "net": -224.48,
+    "reason": "STOP_LOSS"
+   }
+  ],
+  "in_radar": false
+ },
+ "M&M": {
+  "n": 1,
+  "wins": 0,
+  "net": -4.55,
+  "gross": 21.6,
+  "charges": 26.15,
+  "pf": 999.0,
+  "dd": 4.55,
+  "secs": 7.5,
+  "trades": [
+   {
+    "date": "2026-06-24",
+    "symbol": "M&M",
+    "side": "BUY",
+    "net": -4.55,
+    "reason": "EOD_FLATTEN_1455"
+   }
+  ],
+  "in_radar": true
+ },
+ "MARUTI": {
+  "n": 0,
+  "wins": 0,
+  "net": 0,
+  "gross": 0,
+  "charges": 0,
+  "pf": 999.0,
+  "dd": 0.0,
+  "secs": 7.1,
+  "trades": [],
+  "in_radar": false
+ },
+ "NESTLEIND": {
+  "n": 0,
+  "wins": 0,
+  "net": 0,
+  "gross": 0,
+  "charges": 0,
+  "pf": 999.0,
+  "dd": 0.0,
+  "secs": 7.5,
+  "trades": [],
+  "in_radar": true
+ },
+ "NTPC": {
+  "n": 2,
+  "wins": 0,
+  "net": -288.35,
+  "gross": -233.1,
+  "charges": 55.25,
+  "pf": 0.0,
+  "dd": 288.35,
+  "secs": 6.8,
+  "trades": [
+   {
+    "date": "2026-08-19",
+    "symbol": "NTPC",
+    "side": "SELL",
+    "net": -100.41,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-10-15",
+    "symbol": "NTPC",
+    "side": "BUY",
+    "net": -187.94,
+    "reason": "EOD_FLATTEN_1455"
+   }
+  ],
+  "in_radar": false
+ },
+ "ONGC": {
+  "n": 1,
+  "wins": 1,
+  "net": 15.5,
+  "gross": 45.9,
+  "charges": 30.4,
+  "pf": 999.0,
+  "dd": 0.0,
+  "secs": 7.8,
+  "trades": [
+   {
+    "date": "2026-05-08",
+    "symbol": "ONGC",
+    "side": "SELL",
+    "net": 15.5,
+    "reason": "EOD_FLATTEN_1455"
+   }
+  ],
+  "in_radar": true
+ },
+ "POWERGRID": {
+  "n": 0,
+  "wins": 0,
+  "net": 0,
+  "gross": 0,
+  "charges": 0,
+  "pf": 999.0,
+  "dd": 0.0,
+  "secs": 7.5,
+  "trades": [],
+  "in_radar": false
+ },
+ "RELIANCE": {
+  "n": 0,
+  "wins": 0,
+  "net": 0,
+  "gross": 0,
+  "charges": 0,
+  "pf": 999.0,
+  "dd": 0.0,
+  "secs": 7.8,
+  "trades": [],
+  "in_radar": true
+ },
+ "SBILIFE": {
+  "n": 1,
+  "wins": 0,
+  "net": -28.55,
+  "gross": 0.0,
+  "charges": 28.55,
+  "pf": 999.0,
+  "dd": 28.55,
+  "secs": 7.2,
+  "trades": [
+   {
+    "date": "2026-10-12",
+    "symbol": "SBILIFE",
+    "side": "SELL",
+    "net": -28.55,
+    "reason": "EOD_FLATTEN_1455"
+   }
+  ],
+  "in_radar": false
+ },
+ "SBIN": {
+  "n": 2,
+  "wins": 0,
+  "net": -258.87,
+  "gross": -204.15,
+  "charges": 54.72,
+  "pf": 0.05,
+  "dd": 258.87,
+  "secs": 7.3,
+  "trades": [
+   {
+    "date": "2026-05-05",
+    "symbol": "SBIN",
+    "side": "SELL",
+    "net": -243.8,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-06-29",
+    "symbol": "SBIN",
+    "side": "SELL",
+    "net": -15.07,
+    "reason": "EOD_FLATTEN_1455"
+   }
+  ],
+  "in_radar": false
+ },
+ "SHRIRAMFIN": {
+  "n": 1,
+  "wins": 1,
+  "net": 70.09,
+  "gross": 104.0,
+  "charges": 33.91,
+  "pf": 999.0,
+  "dd": 0.0,
+  "secs": 7.2,
+  "trades": [
+   {
+    "date": "2025-12-31",
+    "symbol": "SHRIRAMFIN",
+    "side": "BUY",
+    "net": 70.09,
+    "reason": "EOD_FLATTEN_1455"
+   }
+  ],
+  "in_radar": false
+ },
+ "SUNPHARMA": {
+  "n": 2,
+  "wins": 0,
+  "net": -279.09,
+  "gross": -213.7,
+  "charges": 65.39,
+  "pf": 0.0,
+  "dd": 279.09,
+  "secs": 7.6,
+  "trades": [
+   {
+    "date": "2026-10-09",
+    "symbol": "SUNPHARMA",
+    "side": "BUY",
+    "net": -238.11,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-10-23",
+    "symbol": "SUNPHARMA",
+    "side": "SELL",
+    "net": -40.98,
+    "reason": "EOD_FLATTEN_1455"
+   }
+  ],
+  "in_radar": false
+ },
+ "TATACONSUM": {
+  "n": 3,
+  "wins": 1,
+  "net": -234.03,
+  "gross": -143.05,
+  "charges": 90.98,
+  "pf": 0.58,
+  "dd": 243.37,
+  "secs": 6.8,
+  "trades": [
+   {
+    "date": "2026-01-08",
+    "symbol": "TATACONSUM",
+    "side": "SELL",
+    "net": -154.76,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-04-29",
+    "symbol": "TATACONSUM",
+    "side": "BUY",
+    "net": 164.1,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-07-16",
+    "symbol": "TATACONSUM",
+    "side": "BUY",
+    "net": -243.37,
+    "reason": "STOP_LOSS"
+   }
+  ],
+  "in_radar": false
+ },
+ "TATAMOTORS": {
+  "n": 2,
+  "wins": 1,
+  "net": -7.93,
+  "gross": 46.35,
+  "charges": 54.28,
+  "pf": 1.21,
+  "dd": 249.8,
+  "secs": 7.6,
+  "trades": [
+   {
+    "date": "2025-12-31",
+    "symbol": "TATAMOTORS",
+    "side": "BUY",
+    "net": 241.87,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-08-11",
+    "symbol": "TATAMOTORS",
+    "side": "SELL",
+    "net": -249.8,
+    "reason": "STOP_LOSS"
+   }
+  ],
+  "in_radar": false
+ },
+ "TATAPOWER": {
+  "n": 4,
+  "wins": 2,
+  "net": -170.15,
+  "gross": -59.1,
+  "charges": 111.05,
+  "pf": 0.74,
+  "dd": 246.31,
+  "secs": 6.2,
+  "trades": [
+   {
+    "date": "2026-02-12",
+    "symbol": "TATAPOWER",
+    "side": "SELL",
+    "net": -246.31,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-04-23",
+    "symbol": "TATAPOWER",
+    "side": "SELL",
+    "net": 95.48,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-07-06",
+    "symbol": "TATAPOWER",
+    "side": "BUY",
+    "net": -35.27,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-10-16",
+    "symbol": "TATAPOWER",
+    "side": "BUY",
+    "net": 15.95,
+    "reason": "EOD_FLATTEN_1455"
+   }
+  ],
+  "in_radar": false
+ },
+ "TATASTEEL": {
+  "n": 0,
+  "wins": 0,
+  "net": 0,
+  "gross": 0,
+  "charges": 0,
+  "pf": 999.0,
+  "dd": 0.0,
+  "secs": 6.4,
+  "trades": [],
+  "in_radar": true
+ },
+ "TCS": {
+  "n": 1,
+  "wins": 0,
+  "net": -184.12,
+  "gross": -160.5,
+  "charges": 23.62,
+  "pf": 0.0,
+  "dd": 184.12,
+  "secs": 4.9,
+  "trades": [
+   {
+    "date": "2026-07-16",
+    "symbol": "TCS",
+    "side": "BUY",
+    "net": -184.12,
+    "reason": "EOD_FLATTEN_1455"
+   }
+  ],
+  "in_radar": false
+ },
+ "TECHM": {
+  "n": 1,
+  "wins": 0,
+  "net": -163.64,
+  "gross": -133.0,
+  "charges": 30.64,
+  "pf": 0.0,
+  "dd": 163.64,
+  "secs": 4.0,
+  "trades": [
+   {
+    "date": "2026-05-25",
+    "symbol": "TECHM",
+    "side": "BUY",
+    "net": -163.64,
+    "reason": "EOD_FLATTEN_1455"
+   }
+  ],
+  "in_radar": false
+ },
+ "TITAN": {
+  "n": 1,
+  "wins": 0,
+  "net": -232.08,
+  "gross": -203.7,
+  "charges": 28.38,
+  "pf": 0.0,
+  "dd": 232.08,
+  "secs": 4.1,
+  "trades": [
+   {
+    "date": "2026-04-29",
+    "symbol": "TITAN",
+    "side": "BUY",
+    "net": -232.08,
+    "reason": "STOP_LOSS"
+   }
+  ],
+  "in_radar": false
+ },
+ "TRENT": {
+  "n": 2,
+  "wins": 2,
+  "net": 717.35,
+  "gross": 768.15,
+  "charges": 50.8,
+  "pf": 999.0,
+  "dd": 0.0,
+  "secs": 4.0,
+  "trades": [
+   {
+    "date": "2026-02-09",
+    "symbol": "TRENT",
+    "side": "BUY",
+    "net": 356.04,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-09-07",
+    "symbol": "TRENT",
+    "side": "SELL",
+    "net": 361.31,
+    "reason": "TARGET_HIT"
+   }
+  ],
+  "in_radar": true
+ },
+ "ULTRACEMCO": {
+  "n": 1,
+  "wins": 1,
+  "net": 155.62,
+  "gross": 169.45,
+  "charges": 13.83,
+  "pf": 999.0,
+  "dd": 0.0,
+  "secs": 4.1,
+  "trades": [
+   {
+    "date": "2026-02-09",
+    "symbol": "ULTRACEMCO",
+    "side": "BUY",
+    "net": 155.62,
+    "reason": "EOD_FLATTEN_1455"
+   }
+  ],
+  "in_radar": false
+ },
+ "VEDL": {
+  "n": 0,
+  "wins": 0,
+  "net": 0,
+  "gross": 0,
+  "charges": 0,
+  "pf": 999.0,
+  "dd": 0.0,
+  "secs": 3.9,
+  "trades": [],
+  "in_radar": false
+ },
+ "WIPRO": {
+  "n": 0,
+  "wins": 0,
+  "net": 0,
+  "gross": 0,
+  "charges": 0,
+  "pf": 999.0,
+  "dd": 0.0,
+  "secs": 3.9,
+  "trades": [],
+  "in_radar": false
+ }
+}

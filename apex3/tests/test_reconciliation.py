@@ -30,10 +30,32 @@ def test_detect_unknown_manual_positions(test_setup):
         average_entry=1500.0,
     )
 
-    status = reconciler.audit_startup_state(watched_symbols=["RELIANCE", "TCS"])
+    status = reconciler.audit_startup_state(watched_symbols=["RELIANCE", "TCS", "INFY"])
     assert not status.is_clean
     assert status.has_unknown_positions
     assert "INFY" in status.unknown_symbols
+
+
+def test_position_outside_watchlist_is_ignored(test_setup):
+    """A position in a symbol this bot never trades (manual / another bot) must not block it."""
+    broker, sm, journal, reconciler = test_setup
+    broker._positions["INFY"] = PositionState(symbol="INFY", side=Side.BUY, quantity=50, average_entry=1500.0)
+
+    status = reconciler.audit_startup_state(watched_symbols=["RELIANCE", "TCS"])
+    assert "INFY" not in status.unknown_symbols
+    assert not status.has_unknown_positions
+
+
+def test_non_nse_position_is_ignored_even_if_symbol_matches(test_setup):
+    """An NFO/MCX position belongs to another system and is never audited or flattened here."""
+    broker, sm, journal, reconciler = test_setup
+    broker._positions["RELIANCE"] = PositionState(
+        symbol="RELIANCE", side=Side.BUY, quantity=250, average_entry=30.0, exchange="NFO"
+    )
+
+    status = reconciler.audit_startup_state(watched_symbols=["RELIANCE", "TCS"])
+    assert "RELIANCE" not in status.unknown_symbols
+    assert not status.has_unknown_positions
 
 
 def test_verify_unprotected_positions(test_setup):

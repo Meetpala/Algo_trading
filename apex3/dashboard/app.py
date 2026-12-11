@@ -20,6 +20,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import re
 import secrets
 import time
 from datetime import datetime
@@ -44,6 +45,8 @@ from apex3.strategy.engine import StrategyEngine
 
 IST = ZoneInfo("Asia/Kolkata")
 logger = logging.getLogger("apex3.dashboard")
+# Kite access tokens are short alphanumeric strings; anything else is rejected before use.
+_TOKEN_PATTERN = re.compile(r"[A-Za-z0-9_\-]{8,128}")
 
 
 def create_app(engine: StrategyEngine, config: AppConfig, journal: Journal) -> Flask:
@@ -234,6 +237,44 @@ def create_app(engine: StrategyEngine, config: AppConfig, journal: Journal) -> F
             return True, "Broker session refreshed and account reconciliation is clean; existing strategy pause or halt remains active.", []
         return True, "Broker session refreshed and account reconciliation is clean.", []
 
+    def _persist_kite_access_token(token: str) -> bool:
+        """Write the daily Kite access token into .env so a restart keeps the session.
+
+        The file is rewritten in place (same inode) so a single-file Docker bind mount sees it.
+        Under pytest nothing is written unless APEX3_ENV_FILE points at a scratch file; the
+        test-suite must never be able to replace the operator's real token.
+        """
+        if not isinstance(token, str) or not _TOKEN_PATTERN.fullmatch(token):
+            return False
+        env_file = os.environ.get("APEX3_ENV_FILE", "").strip()
+        if not env_file:
+            if "PYTEST_CURRENT_TEST" in os.environ:
+                return False
+            env_file = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), ".env")
+        try:
+            lines = []
+            if os.path.exists(env_file):
+                with open(env_file, "r", encoding="utf-8") as f:
+                    lines = f.readlines()
+            found = False
+            new_lines = []
+            for line in lines:
+                if line.strip().startswith("KITE_ACCESS_TOKEN="):
+                    new_lines.append(f"KITE_ACCESS_TOKEN={token}\n")
+                    found = True
+                else:
+                    new_lines.append(line)
+            if not found:
+                if new_lines and not new_lines[-1].endswith("\n"):
+                    new_lines[-1] += "\n"
+                new_lines.append(f"KITE_ACCESS_TOKEN={token}\n")
+            with open(env_file, "w", encoding="utf-8") as f:
+                f.writelines(new_lines)
+            return True
+        except Exception as exc:
+            logger.warning("Could not persist Kite access token to %s: %s", env_file, type(exc).__name__)
+            return False
+
     def _live_session_blockers() -> list[str]:
         """Return live execution/data session blockers without treating unknown as connected."""
         broker = engine.broker
@@ -355,15 +396,8 @@ def create_app(engine: StrategyEngine, config: AppConfig, journal: Journal) -> F
         if token_param and secrets.compare_digest(token_param, expected):
             session["operator_authorized"] = True
 
-        auth_param = request.args.get("auth", "").strip()
-        if auth_param in ("success", "already_active"):
-            try:
-                exec_b = getattr(engine.broker, "execution_broker", engine.broker)
-                if exec_b.is_session_valid():
-                    session["operator_authorized"] = True
-            except Exception:
-                pass
-
+        # NOTE: "?auth=success" is only a display hint. Authorisation comes from the operator
+        # token or from the session cookie set by a completed Zerodha OAuth callback.
         is_auth = _is_authorized()
         token_to_render = expected if is_auth else ""
         response = make_response(render_template("dashboard.html", mode=config.mode, operator_token=token_to_render))
@@ -410,26 +444,7 @@ def create_app(engine: StrategyEngine, config: AppConfig, journal: Journal) -> F
                 kite_inst._mis_margin_cache.clear()
 
             # 2. Persist token to .env if writable (never fail login if .env mount is read-only)
-            try:
-                env_file = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), ".env")
-                lines = []
-                if os.path.exists(env_file):
-                    with open(env_file, "r", encoding="utf-8") as f:
-                        lines = f.readlines()
-                found = False
-                new_lines = []
-                for line in lines:
-                    if line.strip().startswith("KITE_ACCESS_TOKEN="):
-                        new_lines.append(f"KITE_ACCESS_TOKEN={token}\n")
-                        found = True
-                    else:
-                        new_lines.append(line)
-                if not found:
-                    new_lines.append(f"KITE_ACCESS_TOKEN={token}\n")
-                with open(env_file, "w", encoding="utf-8") as f:
-                    f.writelines(new_lines)
-            except Exception:
-                pass
+            _persist_kite_access_token(token)
 
             ready, _message, _unprotected = _reconcile_after_kite_auth()
             session["operator_authorized"] = True
@@ -437,24 +452,19 @@ def create_app(engine: StrategyEngine, config: AppConfig, journal: Journal) -> F
             resp.set_cookie("apex3_auth", _get_operator_token(), httponly=False, samesite="Lax", max_age=86400 * 30)
             return resp
         except Exception as e:
-            try:
-                kite_inst = getattr(engine.broker, "execution_broker", engine.broker)
-                if hasattr(kite_inst, "is_session_valid") and kite_inst.is_session_valid():
-                    session["operator_authorized"] = True
-                    resp = redirect("/?auth=already_active")
-                    resp.set_cookie("apex3_auth", _get_operator_token(), httponly=False, samesite="Lax", max_age=86400 * 30)
-                    return resp
-            except Exception:
-                pass
+            # A failed exchange proves nothing about the caller: this URL is reachable without
+            # authentication, so it must not grant a session or reveal the operator token.
+            import html as _html
+            logger.warning("Kite OAuth callback failed: %s", type(e).__name__)
             return (
                 f"<html><body style='font-family:sans-serif;padding:30px;background:#121212;color:#eee;'>"
                 f"<h2 style='color:#ff5252;'>Authentication Notice</h2>"
-                f"<p>{e}</p>"
+                f"<p>{_html.escape(str(e))}</p>"
                 f"<p style='color:#aaa;'>Each Zerodha <code>request_token</code> can only be used <strong>once</strong> and expires within 2–3 minutes. "
                 f"If you refreshed the callback page or took a moment on the login screen, the temporary token was already consumed or timed out.</p>"
                 f"<p style='color:#4caf50;'><strong>Current Status:</strong> Check your dashboard to verify if the session is already active.</p>"
                 f"<a href='/login/kite' style='display:inline-block;padding:10px 20px;background:#007bff;color:#fff;text-decoration:none;border-radius:4px;margin-right:12px;'>Log In Again with Kite</a>"
-                f"<a href='/?token={_get_operator_token()}' style='display:inline-block;padding:10px 20px;background:#333;color:#fff;text-decoration:none;border-radius:4px;'>Go to Dashboard (Auto-Unlock)</a>"
+                f"<a href='/' style='display:inline-block;padding:10px 20px;background:#333;color:#fff;text-decoration:none;border-radius:4px;'>Go to Dashboard</a>"
                 f"</body></html>",
                 500,
             )
@@ -465,9 +475,12 @@ def create_app(engine: StrategyEngine, config: AppConfig, journal: Journal) -> F
         if not _is_authorized():
             return jsonify({"error": "Unauthorized: valid operator token required"}), 401
         payload = request.get_json(silent=True) or {}
-        token = payload.get("access_token", "").strip()
+        token = str(payload.get("access_token", "") or "").strip()
         if not token:
             return jsonify({"error": "Bad request: 'access_token' field is required"}), 400
+        if not _TOKEN_PATTERN.fullmatch(token):
+            # Rejects whitespace/newlines so a pushed "token" can never add lines to .env.
+            return jsonify({"error": "Bad request: 'access_token' contains invalid characters"}), 400
 
         try:
             os.environ["KITE_ACCESS_TOKEN"] = token
@@ -477,26 +490,7 @@ def create_app(engine: StrategyEngine, config: AppConfig, journal: Journal) -> F
                 kite_inst._kite.set_access_token(token)
                 kite_inst._access_token = token
 
-            try:
-                env_file = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), ".env")
-                lines = []
-                if os.path.exists(env_file):
-                    with open(env_file, "r", encoding="utf-8") as f:
-                        lines = f.readlines()
-                found = False
-                new_lines = []
-                for line in lines:
-                    if line.strip().startswith("KITE_ACCESS_TOKEN="):
-                        new_lines.append(f"KITE_ACCESS_TOKEN={token}\n")
-                        found = True
-                    else:
-                        new_lines.append(line)
-                if not found:
-                    new_lines.append(f"KITE_ACCESS_TOKEN={token}\n")
-                with open(env_file, "w", encoding="utf-8") as f:
-                    f.writelines(new_lines)
-            except Exception:
-                pass
+            _persist_kite_access_token(token)
 
             if hasattr(kite_inst, "_instrument_info_cache"):
                 kite_inst._instrument_info_cache.clear()
@@ -852,6 +846,13 @@ def create_app(engine: StrategyEngine, config: AppConfig, journal: Journal) -> F
         """Places a safe 1-share AMO test order on Zerodha directly from the VM and cancels it immediately."""
         if not _is_authorized():
             return jsonify({"status": "error", "message": "Unauthorized: valid operator token required"}), 401
+        if os.environ.get("APEX3_ENABLE_TEST_ORDER", "").strip().lower() not in ("1", "true", "yes"):
+            # This endpoint sends an order straight to Zerodha, bypassing paper mode, sizing and
+            # risk checks. It stays disabled unless the operator switches it on for a connectivity test.
+            return jsonify({
+                "status": "error",
+                "message": "Test-order endpoint is disabled. Set APEX3_ENABLE_TEST_ORDER=true in .env to enable it temporarily.",
+            }), 403
 
         api_key = config.secrets.kite_api_key or os.environ.get("KITE_API_KEY", "")
         access_token = os.environ.get("KITE_ACCESS_TOKEN", "")

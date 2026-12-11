@@ -142,18 +142,24 @@ class TradeLogger:
         """Create info.log with standard header if it does not exist."""
         if not self.log_path.exists():
             now_str = datetime.now(IST).strftime("%Y-%m-%d %H:%M:%S IST")
+            # Capital base is whatever the account actually has — shown dynamically at runtime.
+            # At log creation time we use the value passed in (fetched live from Zerodha or paper config).
+            max_risk_per_trade = round(self.base_capital_inr * 0.01, 2)
             header = (
                 "================================================================================\n"
                 "APEX-3 LIVE TRADE AUDIT LOG (info.log)\n"
                 "--------------------------------------------------------------------------------\n"
                 "System        : APEX-3 Quant Intraday Engine (Zerodha MIS / Angel One Hybrid)\n"
-                f"Audit Start   : {self.start_date_str} (Tomorrow Onwards — Past Trades Excluded)\n"
-                "Capital Base  : Rs. 15,000 | Max Risk/Trade: Rs. 120.00 | Max Friction: < 26.0%\n"
+                f"Audit Start   : {self.start_date_str} (Forward Trades Only — Past Excluded)\n"
+                f"Capital Base  : Rs. {self.base_capital_inr:,.2f} (Runtime Dynamic — fetched live from Zerodha every cycle)\n"
+                f"Max Risk/Trade: Rs. {max_risk_per_trade:,.2f} (1.00% of live equity, recalculated each entry)\n"
+                "Fund Scaling  : 1 slot >=Rs.15k / 2 slots >=Rs.25k | Blocked if <Rs.15k\n"
                 "Sync Protocol : Autonomous & Resilient (Updates upon internet connect / run)\n"
                 "================================================================================\n\n"
                 f"[{now_str}] INFO.LOG INITIALIZED\n"
                 f"Awaiting trading sessions starting from {self.start_date_str} 09:15 IST.\n"
-                "All future trade executions, fills, exits, and PnL audits will be recorded below.\n"
+                "Fund usage is fully dynamic: system uses whatever equity Zerodha reports at each cycle.\n"
+                "All trade executions, fills, exits, and PnL audits will be recorded below.\n"
                 "================================================================================\n\n"
             )
             self.log_path.parent.mkdir(parents=True, exist_ok=True)
@@ -180,6 +186,16 @@ class TradeLogger:
                 self._recorded_trade_ids.add(m.strip())
         except Exception as e:
             logger.warning("Could not read existing trade IDs from %s: %s", self.log_path, e)
+
+    def update_live_equity(self, live_equity_inr: float) -> None:
+        """Update the base capital reference used in entry/exit log entries.
+
+        Called by the engine every cycle after fetching live Zerodha margin so
+        the trade logger always reflects the actual account equity at entry time,
+        not a static config value. Works for any amount — 15,000, 18,000, 25,000, etc.
+        """
+        if isinstance(live_equity_inr, (int, float)) and live_equity_inr > 0:
+            self.base_capital_inr = float(live_equity_inr)
 
     def is_recorded(self, trade_id: str, order_id: str = "") -> bool:
         """Check if a trade or order ID is already in the log."""
@@ -229,6 +245,8 @@ class TradeLogger:
         per_share_risk = abs(price - initial_stop) if initial_stop > 0 else 0.0
         projected_gain = per_share_risk * 2.0 * quantity if per_share_risk > 0 else (risk_rupees * 2.0 if risk_rupees > 0 else 0.0)
         calc_risk = per_share_risk * quantity if per_share_risk > 0 else risk_rupees
+        # Show the capital base that was actually used to size this trade
+        cap_ref = self.base_capital_inr if self.base_capital_inr > 0 else notional * 4
 
         entry_block = (
             "================================================================================\n"
@@ -240,7 +258,8 @@ class TradeLogger:
             f"Quantity Filled : {quantity} shares (MIS Intraday, 4.0x Leverage)\n"
             f"Execution Price : Rs. {price:,.2f}\n"
             f"Notional Value  : Rs. {notional:,.2f}\n"
-            f"Margin Blocked  : Rs. {margin_est:,.2f} (~{margin_est / max(1.0, self.base_capital_inr) * 100:.1f}% of base capital)\n"
+            f"Margin Blocked  : Rs. {margin_est:,.2f} (~{margin_est / max(1.0, cap_ref) * 100:.1f}% of live equity at entry)\n"
+            f"Live Equity Used: Rs. {cap_ref:,.2f} (fetched from Zerodha at entry time)\n"
             f"Order ID        : {order_id or 'N/A'}\n"
             f"Trade ID        : {trade_id or 'N/A'}\n"
             f"Entry Time (IST): {ts_str}\n"

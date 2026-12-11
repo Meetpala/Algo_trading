@@ -1,0 +1,2857 @@
+{
+ "current": {
+  "n": 24,
+  "wins": 17,
+  "net": 2311.53,
+  "gross": 3002.7,
+  "charges": 691.17,
+  "pf": 5.65,
+  "dd": 346.83,
+  "secs": 61.8,
+  "trades": [
+   {
+    "date": "2025-12-18",
+    "symbol": "JSWSTEEL",
+    "side": "BUY",
+    "net": -141.77,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2025-12-31",
+    "symbol": "HDFCLIFE",
+    "side": "BUY",
+    "net": 3.48,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2025-12-31",
+    "symbol": "HEROMOTOCO",
+    "side": "BUY",
+    "net": 39.63,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-02-06",
+    "symbol": "HDFCLIFE",
+    "side": "SELL",
+    "net": 339.95,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-02-09",
+    "symbol": "TRENT",
+    "side": "BUY",
+    "net": 356.04,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-03-13",
+    "symbol": "KOTAKBANK",
+    "side": "SELL",
+    "net": 102.53,
+    "reason": "FEE_LOCK_STOP"
+   },
+   {
+    "date": "2026-03-25",
+    "symbol": "BHARTIARTL",
+    "side": "BUY",
+    "net": 96.54,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-03-27",
+    "symbol": "HINDUNILVR",
+    "side": "SELL",
+    "net": 339.57,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-04-24",
+    "symbol": "BAJAJFINSV",
+    "side": "SELL",
+    "net": -35.57,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-04",
+    "symbol": "CIPLA",
+    "side": "BUY",
+    "net": 57.59,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-04",
+    "symbol": "HINDALCO",
+    "side": "BUY",
+    "net": -29.16,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-08",
+    "symbol": "ONGC",
+    "side": "SELL",
+    "net": 16.11,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-25",
+    "symbol": "AXISBANK",
+    "side": "BUY",
+    "net": 79.91,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-06-24",
+    "symbol": "M&M",
+    "side": "BUY",
+    "net": -4.55,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-07-27",
+    "symbol": "HEROMOTOCO",
+    "side": "BUY",
+    "net": 66.3,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-09-07",
+    "symbol": "TRENT",
+    "side": "SELL",
+    "net": 406.46,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-09-09",
+    "symbol": "BAJFINANCE",
+    "side": "SELL",
+    "net": -265.58,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-09-23",
+    "symbol": "HINDALCO",
+    "side": "BUY",
+    "net": 192.74,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-09-24",
+    "symbol": "ADANIENT",
+    "side": "SELL",
+    "net": 374.19,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-10-09",
+    "symbol": "BAJAJFINSV",
+    "side": "BUY",
+    "net": 124.9,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-11-18",
+    "symbol": "JSWSTEEL",
+    "side": "SELL",
+    "net": -78.2,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-11-19",
+    "symbol": "HDFCLIFE",
+    "side": "BUY",
+    "net": -268.63,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-11-27",
+    "symbol": "AXISBANK",
+    "side": "SELL",
+    "net": 153.42,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-11-30",
+    "symbol": "HINDUNILVR",
+    "side": "BUY",
+    "net": 385.63,
+    "reason": "TARGET_HIT"
+   }
+  ]
+ },
+ "pre-Nov18 gates (adx22, vol2.0, clv.70, probation 2.2/.72)": {
+  "n": 14,
+  "wins": 11,
+  "net": 1540.51,
+  "gross": 1932.3,
+  "charges": 391.79,
+  "pf": 9.19,
+  "dd": 255.36,
+  "secs": 66.8,
+  "trades": [
+   {
+    "date": "2025-12-31",
+    "symbol": "HDFCLIFE",
+    "side": "BUY",
+    "net": 3.48,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2025-12-31",
+    "symbol": "HEROMOTOCO",
+    "side": "BUY",
+    "net": 39.63,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-03-13",
+    "symbol": "KOTAKBANK",
+    "side": "SELL",
+    "net": 99.51,
+    "reason": "FEE_LOCK_STOP"
+   },
+   {
+    "date": "2026-03-25",
+    "symbol": "BHARTIARTL",
+    "side": "BUY",
+    "net": 96.54,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-03-27",
+    "symbol": "HINDUNILVR",
+    "side": "SELL",
+    "net": 339.57,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-04-24",
+    "symbol": "BAJAJFINSV",
+    "side": "SELL",
+    "net": -33.03,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-04",
+    "symbol": "CIPLA",
+    "side": "BUY",
+    "net": 57.59,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-06-24",
+    "symbol": "M&M",
+    "side": "BUY",
+    "net": -4.55,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-09-07",
+    "symbol": "TRENT",
+    "side": "SELL",
+    "net": 361.31,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-09-09",
+    "symbol": "BAJFINANCE",
+    "side": "SELL",
+    "net": -255.36,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-09-23",
+    "symbol": "HINDALCO",
+    "side": "BUY",
+    "net": 186.9,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-10-09",
+    "symbol": "BAJAJFINSV",
+    "side": "BUY",
+    "net": 117.55,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-11-27",
+    "symbol": "AXISBANK",
+    "side": "SELL",
+    "net": 145.74,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-11-30",
+    "symbol": "HINDUNILVR",
+    "side": "BUY",
+    "net": 385.63,
+    "reason": "TARGET_HIT"
+   }
+  ]
+ },
+ "vol surge 1.50": {
+  "n": 31,
+  "wins": 20,
+  "net": 1774.69,
+  "gross": 2660.7,
+  "charges": 886.01,
+  "pf": 3.14,
+  "dd": 450.21,
+  "secs": 74.9,
+  "trades": [
+   {
+    "date": "2025-12-18",
+    "symbol": "JSWSTEEL",
+    "side": "BUY",
+    "net": -141.77,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2025-12-31",
+    "symbol": "HEROMOTOCO",
+    "side": "BUY",
+    "net": 79.65,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2025-12-31",
+    "symbol": "HDFCLIFE",
+    "side": "BUY",
+    "net": 3.48,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-01-16",
+    "symbol": "RELIANCE",
+    "side": "BUY",
+    "net": -244.14,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-02-06",
+    "symbol": "HDFCLIFE",
+    "side": "SELL",
+    "net": 339.95,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-02-09",
+    "symbol": "TRENT",
+    "side": "BUY",
+    "net": 356.04,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-02-12",
+    "symbol": "KOTAKBANK",
+    "side": "SELL",
+    "net": -252.39,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-03-13",
+    "symbol": "KOTAKBANK",
+    "side": "SELL",
+    "net": 101.02,
+    "reason": "FEE_LOCK_STOP"
+   },
+   {
+    "date": "2026-03-25",
+    "symbol": "BHARTIARTL",
+    "side": "BUY",
+    "net": 96.54,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-03-27",
+    "symbol": "HINDUNILVR",
+    "side": "SELL",
+    "net": 339.57,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-04-09",
+    "symbol": "RELIANCE",
+    "side": "SELL",
+    "net": 18.66,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-04-21",
+    "symbol": "KOTAKBANK",
+    "side": "BUY",
+    "net": -43.09,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-04-24",
+    "symbol": "BAJAJFINSV",
+    "side": "SELL",
+    "net": -33.03,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-04",
+    "symbol": "CIPLA",
+    "side": "BUY",
+    "net": 57.59,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-04",
+    "symbol": "HINDALCO",
+    "side": "BUY",
+    "net": -27.94,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-08",
+    "symbol": "ONGC",
+    "side": "SELL",
+    "net": 122.04,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-25",
+    "symbol": "AXISBANK",
+    "side": "BUY",
+    "net": 79.91,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-06-24",
+    "symbol": "M&M",
+    "side": "BUY",
+    "net": -4.55,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-07-27",
+    "symbol": "HEROMOTOCO",
+    "side": "BUY",
+    "net": 66.3,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-09-07",
+    "symbol": "TRENT",
+    "side": "SELL",
+    "net": 361.31,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-09-09",
+    "symbol": "BAJFINANCE",
+    "side": "SELL",
+    "net": -255.36,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-09-21",
+    "symbol": "KOTAKBANK",
+    "side": "BUY",
+    "net": -194.85,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-09-23",
+    "symbol": "HINDALCO",
+    "side": "BUY",
+    "net": 186.9,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-09-24",
+    "symbol": "ADANIENT",
+    "side": "SELL",
+    "net": 374.19,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-10-09",
+    "symbol": "BAJAJFINSV",
+    "side": "BUY",
+    "net": 124.9,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-11-11",
+    "symbol": "ITC",
+    "side": "BUY",
+    "net": 49.73,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-11-17",
+    "symbol": "BAJFINANCE",
+    "side": "BUY",
+    "net": 20.38,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-11-18",
+    "symbol": "JSWSTEEL",
+    "side": "SELL",
+    "net": -74.8,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-11-19",
+    "symbol": "HDFCLIFE",
+    "side": "BUY",
+    "net": -262.92,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-11-27",
+    "symbol": "AXISBANK",
+    "side": "SELL",
+    "net": 145.74,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-11-30",
+    "symbol": "HINDUNILVR",
+    "side": "BUY",
+    "net": 385.63,
+    "reason": "TARGET_HIT"
+   }
+  ]
+ },
+ "vol surge 1.90": {
+  "n": 19,
+  "wins": 14,
+  "net": 1826.94,
+  "gross": 2360.35,
+  "charges": 533.41,
+  "pf": 7.74,
+  "dd": 255.36,
+  "secs": 72.1,
+  "trades": [
+   {
+    "date": "2025-12-18",
+    "symbol": "JSWSTEEL",
+    "side": "BUY",
+    "net": -141.77,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2025-12-31",
+    "symbol": "HDFCLIFE",
+    "side": "BUY",
+    "net": 3.48,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2025-12-31",
+    "symbol": "HEROMOTOCO",
+    "side": "BUY",
+    "net": 39.63,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-03-13",
+    "symbol": "KOTAKBANK",
+    "side": "SELL",
+    "net": 99.51,
+    "reason": "FEE_LOCK_STOP"
+   },
+   {
+    "date": "2026-03-25",
+    "symbol": "BHARTIARTL",
+    "side": "BUY",
+    "net": 96.54,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-03-27",
+    "symbol": "HINDUNILVR",
+    "side": "SELL",
+    "net": 339.57,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-04-24",
+    "symbol": "BAJAJFINSV",
+    "side": "SELL",
+    "net": -33.03,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-04",
+    "symbol": "CIPLA",
+    "side": "BUY",
+    "net": 57.59,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-04",
+    "symbol": "HINDALCO",
+    "side": "BUY",
+    "net": -27.94,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-08",
+    "symbol": "ONGC",
+    "side": "SELL",
+    "net": 15.65,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-06-24",
+    "symbol": "M&M",
+    "side": "BUY",
+    "net": -4.55,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-07-27",
+    "symbol": "HEROMOTOCO",
+    "side": "BUY",
+    "net": 66.3,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-09-07",
+    "symbol": "TRENT",
+    "side": "SELL",
+    "net": 361.31,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-09-09",
+    "symbol": "BAJFINANCE",
+    "side": "SELL",
+    "net": -255.36,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-09-23",
+    "symbol": "HINDALCO",
+    "side": "BUY",
+    "net": 186.9,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-09-24",
+    "symbol": "ADANIENT",
+    "side": "SELL",
+    "net": 374.19,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-10-09",
+    "symbol": "BAJAJFINSV",
+    "side": "BUY",
+    "net": 117.55,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-11-27",
+    "symbol": "AXISBANK",
+    "side": "SELL",
+    "net": 145.74,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-11-30",
+    "symbol": "HINDUNILVR",
+    "side": "BUY",
+    "net": 385.63,
+    "reason": "TARGET_HIT"
+   }
+  ]
+ },
+ "vol surge 2.00": {
+  "n": 17,
+  "wins": 13,
+  "net": 1594.68,
+  "gross": 2070.3,
+  "charges": 475.62,
+  "pf": 9.69,
+  "dd": 255.36,
+  "secs": 63.9,
+  "trades": [
+   {
+    "date": "2025-12-31",
+    "symbol": "HDFCLIFE",
+    "side": "BUY",
+    "net": 3.48,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2025-12-31",
+    "symbol": "HEROMOTOCO",
+    "side": "BUY",
+    "net": 39.63,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-03-13",
+    "symbol": "KOTAKBANK",
+    "side": "SELL",
+    "net": 99.51,
+    "reason": "FEE_LOCK_STOP"
+   },
+   {
+    "date": "2026-03-25",
+    "symbol": "BHARTIARTL",
+    "side": "BUY",
+    "net": 96.54,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-03-27",
+    "symbol": "HINDUNILVR",
+    "side": "SELL",
+    "net": 339.57,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-04-24",
+    "symbol": "BAJAJFINSV",
+    "side": "SELL",
+    "net": -33.03,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-04",
+    "symbol": "CIPLA",
+    "side": "BUY",
+    "net": 57.59,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-04",
+    "symbol": "HINDALCO",
+    "side": "BUY",
+    "net": -27.94,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-08",
+    "symbol": "ONGC",
+    "side": "SELL",
+    "net": 15.81,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-06-24",
+    "symbol": "M&M",
+    "side": "BUY",
+    "net": -4.55,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-07-27",
+    "symbol": "HEROMOTOCO",
+    "side": "BUY",
+    "net": 66.3,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-09-07",
+    "symbol": "TRENT",
+    "side": "SELL",
+    "net": 361.31,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-09-09",
+    "symbol": "BAJFINANCE",
+    "side": "SELL",
+    "net": -255.36,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-09-23",
+    "symbol": "HINDALCO",
+    "side": "BUY",
+    "net": 186.9,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-10-09",
+    "symbol": "BAJAJFINSV",
+    "side": "BUY",
+    "net": 117.55,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-11-27",
+    "symbol": "AXISBANK",
+    "side": "SELL",
+    "net": 145.74,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-11-30",
+    "symbol": "HINDUNILVR",
+    "side": "BUY",
+    "net": 385.63,
+    "reason": "TARGET_HIT"
+   }
+  ]
+ },
+ "min_adx 17": {
+  "n": 26,
+  "wins": 18,
+  "net": 2677.76,
+  "gross": 3425.2,
+  "charges": 747.44,
+  "pf": 6.27,
+  "dd": 346.83,
+  "secs": 36.7,
+  "trades": [
+   {
+    "date": "2025-12-18",
+    "symbol": "JSWSTEEL",
+    "side": "BUY",
+    "net": -141.77,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2025-12-31",
+    "symbol": "HDFCLIFE",
+    "side": "BUY",
+    "net": 3.48,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2025-12-31",
+    "symbol": "HEROMOTOCO",
+    "side": "BUY",
+    "net": 39.63,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-02-06",
+    "symbol": "HDFCLIFE",
+    "side": "SELL",
+    "net": 339.95,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-02-09",
+    "symbol": "TRENT",
+    "side": "BUY",
+    "net": 356.04,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-03-13",
+    "symbol": "KOTAKBANK",
+    "side": "SELL",
+    "net": 102.53,
+    "reason": "FEE_LOCK_STOP"
+   },
+   {
+    "date": "2026-03-25",
+    "symbol": "BHARTIARTL",
+    "side": "BUY",
+    "net": 96.54,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-03-27",
+    "symbol": "HINDUNILVR",
+    "side": "SELL",
+    "net": 339.57,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-04-24",
+    "symbol": "BAJAJFINSV",
+    "side": "SELL",
+    "net": -35.57,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-04",
+    "symbol": "CIPLA",
+    "side": "BUY",
+    "net": 57.59,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-04",
+    "symbol": "HINDALCO",
+    "side": "BUY",
+    "net": -29.16,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-08",
+    "symbol": "ONGC",
+    "side": "SELL",
+    "net": 16.11,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-25",
+    "symbol": "AXISBANK",
+    "side": "BUY",
+    "net": 79.91,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-06-12",
+    "symbol": "BAJFINANCE",
+    "side": "BUY",
+    "net": 391.2,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-06-24",
+    "symbol": "M&M",
+    "side": "BUY",
+    "net": -4.55,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-07-27",
+    "symbol": "HEROMOTOCO",
+    "side": "BUY",
+    "net": 66.3,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-09-07",
+    "symbol": "TRENT",
+    "side": "SELL",
+    "net": 406.46,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-09-09",
+    "symbol": "BAJFINANCE",
+    "side": "SELL",
+    "net": -265.58,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-09-23",
+    "symbol": "HDFCLIFE",
+    "side": "BUY",
+    "net": -30.81,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-09-23",
+    "symbol": "HINDALCO",
+    "side": "BUY",
+    "net": 198.58,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-09-24",
+    "symbol": "ADANIENT",
+    "side": "SELL",
+    "net": 374.19,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-10-09",
+    "symbol": "BAJAJFINSV",
+    "side": "BUY",
+    "net": 124.9,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-11-18",
+    "symbol": "JSWSTEEL",
+    "side": "SELL",
+    "net": -78.2,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-11-19",
+    "symbol": "HDFCLIFE",
+    "side": "BUY",
+    "net": -268.63,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-11-27",
+    "symbol": "AXISBANK",
+    "side": "SELL",
+    "net": 153.42,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-11-30",
+    "symbol": "HINDUNILVR",
+    "side": "BUY",
+    "net": 385.63,
+    "reason": "TARGET_HIT"
+   }
+  ]
+ },
+ "min_adx 21": {
+  "n": 23,
+  "wins": 17,
+  "net": 2580.16,
+  "gross": 3242.4,
+  "charges": 662.24,
+  "pf": 8.99,
+  "dd": 265.58,
+  "secs": 36.9,
+  "trades": [
+   {
+    "date": "2025-12-18",
+    "symbol": "JSWSTEEL",
+    "side": "BUY",
+    "net": -141.77,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2025-12-31",
+    "symbol": "HDFCLIFE",
+    "side": "BUY",
+    "net": 3.48,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2025-12-31",
+    "symbol": "HEROMOTOCO",
+    "side": "BUY",
+    "net": 39.63,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-02-06",
+    "symbol": "HDFCLIFE",
+    "side": "SELL",
+    "net": 339.95,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-02-09",
+    "symbol": "TRENT",
+    "side": "BUY",
+    "net": 356.04,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-03-13",
+    "symbol": "KOTAKBANK",
+    "side": "SELL",
+    "net": 102.53,
+    "reason": "FEE_LOCK_STOP"
+   },
+   {
+    "date": "2026-03-25",
+    "symbol": "BHARTIARTL",
+    "side": "BUY",
+    "net": 96.54,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-03-27",
+    "symbol": "HINDUNILVR",
+    "side": "SELL",
+    "net": 339.57,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-04-24",
+    "symbol": "BAJAJFINSV",
+    "side": "SELL",
+    "net": -35.57,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-04",
+    "symbol": "CIPLA",
+    "side": "BUY",
+    "net": 57.59,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-04",
+    "symbol": "HINDALCO",
+    "side": "BUY",
+    "net": -29.16,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-08",
+    "symbol": "ONGC",
+    "side": "SELL",
+    "net": 16.11,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-25",
+    "symbol": "AXISBANK",
+    "side": "BUY",
+    "net": 79.91,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-06-24",
+    "symbol": "M&M",
+    "side": "BUY",
+    "net": -4.55,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-07-27",
+    "symbol": "HEROMOTOCO",
+    "side": "BUY",
+    "net": 66.3,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-09-07",
+    "symbol": "TRENT",
+    "side": "SELL",
+    "net": 406.46,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-09-09",
+    "symbol": "BAJFINANCE",
+    "side": "SELL",
+    "net": -265.58,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-09-23",
+    "symbol": "HINDALCO",
+    "side": "BUY",
+    "net": 192.74,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-09-24",
+    "symbol": "ADANIENT",
+    "side": "SELL",
+    "net": 374.19,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-10-09",
+    "symbol": "BAJAJFINSV",
+    "side": "BUY",
+    "net": 124.9,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-11-18",
+    "symbol": "JSWSTEEL",
+    "side": "SELL",
+    "net": -78.2,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-11-27",
+    "symbol": "AXISBANK",
+    "side": "SELL",
+    "net": 153.42,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-11-30",
+    "symbol": "HINDUNILVR",
+    "side": "BUY",
+    "net": 385.63,
+    "reason": "TARGET_HIT"
+   }
+  ]
+ },
+ "min_adx 22": {
+  "n": 23,
+  "wins": 17,
+  "net": 2580.16,
+  "gross": 3242.4,
+  "charges": 662.24,
+  "pf": 8.99,
+  "dd": 265.58,
+  "secs": 35.8,
+  "trades": [
+   {
+    "date": "2025-12-18",
+    "symbol": "JSWSTEEL",
+    "side": "BUY",
+    "net": -141.77,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2025-12-31",
+    "symbol": "HDFCLIFE",
+    "side": "BUY",
+    "net": 3.48,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2025-12-31",
+    "symbol": "HEROMOTOCO",
+    "side": "BUY",
+    "net": 39.63,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-02-06",
+    "symbol": "HDFCLIFE",
+    "side": "SELL",
+    "net": 339.95,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-02-09",
+    "symbol": "TRENT",
+    "side": "BUY",
+    "net": 356.04,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-03-13",
+    "symbol": "KOTAKBANK",
+    "side": "SELL",
+    "net": 102.53,
+    "reason": "FEE_LOCK_STOP"
+   },
+   {
+    "date": "2026-03-25",
+    "symbol": "BHARTIARTL",
+    "side": "BUY",
+    "net": 96.54,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-03-27",
+    "symbol": "HINDUNILVR",
+    "side": "SELL",
+    "net": 339.57,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-04-24",
+    "symbol": "BAJAJFINSV",
+    "side": "SELL",
+    "net": -35.57,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-04",
+    "symbol": "CIPLA",
+    "side": "BUY",
+    "net": 57.59,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-04",
+    "symbol": "HINDALCO",
+    "side": "BUY",
+    "net": -29.16,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-08",
+    "symbol": "ONGC",
+    "side": "SELL",
+    "net": 16.11,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-25",
+    "symbol": "AXISBANK",
+    "side": "BUY",
+    "net": 79.91,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-06-24",
+    "symbol": "M&M",
+    "side": "BUY",
+    "net": -4.55,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-07-27",
+    "symbol": "HEROMOTOCO",
+    "side": "BUY",
+    "net": 66.3,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-09-07",
+    "symbol": "TRENT",
+    "side": "SELL",
+    "net": 406.46,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-09-09",
+    "symbol": "BAJFINANCE",
+    "side": "SELL",
+    "net": -265.58,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-09-23",
+    "symbol": "HINDALCO",
+    "side": "BUY",
+    "net": 192.74,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-09-24",
+    "symbol": "ADANIENT",
+    "side": "SELL",
+    "net": 374.19,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-10-09",
+    "symbol": "BAJAJFINSV",
+    "side": "BUY",
+    "net": 124.9,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-11-18",
+    "symbol": "JSWSTEEL",
+    "side": "SELL",
+    "net": -78.2,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-11-27",
+    "symbol": "AXISBANK",
+    "side": "SELL",
+    "net": 153.42,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-11-30",
+    "symbol": "HINDUNILVR",
+    "side": "BUY",
+    "net": 385.63,
+    "reason": "TARGET_HIT"
+   }
+  ]
+ },
+ "clv 0.60": {
+  "n": 26,
+  "wins": 17,
+  "net": 1896.94,
+  "gross": 2648.45,
+  "charges": 751.51,
+  "pf": 3.66,
+  "dd": 609.09,
+  "secs": 35.6,
+  "trades": [
+   {
+    "date": "2025-12-18",
+    "symbol": "JSWSTEEL",
+    "side": "BUY",
+    "net": -141.77,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2025-12-31",
+    "symbol": "HDFCLIFE",
+    "side": "BUY",
+    "net": 3.48,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2025-12-31",
+    "symbol": "HEROMOTOCO",
+    "side": "BUY",
+    "net": 39.63,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-02-06",
+    "symbol": "HDFCLIFE",
+    "side": "SELL",
+    "net": 339.95,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-02-09",
+    "symbol": "TRENT",
+    "side": "BUY",
+    "net": 356.04,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-03-13",
+    "symbol": "KOTAKBANK",
+    "side": "SELL",
+    "net": 102.53,
+    "reason": "FEE_LOCK_STOP"
+   },
+   {
+    "date": "2026-03-25",
+    "symbol": "BHARTIARTL",
+    "side": "BUY",
+    "net": 96.54,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-03-27",
+    "symbol": "HINDUNILVR",
+    "side": "SELL",
+    "net": 339.57,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-04-24",
+    "symbol": "BAJAJFINSV",
+    "side": "SELL",
+    "net": -35.57,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-04",
+    "symbol": "CIPLA",
+    "side": "BUY",
+    "net": 57.59,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-04",
+    "symbol": "HINDALCO",
+    "side": "BUY",
+    "net": -29.16,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-08",
+    "symbol": "ONGC",
+    "side": "SELL",
+    "net": 16.11,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-25",
+    "symbol": "AXISBANK",
+    "side": "BUY",
+    "net": 79.91,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-06-24",
+    "symbol": "M&M",
+    "side": "BUY",
+    "net": -4.55,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-07-27",
+    "symbol": "HEROMOTOCO",
+    "side": "BUY",
+    "net": 66.3,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-09-07",
+    "symbol": "TRENT",
+    "side": "SELL",
+    "net": 406.46,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-09-09",
+    "symbol": "BAJFINANCE",
+    "side": "SELL",
+    "net": -265.58,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-09-23",
+    "symbol": "HINDALCO",
+    "side": "BUY",
+    "net": 199.34,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-09-24",
+    "symbol": "ADANIENT",
+    "side": "SELL",
+    "net": 374.19,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-10-09",
+    "symbol": "BAJAJFINSV",
+    "side": "BUY",
+    "net": 124.9,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-11-02",
+    "symbol": "M&M",
+    "side": "BUY",
+    "net": -267.97,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-11-18",
+    "symbol": "JSWSTEEL",
+    "side": "SELL",
+    "net": -78.2,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-11-19",
+    "symbol": "HDFCLIFE",
+    "side": "BUY",
+    "net": -262.92,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-11-27",
+    "symbol": "AXISBANK",
+    "side": "SELL",
+    "net": 145.74,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-11-30",
+    "symbol": "HINDUNILVR",
+    "side": "BUY",
+    "net": 385.63,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-12-02",
+    "symbol": "BAJFINANCE",
+    "side": "SELL",
+    "net": -151.25,
+    "reason": "EOD_FLATTEN_1455"
+   }
+  ]
+ },
+ "clv 0.70": {
+  "n": 22,
+  "wins": 17,
+  "net": 2418.89,
+  "gross": 3051.1,
+  "charges": 632.21,
+  "pf": 6.11,
+  "dd": 268.63,
+  "secs": 35.9,
+  "trades": [
+   {
+    "date": "2025-12-18",
+    "symbol": "JSWSTEEL",
+    "side": "BUY",
+    "net": -141.77,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2025-12-31",
+    "symbol": "HDFCLIFE",
+    "side": "BUY",
+    "net": 3.48,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2025-12-31",
+    "symbol": "HEROMOTOCO",
+    "side": "BUY",
+    "net": 39.63,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-02-06",
+    "symbol": "HDFCLIFE",
+    "side": "SELL",
+    "net": 339.95,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-02-09",
+    "symbol": "TRENT",
+    "side": "BUY",
+    "net": 356.04,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-03-13",
+    "symbol": "KOTAKBANK",
+    "side": "SELL",
+    "net": 102.53,
+    "reason": "FEE_LOCK_STOP"
+   },
+   {
+    "date": "2026-03-25",
+    "symbol": "BHARTIARTL",
+    "side": "BUY",
+    "net": 96.54,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-03-27",
+    "symbol": "HINDUNILVR",
+    "side": "SELL",
+    "net": 339.57,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-04-24",
+    "symbol": "BAJAJFINSV",
+    "side": "SELL",
+    "net": -35.57,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-04",
+    "symbol": "CIPLA",
+    "side": "BUY",
+    "net": 57.59,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-08",
+    "symbol": "ONGC",
+    "side": "SELL",
+    "net": 16.11,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-25",
+    "symbol": "AXISBANK",
+    "side": "BUY",
+    "net": 79.91,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-06-24",
+    "symbol": "M&M",
+    "side": "BUY",
+    "net": -4.55,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-07-27",
+    "symbol": "HEROMOTOCO",
+    "side": "BUY",
+    "net": 66.3,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-09-07",
+    "symbol": "TRENT",
+    "side": "SELL",
+    "net": 406.46,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-09-09",
+    "symbol": "BAJFINANCE",
+    "side": "SELL",
+    "net": -265.58,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-09-23",
+    "symbol": "HINDALCO",
+    "side": "BUY",
+    "net": 192.74,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-09-24",
+    "symbol": "ADANIENT",
+    "side": "SELL",
+    "net": 374.19,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-10-09",
+    "symbol": "BAJAJFINSV",
+    "side": "BUY",
+    "net": 124.9,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-11-19",
+    "symbol": "HDFCLIFE",
+    "side": "BUY",
+    "net": -268.63,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-11-27",
+    "symbol": "AXISBANK",
+    "side": "SELL",
+    "net": 153.42,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-11-30",
+    "symbol": "HINDUNILVR",
+    "side": "BUY",
+    "net": 385.63,
+    "reason": "TARGET_HIT"
+   }
+  ]
+ },
+ "stop floor 0.45%": {
+  "n": 24,
+  "wins": 17,
+  "net": 2311.53,
+  "gross": 3002.7,
+  "charges": 691.17,
+  "pf": 5.65,
+  "dd": 346.83,
+  "secs": 37.0,
+  "trades": [
+   {
+    "date": "2025-12-18",
+    "symbol": "JSWSTEEL",
+    "side": "BUY",
+    "net": -141.77,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2025-12-31",
+    "symbol": "HDFCLIFE",
+    "side": "BUY",
+    "net": 3.48,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2025-12-31",
+    "symbol": "HEROMOTOCO",
+    "side": "BUY",
+    "net": 39.63,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-02-06",
+    "symbol": "HDFCLIFE",
+    "side": "SELL",
+    "net": 339.95,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-02-09",
+    "symbol": "TRENT",
+    "side": "BUY",
+    "net": 356.04,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-03-13",
+    "symbol": "KOTAKBANK",
+    "side": "SELL",
+    "net": 102.53,
+    "reason": "FEE_LOCK_STOP"
+   },
+   {
+    "date": "2026-03-25",
+    "symbol": "BHARTIARTL",
+    "side": "BUY",
+    "net": 96.54,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-03-27",
+    "symbol": "HINDUNILVR",
+    "side": "SELL",
+    "net": 339.57,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-04-24",
+    "symbol": "BAJAJFINSV",
+    "side": "SELL",
+    "net": -35.57,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-04",
+    "symbol": "CIPLA",
+    "side": "BUY",
+    "net": 57.59,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-04",
+    "symbol": "HINDALCO",
+    "side": "BUY",
+    "net": -29.16,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-08",
+    "symbol": "ONGC",
+    "side": "SELL",
+    "net": 16.11,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-25",
+    "symbol": "AXISBANK",
+    "side": "BUY",
+    "net": 79.91,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-06-24",
+    "symbol": "M&M",
+    "side": "BUY",
+    "net": -4.55,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-07-27",
+    "symbol": "HEROMOTOCO",
+    "side": "BUY",
+    "net": 66.3,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-09-07",
+    "symbol": "TRENT",
+    "side": "SELL",
+    "net": 406.46,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-09-09",
+    "symbol": "BAJFINANCE",
+    "side": "SELL",
+    "net": -265.58,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-09-23",
+    "symbol": "HINDALCO",
+    "side": "BUY",
+    "net": 192.74,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-09-24",
+    "symbol": "ADANIENT",
+    "side": "SELL",
+    "net": 374.19,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-10-09",
+    "symbol": "BAJAJFINSV",
+    "side": "BUY",
+    "net": 124.9,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-11-18",
+    "symbol": "JSWSTEEL",
+    "side": "SELL",
+    "net": -78.2,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-11-19",
+    "symbol": "HDFCLIFE",
+    "side": "BUY",
+    "net": -268.63,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-11-27",
+    "symbol": "AXISBANK",
+    "side": "SELL",
+    "net": 153.42,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-11-30",
+    "symbol": "HINDUNILVR",
+    "side": "BUY",
+    "net": 385.63,
+    "reason": "TARGET_HIT"
+   }
+  ]
+ },
+ "stop band 0.50-1.00%": {
+  "n": 24,
+  "wins": 17,
+  "net": 2311.53,
+  "gross": 3002.7,
+  "charges": 691.17,
+  "pf": 5.65,
+  "dd": 346.83,
+  "secs": 45.2,
+  "trades": [
+   {
+    "date": "2025-12-18",
+    "symbol": "JSWSTEEL",
+    "side": "BUY",
+    "net": -141.77,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2025-12-31",
+    "symbol": "HDFCLIFE",
+    "side": "BUY",
+    "net": 3.48,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2025-12-31",
+    "symbol": "HEROMOTOCO",
+    "side": "BUY",
+    "net": 39.63,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-02-06",
+    "symbol": "HDFCLIFE",
+    "side": "SELL",
+    "net": 339.95,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-02-09",
+    "symbol": "TRENT",
+    "side": "BUY",
+    "net": 356.04,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-03-13",
+    "symbol": "KOTAKBANK",
+    "side": "SELL",
+    "net": 102.53,
+    "reason": "FEE_LOCK_STOP"
+   },
+   {
+    "date": "2026-03-25",
+    "symbol": "BHARTIARTL",
+    "side": "BUY",
+    "net": 96.54,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-03-27",
+    "symbol": "HINDUNILVR",
+    "side": "SELL",
+    "net": 339.57,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-04-24",
+    "symbol": "BAJAJFINSV",
+    "side": "SELL",
+    "net": -35.57,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-04",
+    "symbol": "CIPLA",
+    "side": "BUY",
+    "net": 57.59,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-04",
+    "symbol": "HINDALCO",
+    "side": "BUY",
+    "net": -29.16,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-08",
+    "symbol": "ONGC",
+    "side": "SELL",
+    "net": 16.11,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-25",
+    "symbol": "AXISBANK",
+    "side": "BUY",
+    "net": 79.91,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-06-24",
+    "symbol": "M&M",
+    "side": "BUY",
+    "net": -4.55,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-07-27",
+    "symbol": "HEROMOTOCO",
+    "side": "BUY",
+    "net": 66.3,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-09-07",
+    "symbol": "TRENT",
+    "side": "SELL",
+    "net": 406.46,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-09-09",
+    "symbol": "BAJFINANCE",
+    "side": "SELL",
+    "net": -265.58,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-09-23",
+    "symbol": "HINDALCO",
+    "side": "BUY",
+    "net": 192.74,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-09-24",
+    "symbol": "ADANIENT",
+    "side": "SELL",
+    "net": 374.19,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-10-09",
+    "symbol": "BAJAJFINSV",
+    "side": "BUY",
+    "net": 124.9,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-11-18",
+    "symbol": "JSWSTEEL",
+    "side": "SELL",
+    "net": -78.2,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-11-19",
+    "symbol": "HDFCLIFE",
+    "side": "BUY",
+    "net": -268.63,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-11-27",
+    "symbol": "AXISBANK",
+    "side": "SELL",
+    "net": 153.42,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-11-30",
+    "symbol": "HINDUNILVR",
+    "side": "BUY",
+    "net": 385.63,
+    "reason": "TARGET_HIT"
+   }
+  ]
+ },
+ "OR width cap 1.05%": {
+  "n": 21,
+  "wins": 15,
+  "net": 1589.47,
+  "gross": 2181.75,
+  "charges": 592.28,
+  "pf": 4.52,
+  "dd": 337.72,
+  "secs": 42.8,
+  "trades": [
+   {
+    "date": "2025-12-18",
+    "symbol": "JSWSTEEL",
+    "side": "BUY",
+    "net": -141.77,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2025-12-31",
+    "symbol": "HDFCLIFE",
+    "side": "BUY",
+    "net": 3.48,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2025-12-31",
+    "symbol": "HEROMOTOCO",
+    "side": "BUY",
+    "net": 39.63,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-02-06",
+    "symbol": "HDFCLIFE",
+    "side": "SELL",
+    "net": 339.95,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-02-09",
+    "symbol": "TRENT",
+    "side": "BUY",
+    "net": 356.04,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-03-13",
+    "symbol": "KOTAKBANK",
+    "side": "SELL",
+    "net": 102.53,
+    "reason": "FEE_LOCK_STOP"
+   },
+   {
+    "date": "2026-03-25",
+    "symbol": "BHARTIARTL",
+    "side": "BUY",
+    "net": 96.54,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-04",
+    "symbol": "CIPLA",
+    "side": "BUY",
+    "net": 57.59,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-04",
+    "symbol": "HINDALCO",
+    "side": "BUY",
+    "net": -27.94,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-08",
+    "symbol": "ONGC",
+    "side": "SELL",
+    "net": 15.96,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-25",
+    "symbol": "AXISBANK",
+    "side": "BUY",
+    "net": 79.91,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-06-24",
+    "symbol": "M&M",
+    "side": "BUY",
+    "net": -4.55,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-07-27",
+    "symbol": "HEROMOTOCO",
+    "side": "BUY",
+    "net": 66.3,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-09-07",
+    "symbol": "TRENT",
+    "side": "SELL",
+    "net": 361.31,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-09-09",
+    "symbol": "BAJFINANCE",
+    "side": "SELL",
+    "net": -255.36,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-09-23",
+    "symbol": "HINDALCO",
+    "side": "BUY",
+    "net": 192.74,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-09-24",
+    "symbol": "ADANIENT",
+    "side": "SELL",
+    "net": 374.19,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-10-09",
+    "symbol": "BAJAJFINSV",
+    "side": "BUY",
+    "net": 124.9,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-11-18",
+    "symbol": "JSWSTEEL",
+    "side": "SELL",
+    "net": -74.8,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-11-19",
+    "symbol": "HDFCLIFE",
+    "side": "BUY",
+    "net": -262.92,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-11-27",
+    "symbol": "AXISBANK",
+    "side": "SELL",
+    "net": 145.74,
+    "reason": "EOD_FLATTEN_1455"
+   }
+  ]
+ },
+ "ADR consumed 0.50": {
+  "n": 12,
+  "wins": 10,
+  "net": 1491.54,
+  "gross": 1832.45,
+  "charges": 340.91,
+  "pf": 12.76,
+  "dd": 141.77,
+  "secs": 43.6,
+  "trades": [
+   {
+    "date": "2025-12-18",
+    "symbol": "JSWSTEEL",
+    "side": "BUY",
+    "net": -141.77,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2025-12-31",
+    "symbol": "HDFCLIFE",
+    "side": "BUY",
+    "net": 3.48,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-02-06",
+    "symbol": "HDFCLIFE",
+    "side": "SELL",
+    "net": 339.95,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-03-25",
+    "symbol": "BHARTIARTL",
+    "side": "BUY",
+    "net": 96.54,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-04",
+    "symbol": "CIPLA",
+    "side": "BUY",
+    "net": 57.59,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-25",
+    "symbol": "AXISBANK",
+    "side": "BUY",
+    "net": 76.11,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-07-27",
+    "symbol": "HEROMOTOCO",
+    "side": "BUY",
+    "net": 66.3,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-09-07",
+    "symbol": "TRENT",
+    "side": "SELL",
+    "net": 361.31,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-09-23",
+    "symbol": "HINDALCO",
+    "side": "BUY",
+    "net": 186.9,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-09-24",
+    "symbol": "ADANIENT",
+    "side": "SELL",
+    "net": 374.19,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-11-18",
+    "symbol": "JSWSTEEL",
+    "side": "SELL",
+    "net": -74.8,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-11-27",
+    "symbol": "AXISBANK",
+    "side": "SELL",
+    "net": 145.74,
+    "reason": "EOD_FLATTEN_1455"
+   }
+  ]
+ },
+ "cutoff 12:30": {
+  "n": 28,
+  "wins": 19,
+  "net": 2537.72,
+  "gross": 3347.35,
+  "charges": 809.63,
+  "pf": 5.31,
+  "dd": 503.36,
+  "secs": 33.6,
+  "trades": [
+   {
+    "date": "2025-12-18",
+    "symbol": "JSWSTEEL",
+    "side": "BUY",
+    "net": -141.77,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2025-12-31",
+    "symbol": "HDFCLIFE",
+    "side": "BUY",
+    "net": 3.48,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2025-12-31",
+    "symbol": "HEROMOTOCO",
+    "side": "BUY",
+    "net": 39.63,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-02-06",
+    "symbol": "HDFCLIFE",
+    "side": "SELL",
+    "net": 339.95,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-02-09",
+    "symbol": "TRENT",
+    "side": "BUY",
+    "net": 356.04,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-03-13",
+    "symbol": "KOTAKBANK",
+    "side": "SELL",
+    "net": 102.53,
+    "reason": "FEE_LOCK_STOP"
+   },
+   {
+    "date": "2026-03-25",
+    "symbol": "BHARTIARTL",
+    "side": "BUY",
+    "net": 96.54,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-03-27",
+    "symbol": "HINDUNILVR",
+    "side": "SELL",
+    "net": 339.57,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-04-24",
+    "symbol": "BAJAJFINSV",
+    "side": "SELL",
+    "net": -35.57,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-04",
+    "symbol": "CIPLA",
+    "side": "BUY",
+    "net": 57.59,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-04",
+    "symbol": "HINDALCO",
+    "side": "BUY",
+    "net": -29.16,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-08",
+    "symbol": "ONGC",
+    "side": "SELL",
+    "net": 16.11,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-25",
+    "symbol": "AXISBANK",
+    "side": "BUY",
+    "net": 79.91,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-06-12",
+    "symbol": "BAJFINANCE",
+    "side": "BUY",
+    "net": 385.18,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-06-24",
+    "symbol": "M&M",
+    "side": "BUY",
+    "net": -4.55,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-07-27",
+    "symbol": "HEROMOTOCO",
+    "side": "BUY",
+    "net": 66.3,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-09-07",
+    "symbol": "TRENT",
+    "side": "SELL",
+    "net": 406.46,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-09-09",
+    "symbol": "BAJFINANCE",
+    "side": "SELL",
+    "net": -265.58,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-09-23",
+    "symbol": "HINDALCO",
+    "side": "BUY",
+    "net": 198.58,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-09-24",
+    "symbol": "ADANIENT",
+    "side": "SELL",
+    "net": 374.19,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-10-06",
+    "symbol": "AXISBANK",
+    "side": "BUY",
+    "net": -8.3,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-10-09",
+    "symbol": "BAJAJFINSV",
+    "side": "BUY",
+    "net": 124.9,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-11-02",
+    "symbol": "ADANIENT",
+    "side": "BUY",
+    "net": -160.83,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-11-12",
+    "symbol": "M&M",
+    "side": "SELL",
+    "net": 4.3,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-11-18",
+    "symbol": "JSWSTEEL",
+    "side": "SELL",
+    "net": -78.2,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-11-19",
+    "symbol": "HDFCLIFE",
+    "side": "BUY",
+    "net": -268.63,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-11-27",
+    "symbol": "AXISBANK",
+    "side": "SELL",
+    "net": 153.42,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-11-30",
+    "symbol": "HINDUNILVR",
+    "side": "BUY",
+    "net": 385.63,
+    "reason": "TARGET_HIT"
+   }
+  ]
+ },
+ "cutoff 11:30": {
+  "n": 19,
+  "wins": 13,
+  "net": 1796.1,
+  "gross": 2338.8,
+  "charges": 542.7,
+  "pf": 4.73,
+  "dd": 337.72,
+  "secs": 21.5,
+  "trades": [
+   {
+    "date": "2025-12-18",
+    "symbol": "JSWSTEEL",
+    "side": "BUY",
+    "net": -141.77,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2025-12-31",
+    "symbol": "HDFCLIFE",
+    "side": "BUY",
+    "net": 3.48,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-02-06",
+    "symbol": "HDFCLIFE",
+    "side": "SELL",
+    "net": 339.95,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-03-13",
+    "symbol": "KOTAKBANK",
+    "side": "SELL",
+    "net": 101.02,
+    "reason": "FEE_LOCK_STOP"
+   },
+   {
+    "date": "2026-03-27",
+    "symbol": "HINDUNILVR",
+    "side": "SELL",
+    "net": 339.57,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-04-24",
+    "symbol": "BAJAJFINSV",
+    "side": "SELL",
+    "net": -33.03,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-04",
+    "symbol": "CIPLA",
+    "side": "BUY",
+    "net": 57.59,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-25",
+    "symbol": "AXISBANK",
+    "side": "BUY",
+    "net": 76.11,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-06-24",
+    "symbol": "M&M",
+    "side": "BUY",
+    "net": -4.55,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-07-27",
+    "symbol": "HEROMOTOCO",
+    "side": "BUY",
+    "net": 66.3,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-09-07",
+    "symbol": "TRENT",
+    "side": "SELL",
+    "net": 361.31,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-09-09",
+    "symbol": "BAJFINANCE",
+    "side": "SELL",
+    "net": -255.36,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-09-23",
+    "symbol": "HINDALCO",
+    "side": "BUY",
+    "net": 192.74,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-09-24",
+    "symbol": "ADANIENT",
+    "side": "SELL",
+    "net": 374.19,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-10-09",
+    "symbol": "BAJAJFINSV",
+    "side": "BUY",
+    "net": 124.9,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-11-18",
+    "symbol": "JSWSTEEL",
+    "side": "SELL",
+    "net": -74.8,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-11-19",
+    "symbol": "HDFCLIFE",
+    "side": "BUY",
+    "net": -262.92,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-11-27",
+    "symbol": "AXISBANK",
+    "side": "SELL",
+    "net": 145.74,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-11-30",
+    "symbol": "HINDUNILVR",
+    "side": "BUY",
+    "net": 385.63,
+    "reason": "TARGET_HIT"
+   }
+  ]
+ },
+ "core-only 10 symbols": {
+  "n": 18,
+  "wins": 13,
+  "net": 2358.1,
+  "gross": 2878.25,
+  "charges": 520.15,
+  "pf": 8.04,
+  "dd": 346.83,
+  "secs": 12.0,
+  "trades": [
+   {
+    "date": "2025-12-18",
+    "symbol": "JSWSTEEL",
+    "side": "BUY",
+    "net": -141.77,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2025-12-31",
+    "symbol": "HDFCLIFE",
+    "side": "BUY",
+    "net": 3.48,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-02-06",
+    "symbol": "HDFCLIFE",
+    "side": "SELL",
+    "net": 339.95,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-02-09",
+    "symbol": "TRENT",
+    "side": "BUY",
+    "net": 356.04,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-03-13",
+    "symbol": "KOTAKBANK",
+    "side": "SELL",
+    "net": 102.53,
+    "reason": "FEE_LOCK_STOP"
+   },
+   {
+    "date": "2026-03-25",
+    "symbol": "BHARTIARTL",
+    "side": "BUY",
+    "net": 96.54,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-03-27",
+    "symbol": "HINDUNILVR",
+    "side": "SELL",
+    "net": 339.57,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-04-24",
+    "symbol": "BAJAJFINSV",
+    "side": "SELL",
+    "net": -35.57,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-04",
+    "symbol": "HINDALCO",
+    "side": "BUY",
+    "net": -27.94,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-25",
+    "symbol": "AXISBANK",
+    "side": "BUY",
+    "net": 79.91,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-09-07",
+    "symbol": "TRENT",
+    "side": "SELL",
+    "net": 361.31,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-09-23",
+    "symbol": "HINDALCO",
+    "side": "BUY",
+    "net": 192.74,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-09-24",
+    "symbol": "ADANIENT",
+    "side": "SELL",
+    "net": 374.19,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-10-09",
+    "symbol": "BAJAJFINSV",
+    "side": "BUY",
+    "net": 124.9,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-11-18",
+    "symbol": "JSWSTEEL",
+    "side": "SELL",
+    "net": -78.2,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-11-19",
+    "symbol": "HDFCLIFE",
+    "side": "BUY",
+    "net": -268.63,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-11-27",
+    "symbol": "AXISBANK",
+    "side": "SELL",
+    "net": 153.42,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-11-30",
+    "symbol": "HINDUNILVR",
+    "side": "BUY",
+    "net": 385.63,
+    "reason": "TARGET_HIT"
+   }
+  ]
+ },
+ "extended-only 10 symbols": {
+  "n": 6,
+  "wins": 4,
+  "net": -73.55,
+  "gross": 88.5,
+  "charges": 162.05,
+  "pf": 1.41,
+  "dd": 245.15,
+  "secs": 12.2,
+  "trades": [
+   {
+    "date": "2025-12-31",
+    "symbol": "HEROMOTOCO",
+    "side": "BUY",
+    "net": 39.63,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-04",
+    "symbol": "CIPLA",
+    "side": "BUY",
+    "net": 54.72,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-08",
+    "symbol": "ONGC",
+    "side": "SELL",
+    "net": 15.5,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-06-24",
+    "symbol": "M&M",
+    "side": "BUY",
+    "net": -4.55,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-07-27",
+    "symbol": "HEROMOTOCO",
+    "side": "BUY",
+    "net": 66.3,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-09-09",
+    "symbol": "BAJFINANCE",
+    "side": "SELL",
+    "net": -245.15,
+    "reason": "STOP_LOSS"
+   }
+  ]
+ }
+}

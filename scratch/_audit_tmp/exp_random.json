@@ -1,0 +1,3362 @@
+[
+ {
+  "n": 21,
+  "wins": 7,
+  "net": -431.97,
+  "gross": 161.95,
+  "charges": 593.92,
+  "pf": 1.12,
+  "dd": 778.69,
+  "secs": 57.4,
+  "trades": [
+   {
+    "date": "2025-12-18",
+    "symbol": "JSWSTEEL",
+    "side": "BUY",
+    "net": -141.77,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-01-08",
+    "symbol": "TATACONSUM",
+    "side": "SELL",
+    "net": -154.76,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-01-12",
+    "symbol": "INFY",
+    "side": "SELL",
+    "net": -245.32,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-02-09",
+    "symbol": "TRENT",
+    "side": "BUY",
+    "net": 356.04,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-02-24",
+    "symbol": "BEL",
+    "side": "SELL",
+    "net": -179.34,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-03-25",
+    "symbol": "BHARTIARTL",
+    "side": "BUY",
+    "net": 89.64,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-04-24",
+    "symbol": "BAJAJFINSV",
+    "side": "SELL",
+    "net": -33.03,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-04-29",
+    "symbol": "TATACONSUM",
+    "side": "BUY",
+    "net": 164.1,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-04",
+    "symbol": "CIPLA",
+    "side": "BUY",
+    "net": 54.72,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-04",
+    "symbol": "HINDALCO",
+    "side": "BUY",
+    "net": -26.72,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-05",
+    "symbol": "SBIN",
+    "side": "SELL",
+    "net": -243.8,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-05-25",
+    "symbol": "TECHM",
+    "side": "BUY",
+    "net": -155.46,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-06-24",
+    "symbol": "M&M",
+    "side": "BUY",
+    "net": -4.55,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-06-29",
+    "symbol": "SBIN",
+    "side": "SELL",
+    "net": -15.07,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-07-16",
+    "symbol": "TATACONSUM",
+    "side": "BUY",
+    "net": -243.37,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-09-07",
+    "symbol": "TRENT",
+    "side": "SELL",
+    "net": 361.31,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-09-23",
+    "symbol": "HINDALCO",
+    "side": "BUY",
+    "net": 181.05,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-10-09",
+    "symbol": "SUNPHARMA",
+    "side": "BUY",
+    "net": -238.11,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-10-09",
+    "symbol": "BAJAJFINSV",
+    "side": "BUY",
+    "net": 110.21,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-10-12",
+    "symbol": "SBILIFE",
+    "side": "SELL",
+    "net": -26.76,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-10-23",
+    "symbol": "SUNPHARMA",
+    "side": "SELL",
+    "net": -40.98,
+    "reason": "EOD_FLATTEN_1455"
+   }
+  ],
+  "symbols": [
+   "M&M",
+   "BHARTIARTL",
+   "BAJAJFINSV",
+   "HDFCBANK",
+   "TRENT",
+   "TECHM",
+   "INFY",
+   "SUNPHARMA",
+   "ITC",
+   "BEL",
+   "TATACONSUM",
+   "CIPLA",
+   "JSWSTEEL",
+   "SBIN",
+   "TATASTEEL",
+   "WIPRO",
+   "SBILIFE",
+   "HINDALCO",
+   "VEDL",
+   "MARUTI"
+  ],
+  "overlap_with_radar": 10
+ },
+ {
+  "n": 22,
+  "wins": 11,
+  "net": -195.7,
+  "gross": 421.85,
+  "charges": 617.55,
+  "pf": 1.26,
+  "dd": 850.06,
+  "secs": 58.8,
+  "trades": [
+   {
+    "date": "2025-12-31",
+    "symbol": "TATAMOTORS",
+    "side": "BUY",
+    "net": 241.87,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2025-12-31",
+    "symbol": "HDFCLIFE",
+    "side": "BUY",
+    "net": 3.48,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-01-08",
+    "symbol": "TATACONSUM",
+    "side": "SELL",
+    "net": -154.76,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-02-06",
+    "symbol": "HDFCLIFE",
+    "side": "SELL",
+    "net": 349.4,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-02-12",
+    "symbol": "TATAPOWER",
+    "side": "SELL",
+    "net": -254.01,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-03-13",
+    "symbol": "BPCL",
+    "side": "SELL",
+    "net": -250.51,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-03-25",
+    "symbol": "BHARTIARTL",
+    "side": "BUY",
+    "net": 96.54,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-03-27",
+    "symbol": "HINDUNILVR",
+    "side": "SELL",
+    "net": 339.57,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-04-23",
+    "symbol": "TATAPOWER",
+    "side": "SELL",
+    "net": 97.07,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-04-29",
+    "symbol": "TATACONSUM",
+    "side": "BUY",
+    "net": 169.76,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-04",
+    "symbol": "BRITANNIA",
+    "side": "BUY",
+    "net": -227.35,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-05-04",
+    "symbol": "CIPLA",
+    "side": "BUY",
+    "net": 57.59,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-25",
+    "symbol": "AXISBANK",
+    "side": "BUY",
+    "net": 76.11,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-06-03",
+    "symbol": "BPCL",
+    "side": "SELL",
+    "net": -254.68,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-06-24",
+    "symbol": "M&M",
+    "side": "BUY",
+    "net": -4.55,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-07-06",
+    "symbol": "TATAPOWER",
+    "side": "BUY",
+    "net": -36.18,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-07-16",
+    "symbol": "TATACONSUM",
+    "side": "BUY",
+    "net": -243.37,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-07-16",
+    "symbol": "TCS",
+    "side": "BUY",
+    "net": -202.54,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-07-27",
+    "symbol": "EICHERMOT",
+    "side": "BUY",
+    "net": 257.24,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-08-05",
+    "symbol": "EICHERMOT",
+    "side": "BUY",
+    "net": -22.53,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-08-11",
+    "symbol": "TATAMOTORS",
+    "side": "SELL",
+    "net": -249.8,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-10-16",
+    "symbol": "TATAPOWER",
+    "side": "BUY",
+    "net": 15.95,
+    "reason": "EOD_FLATTEN_1455"
+   }
+  ],
+  "symbols": [
+   "HINDUNILVR",
+   "BHARTIARTL",
+   "TATACONSUM",
+   "TATAMOTORS",
+   "AXISBANK",
+   "HDFCLIFE",
+   "EICHERMOT",
+   "WIPRO",
+   "HDFCBANK",
+   "ASIANPAINT",
+   "TATASTEEL",
+   "TCS",
+   "TATAPOWER",
+   "BRITANNIA",
+   "VEDL",
+   "CIPLA",
+   "BPCL",
+   "SHRIRAMFIN",
+   "MARUTI",
+   "M&M"
+  ],
+  "overlap_with_radar": 8
+ },
+ {
+  "n": 24,
+  "wins": 5,
+  "net": -2347.7,
+  "gross": -1706.2,
+  "charges": 641.5,
+  "pf": 0.32,
+  "dd": 2347.7,
+  "secs": 62.6,
+  "trades": [
+   {
+    "date": "2025-12-10",
+    "symbol": "DRREDDY",
+    "side": "BUY",
+    "net": -238.14,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2025-12-18",
+    "symbol": "JSWSTEEL",
+    "side": "BUY",
+    "net": -141.77,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2025-12-31",
+    "symbol": "HDFCLIFE",
+    "side": "BUY",
+    "net": 3.48,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-01-12",
+    "symbol": "INFY",
+    "side": "SELL",
+    "net": -245.32,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-01-27",
+    "symbol": "HCLTECH",
+    "side": "SELL",
+    "net": -238.28,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-02-06",
+    "symbol": "HDFCLIFE",
+    "side": "SELL",
+    "net": 330.51,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-03-05",
+    "symbol": "ICICIBANK",
+    "side": "BUY",
+    "net": -232.94,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-04-29",
+    "symbol": "TITAN",
+    "side": "BUY",
+    "net": -232.08,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-04-29",
+    "symbol": "HCLTECH",
+    "side": "BUY",
+    "net": -140.98,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-04",
+    "symbol": "CIPLA",
+    "side": "BUY",
+    "net": 51.84,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-04",
+    "symbol": "HINDALCO",
+    "side": "BUY",
+    "net": -25.51,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-05",
+    "symbol": "SBIN",
+    "side": "SELL",
+    "net": -234.42,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-05-22",
+    "symbol": "INDUSINDBK",
+    "side": "BUY",
+    "net": -234.48,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-05-25",
+    "symbol": "INDUSINDBK",
+    "side": "BUY",
+    "net": -233.89,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-05-25",
+    "symbol": "AXISBANK",
+    "side": "BUY",
+    "net": 72.3,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-06-17",
+    "symbol": "INDUSINDBK",
+    "side": "BUY",
+    "net": -5.04,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-06-24",
+    "symbol": "M&M",
+    "side": "BUY",
+    "net": -3.98,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-06-29",
+    "symbol": "SBIN",
+    "side": "SELL",
+    "net": -13.76,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-08-19",
+    "symbol": "NTPC",
+    "side": "SELL",
+    "net": -93.63,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-09-23",
+    "symbol": "HINDALCO",
+    "side": "BUY",
+    "net": 169.38,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-10-06",
+    "symbol": "DRREDDY",
+    "side": "BUY",
+    "net": -228.46,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-10-09",
+    "symbol": "SUNPHARMA",
+    "side": "BUY",
+    "net": -223.22,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-10-15",
+    "symbol": "NTPC",
+    "side": "BUY",
+    "net": -172.64,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-10-23",
+    "symbol": "SUNPHARMA",
+    "side": "SELL",
+    "net": -36.67,
+    "reason": "EOD_FLATTEN_1455"
+   }
+  ],
+  "symbols": [
+   "TITAN",
+   "ICICIBANK",
+   "JSWSTEEL",
+   "INDUSINDBK",
+   "M&M",
+   "CIPLA",
+   "INFY",
+   "HINDALCO",
+   "SUNPHARMA",
+   "AXISBANK",
+   "NTPC",
+   "HDFCLIFE",
+   "WIPRO",
+   "DRREDDY",
+   "SBIN",
+   "SHRIRAMFIN",
+   "TATASTEEL",
+   "HCLTECH",
+   "BAJAJ-AUTO",
+   "HDFCBANK"
+  ],
+  "overlap_with_radar": 8
+ },
+ {
+  "n": 24,
+  "wins": 10,
+  "net": -1130.66,
+  "gross": -469.0,
+  "charges": 661.66,
+  "pf": 0.8,
+  "dd": 1397.73,
+  "secs": 66.8,
+  "trades": [
+   {
+    "date": "2025-12-18",
+    "symbol": "JSWSTEEL",
+    "side": "BUY",
+    "net": -141.77,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2025-12-31",
+    "symbol": "HDFCLIFE",
+    "side": "BUY",
+    "net": 3.48,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-01-12",
+    "symbol": "INFY",
+    "side": "SELL",
+    "net": -245.32,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-01-27",
+    "symbol": "HCLTECH",
+    "side": "SELL",
+    "net": -238.28,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-02-06",
+    "symbol": "HDFCLIFE",
+    "side": "SELL",
+    "net": 339.95,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-02-09",
+    "symbol": "CHOLAFIN",
+    "side": "BUY",
+    "net": -11.81,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-02-12",
+    "symbol": "COALINDIA",
+    "side": "SELL",
+    "net": 81.38,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-02-13",
+    "symbol": "CHOLAFIN",
+    "side": "SELL",
+    "net": -238.96,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-02-24",
+    "symbol": "COALINDIA",
+    "side": "SELL",
+    "net": -243.73,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-03-13",
+    "symbol": "BPCL",
+    "side": "SELL",
+    "net": -241.23,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-03-13",
+    "symbol": "KOTAKBANK",
+    "side": "SELL",
+    "net": 96.5,
+    "reason": "FEE_LOCK_STOP"
+   },
+   {
+    "date": "2026-03-25",
+    "symbol": "BHARTIARTL",
+    "side": "BUY",
+    "net": 89.64,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-03-27",
+    "symbol": "HINDUNILVR",
+    "side": "SELL",
+    "net": 318.35,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-04-29",
+    "symbol": "TITAN",
+    "side": "BUY",
+    "net": -232.08,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-04-29",
+    "symbol": "HCLTECH",
+    "side": "BUY",
+    "net": -140.98,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-04",
+    "symbol": "CIPLA",
+    "side": "BUY",
+    "net": 54.72,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-04",
+    "symbol": "HINDALCO",
+    "side": "BUY",
+    "net": -26.72,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-11",
+    "symbol": "LT",
+    "side": "SELL",
+    "net": -224.48,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-05-25",
+    "symbol": "AXISBANK",
+    "side": "BUY",
+    "net": 72.3,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-06-03",
+    "symbol": "BPCL",
+    "side": "SELL",
+    "net": -240.37,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-08-20",
+    "symbol": "CHOLAFIN",
+    "side": "BUY",
+    "net": -228.32,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-09-23",
+    "symbol": "HINDALCO",
+    "side": "BUY",
+    "net": 175.21,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-09-24",
+    "symbol": "ADANIENT",
+    "side": "SELL",
+    "net": 332.61,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-10-01",
+    "symbol": "COALINDIA",
+    "side": "SELL",
+    "net": -240.75,
+    "reason": "STOP_LOSS"
+   }
+  ],
+  "symbols": [
+   "HINDUNILVR",
+   "CIPLA",
+   "ADANIENT",
+   "COALINDIA",
+   "RELIANCE",
+   "SHRIRAMFIN",
+   "LT",
+   "HDFCLIFE",
+   "INFY",
+   "HINDALCO",
+   "ITC",
+   "CHOLAFIN",
+   "KOTAKBANK",
+   "BHARTIARTL",
+   "JSWSTEEL",
+   "TITAN",
+   "AXISBANK",
+   "BPCL",
+   "BAJAJ-AUTO",
+   "HCLTECH"
+  ],
+  "overlap_with_radar": 11
+ },
+ {
+  "n": 30,
+  "wins": 8,
+  "net": -2692.69,
+  "gross": -1888.1,
+  "charges": 804.59,
+  "pf": 0.43,
+  "dd": 2699.9,
+  "secs": 61.9,
+  "trades": [
+   {
+    "date": "2025-12-10",
+    "symbol": "DRREDDY",
+    "side": "BUY",
+    "net": -238.14,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2025-12-31",
+    "symbol": "TATAMOTORS",
+    "side": "BUY",
+    "net": 241.87,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2025-12-31",
+    "symbol": "HDFCLIFE",
+    "side": "BUY",
+    "net": 3.48,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-01-08",
+    "symbol": "TATACONSUM",
+    "side": "SELL",
+    "net": -154.76,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-01-12",
+    "symbol": "INFY",
+    "side": "SELL",
+    "net": -245.32,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-01-27",
+    "symbol": "HCLTECH",
+    "side": "SELL",
+    "net": -238.28,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-02-06",
+    "symbol": "HDFCLIFE",
+    "side": "SELL",
+    "net": 339.95,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-02-09",
+    "symbol": "CHOLAFIN",
+    "side": "BUY",
+    "net": -11.81,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-02-12",
+    "symbol": "COALINDIA",
+    "side": "SELL",
+    "net": 81.38,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-02-13",
+    "symbol": "CHOLAFIN",
+    "side": "SELL",
+    "net": -238.96,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-02-24",
+    "symbol": "COALINDIA",
+    "side": "SELL",
+    "net": -243.73,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-04-29",
+    "symbol": "HCLTECH",
+    "side": "BUY",
+    "net": -140.98,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-04-29",
+    "symbol": "TATACONSUM",
+    "side": "BUY",
+    "net": 158.44,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-04",
+    "symbol": "CIPLA",
+    "side": "BUY",
+    "net": 54.72,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-11",
+    "symbol": "LT",
+    "side": "SELL",
+    "net": -224.48,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-05-25",
+    "symbol": "TECHM",
+    "side": "BUY",
+    "net": -155.46,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-07-16",
+    "symbol": "TATACONSUM",
+    "side": "BUY",
+    "net": -232.31,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-07-16",
+    "symbol": "TCS",
+    "side": "BUY",
+    "net": -184.12,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-07-27",
+    "symbol": "EICHERMOT",
+    "side": "BUY",
+    "net": 257.24,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-07-27",
+    "symbol": "HEROMOTOCO",
+    "side": "BUY",
+    "net": 53.03,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-08-05",
+    "symbol": "EICHERMOT",
+    "side": "BUY",
+    "net": -15.02,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-08-11",
+    "symbol": "TATAMOTORS",
+    "side": "SELL",
+    "net": -235.72,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-08-19",
+    "symbol": "NTPC",
+    "side": "SELL",
+    "net": -94.98,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-08-20",
+    "symbol": "CHOLAFIN",
+    "side": "BUY",
+    "net": -228.32,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-09-04",
+    "symbol": "ADANIPORTS",
+    "side": "BUY",
+    "net": -110.76,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-10-01",
+    "symbol": "COALINDIA",
+    "side": "SELL",
+    "net": -230.85,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-10-06",
+    "symbol": "DRREDDY",
+    "side": "BUY",
+    "net": -228.46,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-10-09",
+    "symbol": "SUNPHARMA",
+    "side": "BUY",
+    "net": -223.22,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-10-15",
+    "symbol": "NTPC",
+    "side": "BUY",
+    "net": -170.45,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-10-23",
+    "symbol": "SUNPHARMA",
+    "side": "SELL",
+    "net": -36.67,
+    "reason": "EOD_FLATTEN_1455"
+   }
+  ],
+  "symbols": [
+   "HDFCLIFE",
+   "HCLTECH",
+   "LT",
+   "TATASTEEL",
+   "TCS",
+   "COALINDIA",
+   "EICHERMOT",
+   "DRREDDY",
+   "TATAMOTORS",
+   "ASIANPAINT",
+   "SUNPHARMA",
+   "NTPC",
+   "ADANIPORTS",
+   "TECHM",
+   "TATACONSUM",
+   "ITC",
+   "INFY",
+   "CHOLAFIN",
+   "CIPLA",
+   "HEROMOTOCO"
+  ],
+  "overlap_with_radar": 5
+ },
+ {
+  "n": 26,
+  "wins": 10,
+  "net": -1023.99,
+  "gross": -333.6,
+  "charges": 690.39,
+  "pf": 0.85,
+  "dd": 1083.83,
+  "secs": 40.8,
+  "trades": [
+   {
+    "date": "2025-12-31",
+    "symbol": "HDFCLIFE",
+    "side": "BUY",
+    "net": 3.48,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-01-08",
+    "symbol": "APOLLOHOSP",
+    "side": "SELL",
+    "net": -61.85,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-01-08",
+    "symbol": "TATACONSUM",
+    "side": "SELL",
+    "net": -154.76,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-01-12",
+    "symbol": "INFY",
+    "side": "SELL",
+    "net": -245.32,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-01-27",
+    "symbol": "HCLTECH",
+    "side": "SELL",
+    "net": -238.28,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-02-06",
+    "symbol": "APOLLOHOSP",
+    "side": "SELL",
+    "net": -198.02,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-02-06",
+    "symbol": "HDFCLIFE",
+    "side": "SELL",
+    "net": 330.51,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-02-12",
+    "symbol": "COALINDIA",
+    "side": "SELL",
+    "net": 81.38,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-02-24",
+    "symbol": "COALINDIA",
+    "side": "SELL",
+    "net": -243.73,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-03-05",
+    "symbol": "ICICIBANK",
+    "side": "BUY",
+    "net": -232.94,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-03-13",
+    "symbol": "KOTAKBANK",
+    "side": "SELL",
+    "net": 96.5,
+    "reason": "FEE_LOCK_STOP"
+   },
+   {
+    "date": "2026-03-27",
+    "symbol": "HINDUNILVR",
+    "side": "SELL",
+    "net": 318.35,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-04-29",
+    "symbol": "HCLTECH",
+    "side": "BUY",
+    "net": -140.98,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-04-29",
+    "symbol": "TATACONSUM",
+    "side": "BUY",
+    "net": 164.1,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-05",
+    "symbol": "SBIN",
+    "side": "SELL",
+    "net": -243.8,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-05-08",
+    "symbol": "ONGC",
+    "side": "SELL",
+    "net": 14.89,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-25",
+    "symbol": "AXISBANK",
+    "side": "BUY",
+    "net": 72.3,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-25",
+    "symbol": "TECHM",
+    "side": "BUY",
+    "net": -155.46,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-06-29",
+    "symbol": "SBIN",
+    "side": "SELL",
+    "net": -14.41,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-07-16",
+    "symbol": "TATACONSUM",
+    "side": "BUY",
+    "net": -232.31,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-07-27",
+    "symbol": "EICHERMOT",
+    "side": "BUY",
+    "net": 257.24,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-08-05",
+    "symbol": "EICHERMOT",
+    "side": "BUY",
+    "net": -15.02,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-08-19",
+    "symbol": "NTPC",
+    "side": "SELL",
+    "net": -96.34,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-09-24",
+    "symbol": "ADANIENT",
+    "side": "SELL",
+    "net": 332.61,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-10-01",
+    "symbol": "COALINDIA",
+    "side": "SELL",
+    "net": -240.75,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-10-15",
+    "symbol": "NTPC",
+    "side": "BUY",
+    "net": -181.38,
+    "reason": "EOD_FLATTEN_1455"
+   }
+  ],
+  "symbols": [
+   "ADANIENT",
+   "COALINDIA",
+   "NTPC",
+   "HCLTECH",
+   "VEDL",
+   "SBIN",
+   "AXISBANK",
+   "ICICIBANK",
+   "KOTAKBANK",
+   "EICHERMOT",
+   "HINDUNILVR",
+   "ITC",
+   "TATACONSUM",
+   "HDFCLIFE",
+   "HDFCBANK",
+   "BAJAJ-AUTO",
+   "APOLLOHOSP",
+   "INFY",
+   "TECHM",
+   "ONGC"
+  ],
+  "overlap_with_radar": 8
+ },
+ {
+  "n": 29,
+  "wins": 11,
+  "net": -1739.56,
+  "gross": -967.7,
+  "charges": 771.86,
+  "pf": 0.62,
+  "dd": 1880.94,
+  "secs": 31.7,
+  "trades": [
+   {
+    "date": "2025-12-31",
+    "symbol": "SHRIRAMFIN",
+    "side": "BUY",
+    "net": 70.09,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2025-12-31",
+    "symbol": "HEROMOTOCO",
+    "side": "BUY",
+    "net": 39.63,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-01-08",
+    "symbol": "APOLLOHOSP",
+    "side": "SELL",
+    "net": -61.85,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-01-08",
+    "symbol": "TATACONSUM",
+    "side": "SELL",
+    "net": -154.76,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-01-12",
+    "symbol": "INFY",
+    "side": "SELL",
+    "net": -245.32,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-02-06",
+    "symbol": "APOLLOHOSP",
+    "side": "SELL",
+    "net": -198.02,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-02-09",
+    "symbol": "CHOLAFIN",
+    "side": "BUY",
+    "net": -11.81,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-02-12",
+    "symbol": "COALINDIA",
+    "side": "SELL",
+    "net": 81.38,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-02-13",
+    "symbol": "CHOLAFIN",
+    "side": "SELL",
+    "net": -238.96,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-02-24",
+    "symbol": "COALINDIA",
+    "side": "SELL",
+    "net": -239.52,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-02-24",
+    "symbol": "BEL",
+    "side": "SELL",
+    "net": -176.77,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-03-05",
+    "symbol": "ICICIBANK",
+    "side": "BUY",
+    "net": -232.94,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-04-24",
+    "symbol": "BAJAJFINSV",
+    "side": "SELL",
+    "net": -30.49,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-04-29",
+    "symbol": "TATACONSUM",
+    "side": "BUY",
+    "net": 158.44,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-04",
+    "symbol": "CIPLA",
+    "side": "BUY",
+    "net": 51.84,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-08",
+    "symbol": "ONGC",
+    "side": "SELL",
+    "net": 14.74,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-25",
+    "symbol": "AXISBANK",
+    "side": "BUY",
+    "net": 72.3,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-07-16",
+    "symbol": "TATACONSUM",
+    "side": "BUY",
+    "net": -232.31,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-07-16",
+    "symbol": "TCS",
+    "side": "BUY",
+    "net": -184.12,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-07-27",
+    "symbol": "EICHERMOT",
+    "side": "BUY",
+    "net": 257.24,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-07-27",
+    "symbol": "HEROMOTOCO",
+    "side": "BUY",
+    "net": 53.03,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-08-05",
+    "symbol": "EICHERMOT",
+    "side": "BUY",
+    "net": -15.02,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-08-19",
+    "symbol": "NTPC",
+    "side": "SELL",
+    "net": -94.98,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-08-20",
+    "symbol": "CHOLAFIN",
+    "side": "BUY",
+    "net": -228.32,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-09-09",
+    "symbol": "BAJFINANCE",
+    "side": "SELL",
+    "net": -224.72,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-09-24",
+    "symbol": "ADANIENT",
+    "side": "SELL",
+    "net": 332.61,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-10-01",
+    "symbol": "COALINDIA",
+    "side": "SELL",
+    "net": -234.15,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-10-09",
+    "symbol": "BAJAJFINSV",
+    "side": "BUY",
+    "net": 110.21,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-10-15",
+    "symbol": "NTPC",
+    "side": "BUY",
+    "net": -177.01,
+    "reason": "EOD_FLATTEN_1455"
+   }
+  ],
+  "symbols": [
+   "AXISBANK",
+   "BEL",
+   "INFY",
+   "SHRIRAMFIN",
+   "TATACONSUM",
+   "TCS",
+   "ONGC",
+   "ICICIBANK",
+   "MARUTI",
+   "BAJAJFINSV",
+   "CIPLA",
+   "COALINDIA",
+   "APOLLOHOSP",
+   "CHOLAFIN",
+   "BAJFINANCE",
+   "ASIANPAINT",
+   "ADANIENT",
+   "NTPC",
+   "HEROMOTOCO",
+   "EICHERMOT"
+  ],
+  "overlap_with_radar": 7
+ },
+ {
+  "n": 25,
+  "wins": 8,
+  "net": -1247.62,
+  "gross": -558.1,
+  "charges": 689.52,
+  "pf": 0.73,
+  "dd": 1609.95,
+  "secs": 31.9,
+  "trades": [
+   {
+    "date": "2025-12-10",
+    "symbol": "DRREDDY",
+    "side": "BUY",
+    "net": -238.14,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2025-12-18",
+    "symbol": "JSWSTEEL",
+    "side": "BUY",
+    "net": -141.77,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2025-12-31",
+    "symbol": "SHRIRAMFIN",
+    "side": "BUY",
+    "net": 70.09,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-01-08",
+    "symbol": "TATACONSUM",
+    "side": "SELL",
+    "net": -148.03,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-02-12",
+    "symbol": "TATAPOWER",
+    "side": "SELL",
+    "net": -242.46,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-02-24",
+    "symbol": "BEL",
+    "side": "SELL",
+    "net": -176.77,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-03-27",
+    "symbol": "HINDUNILVR",
+    "side": "SELL",
+    "net": 318.35,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-04-23",
+    "symbol": "TATAPOWER",
+    "side": "SELL",
+    "net": 93.88,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-04-24",
+    "symbol": "BAJAJFINSV",
+    "side": "SELL",
+    "net": -33.03,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-04-29",
+    "symbol": "TITAN",
+    "side": "BUY",
+    "net": -232.08,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-04-29",
+    "symbol": "TATACONSUM",
+    "side": "BUY",
+    "net": 164.1,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-04",
+    "symbol": "BRITANNIA",
+    "side": "BUY",
+    "net": -227.35,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-05-04",
+    "symbol": "HINDALCO",
+    "side": "BUY",
+    "net": -26.72,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-11",
+    "symbol": "LT",
+    "side": "SELL",
+    "net": -224.48,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-06-24",
+    "symbol": "M&M",
+    "side": "BUY",
+    "net": -3.98,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-07-06",
+    "symbol": "TATAPOWER",
+    "side": "BUY",
+    "net": -34.37,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-07-16",
+    "symbol": "TATACONSUM",
+    "side": "BUY",
+    "net": -232.31,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-07-16",
+    "symbol": "TCS",
+    "side": "BUY",
+    "net": -184.12,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-09-04",
+    "symbol": "ADANIPORTS",
+    "side": "BUY",
+    "net": -110.76,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-09-23",
+    "symbol": "HINDALCO",
+    "side": "BUY",
+    "net": 169.38,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-09-24",
+    "symbol": "ADANIENT",
+    "side": "SELL",
+    "net": 332.61,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-10-06",
+    "symbol": "DRREDDY",
+    "side": "BUY",
+    "net": -238.39,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-10-09",
+    "symbol": "BAJAJFINSV",
+    "side": "BUY",
+    "net": 110.21,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-10-12",
+    "symbol": "SBILIFE",
+    "side": "SELL",
+    "net": -26.76,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-10-16",
+    "symbol": "TATAPOWER",
+    "side": "BUY",
+    "net": 15.28,
+    "reason": "EOD_FLATTEN_1455"
+   }
+  ],
+  "symbols": [
+   "ADANIPORTS",
+   "TATACONSUM",
+   "ASIANPAINT",
+   "BRITANNIA",
+   "TCS",
+   "SHRIRAMFIN",
+   "DRREDDY",
+   "M&M",
+   "SBILIFE",
+   "LT",
+   "TITAN",
+   "VEDL",
+   "ADANIENT",
+   "HINDUNILVR",
+   "BEL",
+   "HINDALCO",
+   "BAJAJFINSV",
+   "TATAPOWER",
+   "JSWSTEEL",
+   "MARUTI"
+  ],
+  "overlap_with_radar": 6
+ },
+ {
+  "n": 22,
+  "wins": 9,
+  "net": -1020.22,
+  "gross": -402.35,
+  "charges": 617.87,
+  "pf": 0.79,
+  "dd": 1020.22,
+  "secs": 32.1,
+  "trades": [
+   {
+    "date": "2025-12-10",
+    "symbol": "DRREDDY",
+    "side": "BUY",
+    "net": -238.14,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2025-12-31",
+    "symbol": "SHRIRAMFIN",
+    "side": "BUY",
+    "net": 70.09,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-02-12",
+    "symbol": "TATAPOWER",
+    "side": "SELL",
+    "net": -246.31,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-02-12",
+    "symbol": "COALINDIA",
+    "side": "SELL",
+    "net": 82.83,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-02-24",
+    "symbol": "COALINDIA",
+    "side": "SELL",
+    "net": -243.73,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-03-13",
+    "symbol": "BPCL",
+    "side": "SELL",
+    "net": -241.23,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-03-25",
+    "symbol": "BHARTIARTL",
+    "side": "BUY",
+    "net": 89.64,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-03-27",
+    "symbol": "HINDUNILVR",
+    "side": "SELL",
+    "net": 318.35,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-04-23",
+    "symbol": "TATAPOWER",
+    "side": "SELL",
+    "net": 93.88,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-08",
+    "symbol": "ONGC",
+    "side": "SELL",
+    "net": 15.2,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-25",
+    "symbol": "TECHM",
+    "side": "BUY",
+    "net": -155.46,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-06-03",
+    "symbol": "BPCL",
+    "side": "SELL",
+    "net": -243.23,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-07-06",
+    "symbol": "TATAPOWER",
+    "side": "BUY",
+    "net": -34.82,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-07-27",
+    "symbol": "EICHERMOT",
+    "side": "BUY",
+    "net": 257.24,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-08-05",
+    "symbol": "EICHERMOT",
+    "side": "BUY",
+    "net": -22.53,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-09-04",
+    "symbol": "ADANIPORTS",
+    "side": "BUY",
+    "net": -110.76,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-09-24",
+    "symbol": "ADANIENT",
+    "side": "SELL",
+    "net": 332.61,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-10-01",
+    "symbol": "COALINDIA",
+    "side": "SELL",
+    "net": -244.04,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-10-06",
+    "symbol": "DRREDDY",
+    "side": "BUY",
+    "net": -238.39,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-10-09",
+    "symbol": "SUNPHARMA",
+    "side": "BUY",
+    "net": -238.11,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-10-16",
+    "symbol": "TATAPOWER",
+    "side": "BUY",
+    "net": 15.51,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-10-23",
+    "symbol": "SUNPHARMA",
+    "side": "SELL",
+    "net": -38.82,
+    "reason": "EOD_FLATTEN_1455"
+   }
+  ],
+  "symbols": [
+   "HDFCBANK",
+   "ADANIENT",
+   "ADANIPORTS",
+   "COALINDIA",
+   "RELIANCE",
+   "WIPRO",
+   "ONGC",
+   "TATAPOWER",
+   "SUNPHARMA",
+   "MARUTI",
+   "DRREDDY",
+   "SHRIRAMFIN",
+   "EICHERMOT",
+   "HINDUNILVR",
+   "BPCL",
+   "TECHM",
+   "BHARTIARTL",
+   "POWERGRID",
+   "NESTLEIND",
+   "ITC"
+  ],
+  "overlap_with_radar": 8
+ },
+ {
+  "n": 24,
+  "wins": 11,
+  "net": -65.15,
+  "gross": 597.35,
+  "charges": 662.5,
+  "pf": 1.39,
+  "dd": 1482.2,
+  "secs": 30.9,
+  "trades": [
+   {
+    "date": "2025-12-31",
+    "symbol": "TATAMOTORS",
+    "side": "BUY",
+    "net": 241.87,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2025-12-31",
+    "symbol": "HDFCLIFE",
+    "side": "BUY",
+    "net": 3.48,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-02-06",
+    "symbol": "HDFCLIFE",
+    "side": "SELL",
+    "net": 349.4,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-02-09",
+    "symbol": "TRENT",
+    "side": "BUY",
+    "net": 356.04,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-02-12",
+    "symbol": "TATAPOWER",
+    "side": "SELL",
+    "net": -257.86,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-02-24",
+    "symbol": "BEL",
+    "side": "SELL",
+    "net": -187.02,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-03-25",
+    "symbol": "BHARTIARTL",
+    "side": "BUY",
+    "net": 96.54,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-04-23",
+    "symbol": "TATAPOWER",
+    "side": "SELL",
+    "net": 98.66,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-04-24",
+    "symbol": "BAJAJFINSV",
+    "side": "SELL",
+    "net": -35.57,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-04-29",
+    "symbol": "TITAN",
+    "side": "BUY",
+    "net": -232.08,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-05-11",
+    "symbol": "LT",
+    "side": "SELL",
+    "net": -224.48,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-05-22",
+    "symbol": "INDUSINDBK",
+    "side": "BUY",
+    "net": -243.5,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-05-25",
+    "symbol": "AXISBANK",
+    "side": "BUY",
+    "net": 76.11,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-25",
+    "symbol": "TECHM",
+    "side": "BUY",
+    "net": -163.64,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-06-17",
+    "symbol": "INDUSINDBK",
+    "side": "BUY",
+    "net": -5.43,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-06-24",
+    "symbol": "M&M",
+    "side": "BUY",
+    "net": -4.55,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-07-06",
+    "symbol": "TATAPOWER",
+    "side": "BUY",
+    "net": -35.27,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-07-16",
+    "symbol": "TCS",
+    "side": "BUY",
+    "net": -184.12,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-07-27",
+    "symbol": "HEROMOTOCO",
+    "side": "BUY",
+    "net": 66.3,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-08-11",
+    "symbol": "TATAMOTORS",
+    "side": "SELL",
+    "net": -246.29,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-09-07",
+    "symbol": "TRENT",
+    "side": "SELL",
+    "net": 361.31,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-10-09",
+    "symbol": "BAJAJFINSV",
+    "side": "BUY",
+    "net": 117.55,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-10-12",
+    "symbol": "SBILIFE",
+    "side": "SELL",
+    "net": -28.55,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-10-16",
+    "symbol": "TATAPOWER",
+    "side": "BUY",
+    "net": 15.95,
+    "reason": "EOD_FLATTEN_1455"
+   }
+  ],
+  "symbols": [
+   "MARUTI",
+   "TCS",
+   "M&M",
+   "TECHM",
+   "BAJAJFINSV",
+   "TATASTEEL",
+   "HEROMOTOCO",
+   "SBILIFE",
+   "TRENT",
+   "BEL",
+   "TATAMOTORS",
+   "TITAN",
+   "HDFCLIFE",
+   "TATAPOWER",
+   "NESTLEIND",
+   "AXISBANK",
+   "BHARTIARTL",
+   "ASIANPAINT",
+   "LT",
+   "INDUSINDBK"
+  ],
+  "overlap_with_radar": 9
+ },
+ {
+  "n": 21,
+  "wins": 7,
+  "net": -1420.24,
+  "gross": -879.3,
+  "charges": 540.94,
+  "pf": 0.53,
+  "dd": 1420.24,
+  "secs": 31.5,
+  "trades": [
+   {
+    "date": "2025-12-10",
+    "symbol": "DRREDDY",
+    "side": "BUY",
+    "net": -238.14,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2025-12-31",
+    "symbol": "SHRIRAMFIN",
+    "side": "BUY",
+    "net": 70.09,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2025-12-31",
+    "symbol": "HEROMOTOCO",
+    "side": "BUY",
+    "net": 39.63,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-01-08",
+    "symbol": "APOLLOHOSP",
+    "side": "SELL",
+    "net": -61.85,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-01-27",
+    "symbol": "HCLTECH",
+    "side": "SELL",
+    "net": -238.28,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-02-06",
+    "symbol": "APOLLOHOSP",
+    "side": "SELL",
+    "net": -198.02,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-02-09",
+    "symbol": "ULTRACEMCO",
+    "side": "BUY",
+    "net": 155.62,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-03-05",
+    "symbol": "ICICIBANK",
+    "side": "BUY",
+    "net": -232.94,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-03-25",
+    "symbol": "BHARTIARTL",
+    "side": "BUY",
+    "net": 89.64,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-03-27",
+    "symbol": "HINDUNILVR",
+    "side": "SELL",
+    "net": 318.35,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-04-29",
+    "symbol": "HCLTECH",
+    "side": "BUY",
+    "net": -140.98,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-04",
+    "symbol": "CIPLA",
+    "side": "BUY",
+    "net": 54.72,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-05",
+    "symbol": "SBIN",
+    "side": "SELL",
+    "net": -243.8,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-05-22",
+    "symbol": "INDUSINDBK",
+    "side": "BUY",
+    "net": -243.5,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-05-25",
+    "symbol": "INDUSINDBK",
+    "side": "BUY",
+    "net": -240.97,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-06-17",
+    "symbol": "INDUSINDBK",
+    "side": "BUY",
+    "net": -5.23,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-06-24",
+    "symbol": "M&M",
+    "side": "BUY",
+    "net": -3.98,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-06-29",
+    "symbol": "SBIN",
+    "side": "SELL",
+    "net": -14.41,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-07-27",
+    "symbol": "HEROMOTOCO",
+    "side": "BUY",
+    "net": 53.03,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-09-04",
+    "symbol": "ADANIPORTS",
+    "side": "BUY",
+    "net": -110.76,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-10-06",
+    "symbol": "DRREDDY",
+    "side": "BUY",
+    "net": -228.46,
+    "reason": "STOP_LOSS"
+   }
+  ],
+  "symbols": [
+   "INDUSINDBK",
+   "VEDL",
+   "DRREDDY",
+   "HEROMOTOCO",
+   "HDFCBANK",
+   "SBIN",
+   "CIPLA",
+   "BAJAJ-AUTO",
+   "ULTRACEMCO",
+   "M&M",
+   "POWERGRID",
+   "SHRIRAMFIN",
+   "ICICIBANK",
+   "TATASTEEL",
+   "HCLTECH",
+   "HINDUNILVR",
+   "WIPRO",
+   "APOLLOHOSP",
+   "ADANIPORTS",
+   "BHARTIARTL"
+  ],
+  "overlap_with_radar": 7
+ },
+ {
+  "n": 27,
+  "wins": 8,
+  "net": -2161.82,
+  "gross": -1435.85,
+  "charges": 725.97,
+  "pf": 0.44,
+  "dd": 2570.02,
+  "secs": 32.1,
+  "trades": [
+   {
+    "date": "2025-12-31",
+    "symbol": "SHRIRAMFIN",
+    "side": "BUY",
+    "net": 70.09,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-01-27",
+    "symbol": "HCLTECH",
+    "side": "SELL",
+    "net": -238.28,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-02-09",
+    "symbol": "CHOLAFIN",
+    "side": "BUY",
+    "net": -12.55,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-02-12",
+    "symbol": "TATAPOWER",
+    "side": "SELL",
+    "net": -246.31,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-02-13",
+    "symbol": "CHOLAFIN",
+    "side": "SELL",
+    "net": -238.96,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-02-24",
+    "symbol": "BEL",
+    "side": "SELL",
+    "net": -176.77,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-03-05",
+    "symbol": "ICICIBANK",
+    "side": "BUY",
+    "net": -232.94,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-03-13",
+    "symbol": "BPCL",
+    "side": "SELL",
+    "net": -238.15,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-03-25",
+    "symbol": "BHARTIARTL",
+    "side": "BUY",
+    "net": 89.64,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-04-23",
+    "symbol": "TATAPOWER",
+    "side": "SELL",
+    "net": 90.71,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-04-29",
+    "symbol": "TITAN",
+    "side": "BUY",
+    "net": -232.08,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-04-29",
+    "symbol": "HCLTECH",
+    "side": "BUY",
+    "net": -133.15,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-04",
+    "symbol": "HINDALCO",
+    "side": "BUY",
+    "net": -25.51,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-05",
+    "symbol": "SBIN",
+    "side": "SELL",
+    "net": -234.42,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-05-08",
+    "symbol": "ONGC",
+    "side": "SELL",
+    "net": 14.29,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-25",
+    "symbol": "AXISBANK",
+    "side": "BUY",
+    "net": 72.3,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-06-03",
+    "symbol": "BPCL",
+    "side": "SELL",
+    "net": -231.78,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-06-24",
+    "symbol": "M&M",
+    "side": "BUY",
+    "net": -3.98,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-06-29",
+    "symbol": "SBIN",
+    "side": "SELL",
+    "net": -13.76,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-07-06",
+    "symbol": "TATAPOWER",
+    "side": "BUY",
+    "net": -33.01,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-08-19",
+    "symbol": "NTPC",
+    "side": "SELL",
+    "net": -92.27,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-08-20",
+    "symbol": "CHOLAFIN",
+    "side": "BUY",
+    "net": -228.32,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-09-09",
+    "symbol": "BAJFINANCE",
+    "side": "SELL",
+    "net": -224.72,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-09-23",
+    "symbol": "HINDALCO",
+    "side": "BUY",
+    "net": 163.54,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-09-24",
+    "symbol": "ADANIENT",
+    "side": "SELL",
+    "net": 332.61,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-10-15",
+    "symbol": "NTPC",
+    "side": "BUY",
+    "net": -172.64,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-10-16",
+    "symbol": "TATAPOWER",
+    "side": "BUY",
+    "net": 14.6,
+    "reason": "EOD_FLATTEN_1455"
+   }
+  ],
+  "symbols": [
+   "SHRIRAMFIN",
+   "CHOLAFIN",
+   "ICICIBANK",
+   "HCLTECH",
+   "HINDALCO",
+   "ONGC",
+   "BAJAJ-AUTO",
+   "ADANIENT",
+   "POWERGRID",
+   "SBIN",
+   "TATASTEEL",
+   "BPCL",
+   "NTPC",
+   "TATAPOWER",
+   "M&M",
+   "BHARTIARTL",
+   "TITAN",
+   "AXISBANK",
+   "BAJFINANCE",
+   "BEL"
+  ],
+  "overlap_with_radar": 8
+ },
+ {
+  "n": 26,
+  "wins": 9,
+  "net": -1483.72,
+  "gross": -779.75,
+  "charges": 703.97,
+  "pf": 0.67,
+  "dd": 1845.47,
+  "secs": 37.0,
+  "trades": [
+   {
+    "date": "2025-12-10",
+    "symbol": "DRREDDY",
+    "side": "BUY",
+    "net": -238.14,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2025-12-18",
+    "symbol": "JSWSTEEL",
+    "side": "BUY",
+    "net": -141.77,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2025-12-31",
+    "symbol": "SHRIRAMFIN",
+    "side": "BUY",
+    "net": 70.09,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-01-08",
+    "symbol": "TATACONSUM",
+    "side": "SELL",
+    "net": -148.03,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-01-12",
+    "symbol": "INFY",
+    "side": "SELL",
+    "net": -245.32,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-02-12",
+    "symbol": "COALINDIA",
+    "side": "SELL",
+    "net": 79.93,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-02-24",
+    "symbol": "COALINDIA",
+    "side": "SELL",
+    "net": -243.73,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-02-24",
+    "symbol": "BEL",
+    "side": "SELL",
+    "net": -176.77,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-03-13",
+    "symbol": "BPCL",
+    "side": "SELL",
+    "net": -238.15,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-03-13",
+    "symbol": "KOTAKBANK",
+    "side": "SELL",
+    "net": 94.99,
+    "reason": "FEE_LOCK_STOP"
+   },
+   {
+    "date": "2026-03-25",
+    "symbol": "BHARTIARTL",
+    "side": "BUY",
+    "net": 89.64,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-04-24",
+    "symbol": "BAJAJFINSV",
+    "side": "SELL",
+    "net": -33.03,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-04-29",
+    "symbol": "TATACONSUM",
+    "side": "BUY",
+    "net": 158.44,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-04",
+    "symbol": "HINDALCO",
+    "side": "BUY",
+    "net": -26.72,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-11",
+    "symbol": "LT",
+    "side": "SELL",
+    "net": -224.48,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-05-25",
+    "symbol": "TECHM",
+    "side": "BUY",
+    "net": -155.46,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-06-03",
+    "symbol": "BPCL",
+    "side": "SELL",
+    "net": -234.65,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-07-16",
+    "symbol": "TATACONSUM",
+    "side": "BUY",
+    "net": -232.31,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-07-27",
+    "symbol": "EICHERMOT",
+    "side": "BUY",
+    "net": 257.24,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-08-05",
+    "symbol": "EICHERMOT",
+    "side": "BUY",
+    "net": -15.02,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-09-23",
+    "symbol": "HINDALCO",
+    "side": "BUY",
+    "net": 169.38,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-09-24",
+    "symbol": "ADANIENT",
+    "side": "SELL",
+    "net": 332.61,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-10-01",
+    "symbol": "COALINDIA",
+    "side": "SELL",
+    "net": -237.45,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-10-06",
+    "symbol": "DRREDDY",
+    "side": "BUY",
+    "net": -228.46,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-10-09",
+    "symbol": "BAJAJFINSV",
+    "side": "BUY",
+    "net": 110.21,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-10-12",
+    "symbol": "SBILIFE",
+    "side": "SELL",
+    "net": -26.76,
+    "reason": "EOD_FLATTEN_1455"
+   }
+  ],
+  "symbols": [
+   "RELIANCE",
+   "INFY",
+   "ASIANPAINT",
+   "LT",
+   "EICHERMOT",
+   "SHRIRAMFIN",
+   "VEDL",
+   "ADANIENT",
+   "KOTAKBANK",
+   "TATACONSUM",
+   "SBILIFE",
+   "DRREDDY",
+   "BAJAJFINSV",
+   "BEL",
+   "JSWSTEEL",
+   "BPCL",
+   "HINDALCO",
+   "TECHM",
+   "BHARTIARTL",
+   "COALINDIA"
+  ],
+  "overlap_with_radar": 7
+ },
+ {
+  "n": 25,
+  "wins": 9,
+  "net": -1988.66,
+  "gross": -1305.8,
+  "charges": 682.86,
+  "pf": 0.44,
+  "dd": 2084.52,
+  "secs": 39.5,
+  "trades": [
+   {
+    "date": "2025-12-10",
+    "symbol": "DRREDDY",
+    "side": "BUY",
+    "net": -238.14,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2025-12-18",
+    "symbol": "JSWSTEEL",
+    "side": "BUY",
+    "net": -141.77,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2025-12-31",
+    "symbol": "HDFCLIFE",
+    "side": "BUY",
+    "net": 3.48,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2025-12-31",
+    "symbol": "HEROMOTOCO",
+    "side": "BUY",
+    "net": 39.63,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-02-06",
+    "symbol": "HDFCLIFE",
+    "side": "SELL",
+    "net": 339.95,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-02-09",
+    "symbol": "CHOLAFIN",
+    "side": "BUY",
+    "net": -12.55,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-02-12",
+    "symbol": "TATAPOWER",
+    "side": "SELL",
+    "net": -246.31,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-02-12",
+    "symbol": "COALINDIA",
+    "side": "SELL",
+    "net": 82.83,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-02-13",
+    "symbol": "CHOLAFIN",
+    "side": "SELL",
+    "net": -238.96,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-02-24",
+    "symbol": "COALINDIA",
+    "side": "SELL",
+    "net": -243.73,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-02-24",
+    "symbol": "BEL",
+    "side": "SELL",
+    "net": -179.34,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-03-05",
+    "symbol": "ICICIBANK",
+    "side": "BUY",
+    "net": -232.94,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-04-23",
+    "symbol": "TATAPOWER",
+    "side": "SELL",
+    "net": 92.29,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-04-24",
+    "symbol": "BAJAJFINSV",
+    "side": "SELL",
+    "net": -33.03,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-04-29",
+    "symbol": "TITAN",
+    "side": "BUY",
+    "net": -232.08,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-05-04",
+    "symbol": "CIPLA",
+    "side": "BUY",
+    "net": 51.84,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-11",
+    "symbol": "LT",
+    "side": "SELL",
+    "net": -224.48,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-07-06",
+    "symbol": "TATAPOWER",
+    "side": "BUY",
+    "net": -33.46,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-07-27",
+    "symbol": "HEROMOTOCO",
+    "side": "BUY",
+    "net": 53.03,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-08-20",
+    "symbol": "CHOLAFIN",
+    "side": "BUY",
+    "net": -228.32,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-10-01",
+    "symbol": "COALINDIA",
+    "side": "SELL",
+    "net": -230.85,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-10-06",
+    "symbol": "DRREDDY",
+    "side": "BUY",
+    "net": -228.46,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-10-09",
+    "symbol": "BAJAJFINSV",
+    "side": "BUY",
+    "net": 102.86,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-10-12",
+    "symbol": "SBILIFE",
+    "side": "SELL",
+    "net": -24.98,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-10-16",
+    "symbol": "TATAPOWER",
+    "side": "BUY",
+    "net": 14.83,
+    "reason": "EOD_FLATTEN_1455"
+   }
+  ],
+  "symbols": [
+   "CHOLAFIN",
+   "HDFCBANK",
+   "BEL",
+   "ICICIBANK",
+   "TATAPOWER",
+   "MARUTI",
+   "BAJAJFINSV",
+   "SHRIRAMFIN",
+   "LT",
+   "JSWSTEEL",
+   "HDFCLIFE",
+   "COALINDIA",
+   "HEROMOTOCO",
+   "TITAN",
+   "VEDL",
+   "NESTLEIND",
+   "RELIANCE",
+   "DRREDDY",
+   "CIPLA",
+   "SBILIFE"
+  ],
+  "overlap_with_radar": 8
+ },
+ {
+  "n": 31,
+  "wins": 10,
+  "net": -1669.17,
+  "gross": -874.5,
+  "charges": 794.67,
+  "pf": 0.72,
+  "dd": 1784.32,
+  "secs": 38.7,
+  "trades": [
+   {
+    "date": "2025-12-18",
+    "symbol": "JSWSTEEL",
+    "side": "BUY",
+    "net": -141.77,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2025-12-31",
+    "symbol": "TATAMOTORS",
+    "side": "BUY",
+    "net": 241.87,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-01-08",
+    "symbol": "APOLLOHOSP",
+    "side": "SELL",
+    "net": -61.85,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-01-12",
+    "symbol": "INFY",
+    "side": "SELL",
+    "net": -245.32,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-01-27",
+    "symbol": "HCLTECH",
+    "side": "SELL",
+    "net": -238.28,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-02-06",
+    "symbol": "APOLLOHOSP",
+    "side": "SELL",
+    "net": -198.02,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-02-09",
+    "symbol": "TRENT",
+    "side": "BUY",
+    "net": 356.04,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-02-09",
+    "symbol": "ULTRACEMCO",
+    "side": "BUY",
+    "net": 155.62,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-02-12",
+    "symbol": "TATAPOWER",
+    "side": "SELL",
+    "net": -246.31,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-02-12",
+    "symbol": "COALINDIA",
+    "side": "SELL",
+    "net": 82.83,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-02-24",
+    "symbol": "COALINDIA",
+    "side": "SELL",
+    "net": -243.73,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-03-13",
+    "symbol": "BPCL",
+    "side": "SELL",
+    "net": -244.33,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-03-27",
+    "symbol": "HINDUNILVR",
+    "side": "SELL",
+    "net": 318.35,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-04-23",
+    "symbol": "TATAPOWER",
+    "side": "SELL",
+    "net": 93.88,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-04-29",
+    "symbol": "HCLTECH",
+    "side": "BUY",
+    "net": -140.98,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-05",
+    "symbol": "SBIN",
+    "side": "SELL",
+    "net": -243.8,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-05-11",
+    "symbol": "LT",
+    "side": "SELL",
+    "net": -224.48,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-05-25",
+    "symbol": "AXISBANK",
+    "side": "BUY",
+    "net": 72.3,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-06-03",
+    "symbol": "BPCL",
+    "side": "SELL",
+    "net": -240.37,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-06-29",
+    "symbol": "SBIN",
+    "side": "SELL",
+    "net": -14.41,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-07-06",
+    "symbol": "TATAPOWER",
+    "side": "BUY",
+    "net": -33.92,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-07-27",
+    "symbol": "EICHERMOT",
+    "side": "BUY",
+    "net": 257.24,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-08-05",
+    "symbol": "EICHERMOT",
+    "side": "BUY",
+    "net": -15.02,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-08-11",
+    "symbol": "TATAMOTORS",
+    "side": "SELL",
+    "net": -239.24,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-08-19",
+    "symbol": "NTPC",
+    "side": "SELL",
+    "net": -94.98,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-09-04",
+    "symbol": "ADANIPORTS",
+    "side": "BUY",
+    "net": -110.76,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-09-07",
+    "symbol": "TRENT",
+    "side": "SELL",
+    "net": 361.31,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-09-09",
+    "symbol": "BAJFINANCE",
+    "side": "SELL",
+    "net": -234.93,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-10-01",
+    "symbol": "COALINDIA",
+    "side": "SELL",
+    "net": -234.15,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-10-15",
+    "symbol": "NTPC",
+    "side": "BUY",
+    "net": -177.01,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-10-16",
+    "symbol": "TATAPOWER",
+    "side": "BUY",
+    "net": 15.05,
+    "reason": "EOD_FLATTEN_1455"
+   }
+  ],
+  "symbols": [
+   "BAJFINANCE",
+   "ULTRACEMCO",
+   "COALINDIA",
+   "BPCL",
+   "SBIN",
+   "TATASTEEL",
+   "EICHERMOT",
+   "LT",
+   "APOLLOHOSP",
+   "TRENT",
+   "ADANIPORTS",
+   "AXISBANK",
+   "TATAMOTORS",
+   "TATAPOWER",
+   "RELIANCE",
+   "NTPC",
+   "HINDUNILVR",
+   "INFY",
+   "JSWSTEEL",
+   "HCLTECH"
+  ],
+  "overlap_with_radar": 7
+ },
+ {
+  "n": 23,
+  "wins": 4,
+  "net": -1963.32,
+  "gross": -1360.8,
+  "charges": 602.52,
+  "pf": 0.35,
+  "dd": 1977.17,
+  "secs": 36.5,
+  "trades": [
+   {
+    "date": "2025-12-18",
+    "symbol": "JSWSTEEL",
+    "side": "BUY",
+    "net": -141.77,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-02-09",
+    "symbol": "ULTRACEMCO",
+    "side": "BUY",
+    "net": 155.62,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-02-09",
+    "symbol": "CHOLAFIN",
+    "side": "BUY",
+    "net": -12.55,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-02-13",
+    "symbol": "CHOLAFIN",
+    "side": "SELL",
+    "net": -238.96,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-02-24",
+    "symbol": "BEL",
+    "side": "SELL",
+    "net": -179.34,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-03-05",
+    "symbol": "ICICIBANK",
+    "side": "BUY",
+    "net": -232.94,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-04-24",
+    "symbol": "BAJAJFINSV",
+    "side": "SELL",
+    "net": -33.03,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-04",
+    "symbol": "BRITANNIA",
+    "side": "BUY",
+    "net": -227.35,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-05-04",
+    "symbol": "CIPLA",
+    "side": "BUY",
+    "net": 54.72,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-05-22",
+    "symbol": "INDUSINDBK",
+    "side": "BUY",
+    "net": -234.48,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-05-25",
+    "symbol": "INDUSINDBK",
+    "side": "BUY",
+    "net": -233.89,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-05-25",
+    "symbol": "TECHM",
+    "side": "BUY",
+    "net": -155.46,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-06-17",
+    "symbol": "INDUSINDBK",
+    "side": "BUY",
+    "net": -5.23,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-06-24",
+    "symbol": "M&M",
+    "side": "BUY",
+    "net": -3.98,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-07-16",
+    "symbol": "TCS",
+    "side": "BUY",
+    "net": -184.12,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-07-27",
+    "symbol": "EICHERMOT",
+    "side": "BUY",
+    "net": 257.24,
+    "reason": "TARGET_HIT"
+   },
+   {
+    "date": "2026-08-05",
+    "symbol": "EICHERMOT",
+    "side": "BUY",
+    "net": -15.02,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-08-19",
+    "symbol": "NTPC",
+    "side": "SELL",
+    "net": -94.98,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-08-20",
+    "symbol": "CHOLAFIN",
+    "side": "BUY",
+    "net": -228.32,
+    "reason": "STOP_LOSS"
+   },
+   {
+    "date": "2026-09-04",
+    "symbol": "ADANIPORTS",
+    "side": "BUY",
+    "net": -110.76,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-10-09",
+    "symbol": "BAJAJFINSV",
+    "side": "BUY",
+    "net": 102.86,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-10-12",
+    "symbol": "SBILIFE",
+    "side": "SELL",
+    "net": -26.76,
+    "reason": "EOD_FLATTEN_1455"
+   },
+   {
+    "date": "2026-10-15",
+    "symbol": "NTPC",
+    "side": "BUY",
+    "net": -174.82,
+    "reason": "EOD_FLATTEN_1455"
+   }
+  ],
+  "symbols": [
+   "ICICIBANK",
+   "EICHERMOT",
+   "BRITANNIA",
+   "TECHM",
+   "INDUSINDBK",
+   "TCS",
+   "VEDL",
+   "HDFCBANK",
+   "JSWSTEEL",
+   "BAJAJFINSV",
+   "CIPLA",
+   "NESTLEIND",
+   "BEL",
+   "ULTRACEMCO",
+   "NTPC",
+   "M&M",
+   "ADANIPORTS",
+   "SBILIFE",
+   "ASIANPAINT",
+   "CHOLAFIN"
+  ],
+  "overlap_with_radar": 6
+ }
+]

@@ -48,38 +48,34 @@ def test_kite_adapter_dynamic_variety_selection():
         assert adapter.get_dynamic_variety("regular") == "regular"  # explicit override
 
 
-def test_kite_adapter_order_placement_retry_on_variety_mismatch():
+def test_kite_adapter_never_falls_back_to_amo_on_regular_rejection():
+    """A rejected regular order must surface the error; it must never be re-sent as an AMO."""
+    adapter = KiteAdapter(api_key="test_key", access_token="test_tok", live_enabled=True)
+    mock_kite = MagicMock()
+    adapter._kite = mock_kite
+    mock_kite.place_order.side_effect = Exception("Your order could not be converted to a After Market Order (AMO).")
+
+    req = OrderRequest(symbol="IDEA", side=Side.BUY, quantity=1, product=Product.MIS,
+                       order_type=OrderType.LIMIT, price=12.55)
+    with patch("apex3.broker.kite_adapter.is_nse_market_hours", return_value=True):
+        with pytest.raises(Exception):
+            adapter.place_order(req)
+    assert mock_kite.place_order.call_count == 1
+    assert mock_kite.place_order.call_args_list[0][1]["variety"] == "regular"
+
+
+def test_kite_adapter_blocks_implicit_amo_outside_market_hours():
+    """Outside market hours an intraday order must be refused, not parked as an AMO for tomorrow."""
     adapter = KiteAdapter(api_key="test_key", access_token="test_tok", live_enabled=True)
     mock_kite = MagicMock()
     adapter._kite = mock_kite
 
-    # Simulate Kite throwing error when regular variety sent outside hours
-    first_call = True
-    def mock_place(**kwargs):
-        nonlocal first_call
-        if kwargs.get("variety") == "regular" and first_call:
-            first_call = False
-            raise Exception("Your order could not be converted to a After Market Order (AMO).")
-        return "261106000001"
-
-    mock_kite.place_order.side_effect = mock_place
-
-    with patch("apex3.broker.kite_adapter.is_nse_market_hours", return_value=True):
-        req = OrderRequest(
-            symbol="IDEA",
-            side=Side.BUY,
-            quantity=1,
-            product=Product.CNC,
-            order_type=OrderType.LIMIT,
-            price=12.55,
-        )
-        order_id = adapter.place_order(req)
-        assert order_id == "261106000001"
-        assert mock_kite.place_order.call_count == 2
-        # Verify second call used fallback 'amo'
-        second_kwargs = mock_kite.place_order.call_args_list[1][1]
-        assert second_kwargs["variety"] == "amo"
-        assert adapter._order_variety_cache["261106000001"] == "amo"
+    req = OrderRequest(symbol="IDEA", side=Side.BUY, quantity=1, product=Product.MIS,
+                       order_type=OrderType.LIMIT, price=12.55)
+    with patch("apex3.broker.kite_adapter.is_nse_market_hours", return_value=False):
+        with pytest.raises(ValueError, match="OUTSIDE_MARKET_HOURS_BLOCK"):
+            adapter.place_order(req)
+    assert mock_kite.place_order.call_count == 0
 
 
 def test_all_20_radar_stocks_have_angel_tokens():
