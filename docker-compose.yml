@@ -13,6 +13,8 @@ services:
       - PYTHONUNBUFFERED=1
     ports:
       - "127.0.0.1:5000:5000"
+    networks:
+      - apex-net
     volumes:
       - ./.env:/app/.env
       - ./apex3:/app/apex3
@@ -45,6 +47,8 @@ services:
     ports:
       - "80:80"
       - "443:443"
+    networks:
+      - apex-net
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
@@ -53,3 +57,11 @@ services:
 volumes:
   caddy_data:
   caddy_config:
+
+# Shared by the equity, options and MCX stacks so this one HTTPS proxy can reach all three
+# dashboards. Create it once on the VM:  docker network create apex-net
+# (deploy_cloud.sh does this automatically).
+networks:
+  apex-net:
+    external: true
+    name: apex-net

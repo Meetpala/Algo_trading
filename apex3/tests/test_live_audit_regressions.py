@@ -112,3 +112,41 @@ def test_journal_write_failure_never_raises(tmp_path):
     journal = Journal(db_path=str(tmp_path / "closed.db"))
     journal._get_conn().execute("DROP TABLE events")
     assert journal.log_event("AFTER_DROP") is None
+
+
+# --- shared funds: first come, first served ------------------------------------------------
+
+def _size_with_free_cash(free_cash: float):
+    from apex3.config import LimitsConfig, RiskConfig
+    from apex3.models import InstrumentInfo, MarginInfo, Side
+    from apex3.strategy.sizer import size_position
+
+    return size_position(
+        symbol="RELIANCE", side=Side.BUY, entry_price=1300.0, stop_price=1290.0,
+        num_qualified_symbols=1,
+        # The account is worth Rs 1,00,000; `free_cash` is what the other bots have left unused.
+        margin_info=MarginInfo(equity_available=free_cash, equity_used=100000.0 - free_cash, net_value=100000.0),
+        instrument=InstrumentInfo(symbol="RELIANCE", tick_size=0.05, lot_size=1),
+        limits_config=LimitsConfig(max_symbols=2, max_leverage=4.0, min_accepted_leverage=4.0, safety_reserve_pct=5.0),
+        risk_config=RiskConfig(risk_per_trade_pct=1.0, max_combined_open_risk_pct=2.0,
+                               daily_loss_limit_pct=2.0, slippage_allowance_pct=0.0),
+    )
+
+
+def test_funds_held_by_another_bot_block_the_entry_without_error():
+    """Another bot got there first: no order is sized, and nothing is raised or halted."""
+    busy = _size_with_free_cash(0.0)
+    assert busy.is_valid is False and busy.quantity == 0
+    assert busy.rejection_code == "INSUFFICIENT_MARGIN"
+
+
+def test_funds_released_by_another_bot_are_usable_on_the_next_signal():
+    freed = _size_with_free_cash(100000.0)
+    assert freed.is_valid is True and freed.quantity > 0
+
+
+def test_order_never_exceeds_the_cash_that_is_actually_free():
+    """With only part of the pool free, the order is sized to fit inside it (4x MIS leverage)."""
+    partial = _size_with_free_cash(8000.0)
+    if partial.is_valid:
+        assert partial.quantity * 1300.0 / 4.0 <= 8000.0

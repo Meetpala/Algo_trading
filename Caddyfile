@@ -2,3 +2,13 @@
     reverse_proxy apex3:5000
 }
 
+# Options and MCX bots run as their own containers on the same VM (network apex-net).
+# sslip.io resolves any prefix of the IP name, so each bot gets its own HTTPS address.
+# If a bot is not running, only its own address returns 502.
+opt.34-14-147-10.sslip.io {
+    reverse_proxy apex-options-engine:5000
+}
+
+mcx.34-14-147-10.sslip.io {
+    reverse_proxy apex-mcx-engine:5000
+}

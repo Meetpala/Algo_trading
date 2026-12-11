@@ -116,6 +116,7 @@ EOF
 fi
 
 echo "[6/6] Building and launching APEX-3 Docker container..."
+sudo docker network inspect apex-net >/dev/null 2>&1 || sudo docker network create apex-net
 sudo env "APEX3_MODE=$APEX3_MODE" docker compose build
 sudo env "APEX3_MODE=$APEX3_MODE" docker compose up -d
 
