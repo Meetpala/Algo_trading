@@ -48,7 +48,7 @@ regime_filter:
 signal_gates:
   rs_lookback_bars: 20                # 20-bar Relative Strength vs NIFTY 50
   volume_avg_bars: 20                 # 20-bar Volume SMA
-  min_volume_surge_ratio: 1.70        # Gate 5: >= 1.70x institutional volume confirmation
+  min_volume_surge_ratio: 1.50        # Gate 5: >= 1.50x volume confirmation (reduced from 1.70x — IMP-4)
   max_or_width_pct: 0.0125            # Gate 4A/9A: Max 1.25% Opening Range width cap
   max_spread_bps: 4.0                 # Gate 6: Tightened from 8 bps to 4 bps for zero-slippage fills
   min_circuit_distance_pct: 0.020     # Gate 7: >= 2.0% away from upper/lower circuit
@@ -92,6 +92,8 @@ radar:
     - "KOTAKBANK"
     - "BAJAJFINSV"
     - "AXISBANK"
+    - "SBIN"           # Added IMP-3: highest 5m volume on NSE, MIS eligible, NIFTY 50
+    - "ICICIBANK"      # Added IMP-3: second highest volume, tight spread, strong RS signals
 
   # Tier 2: Extended Liquid Multi-Sector Watchlist (Conditional on Live Regime, Signal & Execution Filters)
   enable_extended_radar: true

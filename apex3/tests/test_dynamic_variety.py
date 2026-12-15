@@ -81,7 +81,7 @@ def test_kite_adapter_blocks_implicit_amo_outside_market_hours():
 def test_all_20_radar_stocks_have_angel_tokens():
     cfg = load_config()
     radar = build_active_radar(cfg.raw_dict)
-    assert len(radar) == 20
+    assert len(radar) >= 20, f"Radar should have at least 20 symbols, got {len(radar)}"
     for sym in radar:
         tok = DEFAULT_ANGEL_TOKENS.get(sym, "")
         assert tok != "", f"Missing Angel One NSE token for radar stock: {sym}"
