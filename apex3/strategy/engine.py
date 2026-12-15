@@ -1815,11 +1815,15 @@ class StrategyEngine:
             return decisions
 
         # Dynamic runtime equity & slot scaling from live broker balance
-        raw_net = getattr(margin_info, "net_value", 0.0)
+        # Use max(net_value, equity_available) so the full Zerodha balance is always
+        # used — whichever field is higher at this moment drives slots and quantity.
+        raw_net   = getattr(margin_info, "net_value",        0.0)
         raw_avail = getattr(margin_info, "equity_available", 0.0)
-        net_val = float(raw_net) if isinstance(raw_net, (int, float)) and not isinstance(raw_net, bool) else 0.0
+        net_val   = float(raw_net)   if isinstance(raw_net,   (int, float)) and not isinstance(raw_net,   bool) else 0.0
         avail_val = float(raw_avail) if isinstance(raw_avail, (int, float)) and not isinstance(raw_avail, bool) else 0.0
-        live_equity_base = net_val if net_val > 0 else avail_val
+        live_equity_base = max(net_val, avail_val)
+        if live_equity_base <= 0:
+            live_equity_base = net_val if net_val > 0 else avail_val
         min_live_cap = float(getattr(self.config.limits, "min_live_capital_inr", 15000.0))
         two_slot_thresh = float(getattr(self.config.limits, "two_slot_capital_threshold_inr", 25000.0))
         configured_slots = int(getattr(self.config.limits, "max_symbols", 2))

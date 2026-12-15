@@ -59,7 +59,11 @@ class SizingResult:
 def compute_usable_margin(margin_info: MarginInfo, safety_reserve_pct: float = 5.0) -> float:
     """Compute usable equity margin after subtracting the safety reserve.
 
-    Uses broker-reported equity_available directly without double-counting.
+    Uses max(net_value, equity_available) so that whichever Zerodha field
+    is higher at runtime is fully utilised — this ensures that at any
+    capital level (Rs.15k, Rs.28k, Rs.50k) the full available balance
+    drives position sizing, not an artificially lower figure.
+
     Collateral is NOT treated as unrestricted cash.
 
     Args:
@@ -69,9 +73,13 @@ def compute_usable_margin(margin_info: MarginInfo, safety_reserve_pct: float = 5
     Returns:
         Usable margin in Rupees (>= 0.0).
     """
-    available = max(0.0, margin_info.equity_available)
-    reserve = available * (safety_reserve_pct / 100.0)
-    return max(0.0, available - reserve)
+    raw_net   = float(margin_info.net_value)        if isinstance(margin_info.net_value,        (int, float)) and not isinstance(margin_info.net_value,        bool) and margin_info.net_value        > 0 else 0.0
+    raw_avail = float(margin_info.equity_available) if isinstance(margin_info.equity_available, (int, float)) and not isinstance(margin_info.equity_available, bool) and margin_info.equity_available > 0 else 0.0
+    best = max(raw_net, raw_avail)
+    if best <= 0:
+        best = raw_net if raw_net > 0 else raw_avail
+    reserve = best * (safety_reserve_pct / 100.0)
+    return max(0.0, best - reserve)
 
 
 def calculate_zerodha_intraday_charges(buy_price: float, sell_price: float, quantity: int) -> float:
@@ -345,18 +353,38 @@ def size_position(
     effective_leverage = min(limits_config.max_leverage, broker_leverage)
 
     # 3. Equal Notional Allocation across active/remaining slots
+    #
+    # equity_base: the live equity figure that drives BOTH the risk budget (1% rule)
+    # AND the notional slot budget.  We take max(net_value, equity_available) so that
+    # whichever Zerodha field is larger at this moment is fully utilised.  This means:
+    #   - Rs.15,000 available  -> risk=Rs.150,  qty scales to use that Rs.150 fully
+    #   - Rs.28,000 available  -> risk=Rs.280,  qty scales up accordingly
+    #   - Rs.50,000 available  -> risk=Rs.500,  qty scales further
+    # The 1% risk rule is what bounds quantity, NOT a static capital assumption.
     mult = max(1, int(getattr(instrument, "lot_multiplier", 1) or 1))
     n = max(1, limits_config.max_symbols)
-    equity_base = margin_info.net_value if margin_info.net_value > 0 else margin_info.equity_available
+
+    raw_net   = float(margin_info.net_value)   if isinstance(margin_info.net_value,   (int, float)) and not isinstance(margin_info.net_value,   bool) and margin_info.net_value   > 0 else 0.0
+    raw_avail = float(margin_info.equity_available) if isinstance(margin_info.equity_available, (int, float)) and not isinstance(margin_info.equity_available, bool) and margin_info.equity_available > 0 else 0.0
+    # Use whichever is larger — Zerodha net can differ from available_cash depending on
+    # realised PnL and open debits; always use the most favourable non-zero value.
+    equity_base = max(raw_net, raw_avail)
+    if equity_base <= 0:
+        equity_base = raw_net if raw_net > 0 else raw_avail
+
+    # usable_margin is based on equity_available (actual free cash in the account).
+    # We recalculate it here from the equity_base so risk budget and slot budget are
+    # derived from the same figure.
+    reserve_pct = limits_config.safety_reserve_pct / 100.0
+    effective_usable = max(0.0, equity_base * (1.0 - reserve_pct))
+
     if open_positions_count > 0:
         remaining_slots = max(1, n - open_positions_count)
-        reserve_pct = limits_config.safety_reserve_pct / 100.0
-        usable_net_equity = max(0.0, equity_base * (1.0 - reserve_pct))
-        fair_slot_budget = (usable_net_equity * effective_leverage) / n
-        remaining_slot_budget = (usable_margin * effective_leverage) / remaining_slots
+        fair_slot_budget      = (effective_usable * effective_leverage) / n
+        remaining_slot_budget = (usable_margin    * effective_leverage) / remaining_slots
         per_symbol_budget = min(fair_slot_budget, remaining_slot_budget)
     else:
-        per_symbol_budget = (usable_margin * effective_leverage) / n
+        per_symbol_budget = (effective_usable * effective_leverage) / n
 
     # Q_notional = floor(B / (E * mult))
     unit_notional = entry_price * mult
@@ -370,18 +398,20 @@ def size_position(
     per_lot_risk = per_share_risk * mult
 
     # RISK = Rupee risk budget for this trade
+    # Uses equity_base = max(net_value, equity_available) so the full live balance drives qty.
     trade_risk_rupees = equity_base * (risk_config.risk_per_trade_pct / 100.0)
 
     q_risk = math.floor(trade_risk_rupees / per_lot_risk) if per_lot_risk > 0 else 0
 
     # 5. Margin Quantity Limit
-    # Q_margin based on exact order margin per share if known
+    # Q_margin: how many shares fit within the available free cash margin.
+    # Use effective_usable (from equity_base) so this gate is consistent with
+    # the slot budget — no artificial under-count from net/available mismatch.
     q_margin = q_notional
     if order_margin_estimate is not None and order_margin_estimate.required_margin > 0:
-        # Margin per share
         margin_per_share = unit_notional / effective_leverage
         if margin_per_share > 0:
-            q_margin = math.floor(usable_margin / margin_per_share)
+            q_margin = math.floor(effective_usable / margin_per_share)
 
     # Final Quantity: Smallest of Q_notional, Q_risk, Q_margin
     q_raw = min(q_notional, q_risk, q_margin)
@@ -505,33 +535,35 @@ class PositionSizeResult:
 def fetch_zerodha_margin_snapshot(kite_client, fallback_capital: float) -> tuple[float, float]:
     """Fetch (available_cash, total_equity) from Zerodha Kite Connect equity margins.
 
-    When `kite_client` is provided, real-time Zerodha balances (even 0.0) are returned
-    without falling back to static config capital. Only falls back when `kite_client` is
-    None or margin query fails.
+    Returns the most favourable non-zero value so that:
+      - Rs.15,000 available -> uses Rs.15,000 fully (not some lower internal figure)
+      - Rs.28,000 available -> uses Rs.28,000 fully
+      - Rs.50,000 available -> uses Rs.50,000 fully
+    When kite_client is None or the query fails, falls back to fallback_capital.
     """
     if kite_client is None:
         return fallback_capital, fallback_capital
     try:
         margins = kite_client.margins(segment="equity")
         avail_data = margins.get("available", {}) if isinstance(margins, dict) else {}
-        util_data = margins.get("utilised", {}) if isinstance(margins, dict) else {}
+        util_data  = margins.get("utilised",  {}) if isinstance(margins, dict) else {}
         live_balance = max(0.0, float(avail_data.get("live_balance", margins.get("net", 0.0))))
-        equity_used = max(0.0, float(util_data.get("debits", 0.0)))
-        collateral = max(0.0, float(avail_data.get("collateral", 0.0)))
-        raw_net = float(margins.get("net", live_balance + equity_used))
-        net_equity = max(raw_net, live_balance + equity_used) if collateral <= 0.0 else max(0.0, live_balance + equity_used)
-        return live_balance, net_equity
+        equity_used  = max(0.0, float(util_data.get("debits", 0.0)))
+        collateral   = max(0.0, float(avail_data.get("collateral", 0.0)))
+        raw_net      = float(margins.get("net", live_balance + equity_used))
+        net_equity   = max(raw_net, live_balance + equity_used) if collateral <= 0.0 else max(0.0, live_balance + equity_used)
+        # Return the most favourable pair so callers can use max(avail, net) if needed
+        best_total = max(net_equity, live_balance)
+        return live_balance, best_total
     except Exception:
         return fallback_capital, fallback_capital
 
 
 def fetch_zerodha_live_capital(kite_client, fallback_capital: float) -> float:
-    """
-    Automatically fetches available live cash margin from Zerodha Kite Connect.
-    Falls back to config starting_capital during backtests.
-    """
-    live_balance, _ = fetch_zerodha_margin_snapshot(kite_client, fallback_capital)
-    return live_balance
+    """Return the live equity to use for sizing — max of available and net."""
+    live_balance, total_equity = fetch_zerodha_margin_snapshot(kite_client, fallback_capital)
+    # Use the larger of the two: net_value can be higher when unrealised PnL is positive
+    return max(live_balance, total_equity) if (live_balance > 0 or total_equity > 0) else fallback_capital
 
 
 def calculate_position_size(
@@ -558,12 +590,15 @@ def calculate_position_size(
         kite_client if acc_cfg.get("fetch_live_zerodha_margin", False) else None,
         fallback_cap,
     )
+    # Use the most favourable non-zero figure so full available funds drive sizing
+    best_equity = max(total_equity, live_available) if (total_equity > 0 or live_available > 0) else fallback_cap
+
     min_cap = float(acc_cfg.get("min_live_capital_inr", 15000.0))
     two_slot_threshold = float(acc_cfg.get("two_slot_capital_threshold_inr", 25000.0))
     configured_slots = int(risk_cfg.get("max_concurrent_positions", 2))
 
     can_trade, max_slots, _ = resolve_dynamic_max_slots(
-        equity_base=total_equity,
+        equity_base=best_equity,
         configured_max_slots=configured_slots,
         min_live_capital_inr=min_cap,
         two_slot_capital_threshold_inr=two_slot_threshold,
@@ -576,19 +611,19 @@ def calculate_position_size(
         safety_buffer /= 100.0
     leverage = float(acc_cfg.get("max_intraday_leverage", 4.0))
 
-    usable_total = total_equity * (1.0 - safety_buffer)
-    usable_available = live_available * (1.0 - safety_buffer)
-    fair_slot_budget = (usable_total * leverage) / max(1, max_slots)
+    # Usable = best_equity after safety reserve, divided equally across slots
+    usable = best_equity * (1.0 - safety_buffer)
+    fair_slot_budget = (usable * leverage) / max(1, max_slots)
     if open_positions_count > 0:
         remaining_slots = max(1, max_slots - open_positions_count)
-        slot_budget = min(fair_slot_budget, (usable_available * leverage) / remaining_slots)
+        slot_budget = min(fair_slot_budget, (usable * leverage) / remaining_slots)
     else:
-        slot_budget = (usable_available * leverage) / max(1, max_slots)
+        slot_budget = fair_slot_budget
 
     risk_pct = float(risk_cfg.get("risk_per_trade_pct", 0.0080))
     if risk_pct > 0.1:
         risk_pct /= 100.0
-    risk_capital = total_equity * risk_pct
+    risk_capital = best_equity * risk_pct
 
     qty_by_risk = math.floor(risk_capital / risk_per_share)
     qty_by_budget = math.floor(slot_budget / entry_price)
