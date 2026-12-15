@@ -1,8 +1,9 @@
-# Environment and secrets — NEVER commit credentials
+# ── Secrets & credentials — NEVER commit ────────────────────────────────────
 .env
 *.env.local
+.env.*
 
-# Python
+# ── Python ───────────────────────────────────────────────────────────────────
 __pycache__/
 *.py[cod]
 *$py.class
@@ -13,37 +14,66 @@ build/
 *.egg
 .eggs/
 
-# Virtual environment
+# ── Virtual environment ───────────────────────────────────────────────────────
 venv/
 .venv/
 env/
 
-# IDE
+# ── IDE / OS ──────────────────────────────────────────────────────────────────
 .vscode/
 .idea/
 *.swp
 *.swo
+Thumbs.db
+.DS_Store
 
-# SQLite databases (may contain trade data)
+# ── Databases ─────────────────────────────────────────────────────────────────
 *.db
 *.sqlite
 *.sqlite3
 
-# Logs
+# ── Logs ─────────────────────────────────────────────────────────────────────
 *.log
 info.log
 logs/
 
-# OS files
-Thumbs.db
-.DS_Store
-
-# Test coverage
+# ── Test artifacts ────────────────────────────────────────────────────────────
 .coverage
 htmlcov/
 .pytest_cache/
 
-# Distribution
+# ── Distribution ─────────────────────────────────────────────────────────────
 *.whl
 *.tar.gz
 *.zip
+
+# ── Large binary / research scratch data — NEVER commit (exceeds GitHub 100MB) ─
+# Pickle / serialised model files
+*.pkl
+*.pickle
+*.joblib
+*.npy
+*.npz
+*.h5
+*.hdf5
+*.parquet
+*.feather
+*.arrow
+
+# Research scratch directories (contain raw CSVs + large data blobs)
+scratch/_research_tmp/
+scratch/_research2_tmp/
+scratch_data_3y/
+scratch_data_3y_v2/
+scratch_data/
+scratch_data_2y/
+
+# Raw historical price CSVs (can be re-downloaded; never commit)
+scratch/**/*.csv
+scratch_data*/**/*.csv
+scratch_data*/
+
+# Any file over ~50 MB that slips through
+# (enforced by pre-commit hook below; this is a last-resort pattern)
+*.bin
+*.dat
