@@ -1656,14 +1656,13 @@ class StrategyEngine:
             )
             self.latest_session_pnl = session_pnl
             margin_info = self.broker.get_margins()
-            # Keep trade logger's capital reference in sync with live equity every cycle
-            live_eq = getattr(margin_info, "net_value", 0.0) or getattr(margin_info, "equity_available", 0.0)
-            if (
-                isinstance(live_eq, (int, float))
-                and not isinstance(live_eq, bool)
-                and live_eq > 0
-                and self.trade_logger
-            ):
+            # Keep trade logger's capital reference in sync with live equity every cycle.
+            # Use max(net_value, equity_available) — same logic as sizer — so full available
+            # balance is reflected in entry logs (Rs.15k, Rs.28k, Rs.50k all correct).
+            _live_net   = getattr(margin_info, "net_value",        0.0) or 0.0
+            _live_avail = getattr(margin_info, "equity_available", 0.0) or 0.0
+            live_eq = max(float(_live_net), float(_live_avail))
+            if live_eq > 0 and self.trade_logger:
                 self.trade_logger.update_live_equity(live_eq)
             daily_risk_status = evaluate_portfolio_risk(
                 open_positions=risk_positions,
@@ -1814,16 +1813,16 @@ class StrategyEngine:
             )
             return decisions
 
-        # Dynamic runtime equity & slot scaling from live broker balance
-        # Use max(net_value, equity_available) so the full Zerodha balance is always
-        # used — whichever field is higher at this moment drives slots and quantity.
+        # Dynamic runtime equity & slot scaling from live broker balance.
+        # equity_available = actual free cash right now → used by sizer for slot budget
+        # net_value        = total account equity     → used for slot count + risk budget
         raw_net   = getattr(margin_info, "net_value",        0.0)
         raw_avail = getattr(margin_info, "equity_available", 0.0)
         net_val   = float(raw_net)   if isinstance(raw_net,   (int, float)) and not isinstance(raw_net,   bool) else 0.0
         avail_val = float(raw_avail) if isinstance(raw_avail, (int, float)) and not isinstance(raw_avail, bool) else 0.0
-        live_equity_base = max(net_val, avail_val)
-        if live_equity_base <= 0:
-            live_equity_base = net_val if net_val > 0 else avail_val
+        # Use net_value as the account-size reference; fall back to equity_available only
+        # when net_value is not populated (paper broker / test).
+        live_equity_base = net_val if net_val > 0 else avail_val
         min_live_cap = float(getattr(self.config.limits, "min_live_capital_inr", 15000.0))
         two_slot_thresh = float(getattr(self.config.limits, "two_slot_capital_threshold_inr", 25000.0))
         configured_slots = int(getattr(self.config.limits, "max_symbols", 2))
