@@ -2,16 +2,16 @@
   "audit_period": "2025-12-04 to 2026-12-04",
   "sessions_count": 248,
   "starting_capital": 25000.0,
-  "ending_capital": 27311.53,
-  "net_pnl": 2311.53,
-  "profit_pct": 9.25,
-  "total_trades": 24,
-  "win_rate": 70.83,
-  "profit_factor": 5.65,
-  "statutory_friction_pct": 18.94,
+  "ending_capital": 27169.74,
+  "net_pnl": 2169.74,
+  "profit_pct": 8.68,
+  "total_trades": 18,
+  "win_rate": 83.33,
+  "profit_factor": 7.79,
+  "statutory_friction_pct": 17.05,
   "max_drawdown_inr": 346.83,
-  "max_drawdown_pct": 1.28,
-  "sharpe_ratio": 0.71,
+  "max_drawdown_pct": 1.29,
+  "sharpe_ratio": 0.65,
   "entry_cutoff": "12:00",
   "execution_realism": {
     "spread_bps": 4.0,
@@ -21,22 +21,22 @@
     "stop_gap_events": 0
   },
   "charges_breakdown": {
-    "brokerage": 389.03,
-    "stt": 162.49,
-    "exchange_txn": 41.25,
-    "sebi": 1.36,
-    "gst": 77.68,
-    "stamp_duty": 19.41
+    "brokerage": 297.02,
+    "stt": 124.11,
+    "exchange_txn": 31.5,
+    "sebi": 1.06,
+    "gst": 59.31,
+    "stamp_duty": 14.81
   },
   "monthly_summary": [
     {
       "Period": "2025-12",
       "Trades": 3,
       "Win Rate": "66.7%",
-      "Gross (Rs)": "-16.10",
-      "Charges (Rs)": "82.56",
-      "Net (Rs)": "-98.66",
-      "ROI (%)": "-0.39%"
+      "Gross (Rs)": "+23.90",
+      "Charges (Rs)": "82.54",
+      "Net (Rs)": "-58.64",
+      "ROI (%)": "-0.23%"
     },
     {
       "Period": "2026-02",
@@ -49,39 +49,21 @@
     },
     {
       "Period": "2026-03",
-      "Trades": 3,
+      "Trades": 2,
       "Win Rate": "100.0%",
-      "Gross (Rs)": "+628.30",
-      "Charges (Rs)": "89.66",
-      "Net (Rs)": "+538.64",
-      "ROI (%)": "+2.15%"
-    },
-    {
-      "Period": "2026-04",
-      "Trades": 1,
-      "Win Rate": "0.0%",
-      "Gross (Rs)": "-9.10",
-      "Charges (Rs)": "26.47",
-      "Net (Rs)": "-35.57",
-      "ROI (%)": "-0.14%"
+      "Gross (Rs)": "+499.10",
+      "Charges (Rs)": "62.99",
+      "Net (Rs)": "+436.11",
+      "ROI (%)": "+1.74%"
     },
     {
       "Period": "2026-05",
-      "Trades": 4,
-      "Win Rate": "75.0%",
-      "Gross (Rs)": "+240.50",
-      "Charges (Rs)": "116.05",
-      "Net (Rs)": "+124.45",
-      "ROI (%)": "+0.50%"
-    },
-    {
-      "Period": "2026-06",
-      "Trades": 1,
-      "Win Rate": "0.0%",
-      "Gross (Rs)": "+21.60",
-      "Charges (Rs)": "26.15",
-      "Net (Rs)": "-4.55",
-      "ROI (%)": "-0.02%"
+      "Trades": 3,
+      "Win Rate": "100.0%",
+      "Gross (Rs)": "+242.90",
+      "Charges (Rs)": "89.29",
+      "Net (Rs)": "+153.61",
+      "ROI (%)": "+0.61%"
     },
     {
       "Period": "2026-07",
@@ -94,12 +76,12 @@
     },
     {
       "Period": "2026-09",
-      "Trades": 4,
-      "Win Rate": "75.0%",
-      "Gross (Rs)": "+826.75",
-      "Charges (Rs)": "118.94",
-      "Net (Rs)": "+707.81",
-      "ROI (%)": "+2.83%"
+      "Trades": 2,
+      "Win Rate": "100.0%",
+      "Gross (Rs)": "+630.00",
+      "Charges (Rs)": "63.07",
+      "Net (Rs)": "+566.93",
+      "ROI (%)": "+2.27%"
     },
     {
       "Period": "2026-10",
@@ -114,19 +96,19 @@
       "Period": "2026-11",
       "Trades": 4,
       "Win Rate": "50.0%",
-      "Gross (Rs)": "+310.70",
-      "Charges (Rs)": "118.48",
-      "Net (Rs)": "+192.22",
-      "ROI (%)": "+0.77%"
+      "Gross (Rs)": "+301.55",
+      "Charges (Rs)": "117.01",
+      "Net (Rs)": "+184.54",
+      "ROI (%)": "+0.74%"
     },
     {
       "Period": "Full 1-Year Total (248 sess)",
-      "Trades": 24,
-      "Win Rate": "70.8%",
-      "Gross (Rs)": "+3,002.70",
-      "Charges (Rs)": "691.17",
-      "Net (Rs)": "+2,311.53",
-      "ROI (%)": "+9.25%"
+      "Trades": 18,
+      "Win Rate": "83.3%",
+      "Gross (Rs)": "+2,697.50",
+      "Charges (Rs)": "527.76",
+      "Net (Rs)": "+2,169.74",
+      "ROI (%)": "+8.68%"
     }
   ],
   "quarterly_summary": [
@@ -134,46 +116,46 @@
       "Period": "2025Q4",
       "Trades": 3,
       "Win Rate": "66.7%",
-      "Gross (Rs)": "-16.10",
-      "Charges (Rs)": "82.56",
-      "Net (Rs)": "-98.66",
-      "ROI (%)": "-0.39%"
+      "Gross (Rs)": "+23.90",
+      "Charges (Rs)": "82.54",
+      "Net (Rs)": "-58.64",
+      "ROI (%)": "-0.23%"
     },
     {
       "Period": "2026Q1",
-      "Trades": 5,
+      "Trades": 4,
       "Win Rate": "100.0%",
-      "Gross (Rs)": "+1,378.45",
-      "Charges (Rs)": "143.82",
-      "Net (Rs)": "+1,234.63",
-      "ROI (%)": "+4.94%"
+      "Gross (Rs)": "+1,249.25",
+      "Charges (Rs)": "117.15",
+      "Net (Rs)": "+1,132.10",
+      "ROI (%)": "+4.53%"
     },
     {
       "Period": "2026Q2",
-      "Trades": 6,
-      "Win Rate": "50.0%",
-      "Gross (Rs)": "+253.00",
-      "Charges (Rs)": "168.67",
-      "Net (Rs)": "+84.33",
-      "ROI (%)": "+0.34%"
+      "Trades": 3,
+      "Win Rate": "100.0%",
+      "Gross (Rs)": "+242.90",
+      "Charges (Rs)": "89.29",
+      "Net (Rs)": "+153.61",
+      "ROI (%)": "+0.61%"
     },
     {
       "Period": "2026Q3",
-      "Trades": 5,
-      "Win Rate": "80.0%",
-      "Gross (Rs)": "+920.25",
-      "Charges (Rs)": "146.14",
-      "Net (Rs)": "+774.11",
-      "ROI (%)": "+3.10%"
+      "Trades": 3,
+      "Win Rate": "100.0%",
+      "Gross (Rs)": "+723.50",
+      "Charges (Rs)": "90.27",
+      "Net (Rs)": "+633.23",
+      "ROI (%)": "+2.53%"
     },
     {
       "Period": "2026Q4",
       "Trades": 5,
       "Win Rate": "60.0%",
-      "Gross (Rs)": "+467.10",
-      "Charges (Rs)": "149.98",
-      "Net (Rs)": "+317.12",
-      "ROI (%)": "+1.27%"
+      "Gross (Rs)": "+457.95",
+      "Charges (Rs)": "148.51",
+      "Net (Rs)": "+309.44",
+      "ROI (%)": "+1.24%"
     }
   ],
   "symbol_summary": [
@@ -189,25 +171,17 @@
       "Symbol": "AXISBANK",
       "Trades": 2,
       "Win Rate": "100.0%",
-      "Gross (Rs)": "+292.20",
-      "Charges (Rs)": "58.87",
-      "Net (Rs)": "+233.33"
+      "Gross (Rs)": "+283.05",
+      "Charges (Rs)": "57.40",
+      "Net (Rs)": "+225.65"
     },
     {
       "Symbol": "BAJAJFINSV",
-      "Trades": 2,
-      "Win Rate": "50.0%",
-      "Gross (Rs)": "+147.30",
-      "Charges (Rs)": "57.97",
-      "Net (Rs)": "+89.33"
-    },
-    {
-      "Symbol": "BAJFINANCE",
       "Trades": 1,
-      "Win Rate": "0.0%",
-      "Gross (Rs)": "-236.60",
-      "Charges (Rs)": "28.98",
-      "Net (Rs)": "-265.58"
+      "Win Rate": "100.0%",
+      "Gross (Rs)": "+156.40",
+      "Charges (Rs)": "31.50",
+      "Net (Rs)": "+124.90"
     },
     {
       "Symbol": "BHARTIARTL",
@@ -237,17 +211,17 @@
       "Symbol": "HEROMOTOCO",
       "Trades": 2,
       "Win Rate": "100.0%",
-      "Gross (Rs)": "+157.70",
-      "Charges (Rs)": "51.77",
-      "Net (Rs)": "+105.93"
+      "Gross (Rs)": "+197.70",
+      "Charges (Rs)": "51.75",
+      "Net (Rs)": "+145.95"
     },
     {
       "Symbol": "HINDALCO",
-      "Trades": 2,
-      "Win Rate": "50.0%",
-      "Gross (Rs)": "+225.30",
-      "Charges (Rs)": "61.72",
-      "Net (Rs)": "+163.58"
+      "Trades": 1,
+      "Win Rate": "100.0%",
+      "Gross (Rs)": "+227.70",
+      "Charges (Rs)": "34.96",
+      "Net (Rs)": "+192.74"
     },
     {
       "Symbol": "HINDUNILVR",
@@ -266,22 +240,6 @@
       "Net (Rs)": "-219.97"
     },
     {
-      "Symbol": "KOTAKBANK",
-      "Trades": 1,
-      "Win Rate": "100.0%",
-      "Gross (Rs)": "+129.20",
-      "Charges (Rs)": "26.67",
-      "Net (Rs)": "+102.53"
-    },
-    {
-      "Symbol": "M&M",
-      "Trades": 1,
-      "Win Rate": "0.0%",
-      "Gross (Rs)": "+21.60",
-      "Charges (Rs)": "26.15",
-      "Net (Rs)": "-4.55"
-    },
-    {
       "Symbol": "ONGC",
       "Trades": 1,
       "Win Rate": "100.0%",
@@ -291,11 +249,11 @@
     },
     {
       "Symbol": "TRENT",
-      "Trades": 2,
+      "Trades": 1,
       "Win Rate": "100.0%",
-      "Gross (Rs)": "+816.30",
-      "Charges (Rs)": "53.80",
-      "Net (Rs)": "+762.50"
+      "Gross (Rs)": "+382.95",
+      "Charges (Rs)": "26.91",
+      "Net (Rs)": "+356.04"
     }
   ],
   "trades": [
@@ -330,6 +288,35 @@
     },
     {
       "date": "2025-12-31",
+      "symbol": "HEROMOTOCO",
+      "side": "BUY",
+      "qty": 4,
+      "entry_time": "11:00",
+      "signal_time": "11:00",
+      "signal_price": 5744.0,
+      "entry_price": 5745.25,
+      "exit_time": "14:55",
+      "exit_price": 5771.3,
+      "exit_reason": "EOD_FLATTEN_1455",
+      "gross_pnl": 104.2,
+      "charges": {
+        "buy_turnover": 22981.0,
+        "sell_turnover": 23085.2,
+        "total_turnover": 46066.2,
+        "brokerage": 13.82,
+        "stt": 5.77,
+        "exchange_txn": 1.46,
+        "sebi": 0.04,
+        "gst": 2.76,
+        "stamp_duty": 0.69,
+        "total_charges": 24.55
+      },
+      "total_charges": 24.55,
+      "net_pnl": 79.65,
+      "r_multiple": 0.56
+    },
+    {
+      "date": "2025-12-31",
       "symbol": "HDFCLIFE",
       "side": "BUY",
       "qty": 35,
@@ -356,35 +343,6 @@
       "total_charges": 28.02,
       "net_pnl": 3.48,
       "r_multiple": 0.15
-    },
-    {
-      "date": "2025-12-31",
-      "symbol": "HEROMOTOCO",
-      "side": "BUY",
-      "qty": 4,
-      "entry_time": "11:55",
-      "signal_time": "11:55",
-      "signal_price": 5753.5,
-      "entry_price": 5755.25,
-      "exit_time": "14:55",
-      "exit_price": 5771.3,
-      "exit_reason": "EOD_FLATTEN_1455",
-      "gross_pnl": 64.2,
-      "charges": {
-        "buy_turnover": 23021.0,
-        "sell_turnover": 23085.2,
-        "total_turnover": 46106.2,
-        "brokerage": 13.84,
-        "stt": 5.77,
-        "exchange_txn": 1.46,
-        "sebi": 0.04,
-        "gst": 2.76,
-        "stamp_duty": 0.69,
-        "total_charges": 24.57
-      },
-      "total_charges": 24.57,
-      "net_pnl": 39.63,
-      "r_multiple": 0.36
     },
     {
       "date": "2026-02-06",
@@ -445,35 +403,6 @@
       "r_multiple": 1.88
     },
     {
-      "date": "2026-03-13",
-      "symbol": "KOTAKBANK",
-      "side": "SELL",
-      "qty": 68,
-      "entry_time": "10:55",
-      "signal_time": "10:55",
-      "signal_price": 369.0,
-      "entry_price": 368.9,
-      "exit_time": "14:15",
-      "exit_price": 367.0,
-      "exit_reason": "FEE_LOCK_STOP",
-      "gross_pnl": 129.2,
-      "charges": {
-        "buy_turnover": 24956.0,
-        "sell_turnover": 25085.199999999997,
-        "total_turnover": 50041.2,
-        "brokerage": 15.02,
-        "stt": 6.27,
-        "exchange_txn": 1.59,
-        "sebi": 0.05,
-        "gst": 2.99,
-        "stamp_duty": 0.75,
-        "total_charges": 26.67
-      },
-      "total_charges": 26.67,
-      "net_pnl": 102.53,
-      "r_multiple": 0.58
-    },
-    {
       "date": "2026-03-25",
       "symbol": "BHARTIARTL",
       "side": "BUY",
@@ -532,35 +461,6 @@
       "r_multiple": 1.85
     },
     {
-      "date": "2026-04-24",
-      "symbol": "BAJAJFINSV",
-      "side": "SELL",
-      "qty": 14,
-      "entry_time": "11:05",
-      "signal_time": "11:05",
-      "signal_price": 1775.0,
-      "entry_price": 1774.45,
-      "exit_time": "14:55",
-      "exit_price": 1775.1,
-      "exit_reason": "EOD_FLATTEN_1455",
-      "gross_pnl": -9.1,
-      "charges": {
-        "buy_turnover": 24851.399999999998,
-        "sell_turnover": 24842.3,
-        "total_turnover": 49693.7,
-        "brokerage": 14.91,
-        "stt": 6.21,
-        "exchange_txn": 1.58,
-        "sebi": 0.04,
-        "gst": 2.98,
-        "stamp_duty": 0.75,
-        "total_charges": 26.47
-      },
-      "total_charges": 26.47,
-      "net_pnl": -35.57,
-      "r_multiple": -0.04
-    },
-    {
       "date": "2026-05-04",
       "symbol": "CIPLA",
       "side": "BUY",
@@ -588,35 +488,6 @@
       "total_charges": 28.41,
       "net_pnl": 57.59,
       "r_multiple": 0.39
-    },
-    {
-      "date": "2026-05-04",
-      "symbol": "HINDALCO",
-      "side": "BUY",
-      "qty": 24,
-      "entry_time": "11:35",
-      "signal_time": "11:35",
-      "signal_price": 1045.8,
-      "entry_price": 1046.35,
-      "exit_time": "14:55",
-      "exit_price": 1046.25,
-      "exit_reason": "EOD_FLATTEN_1455",
-      "gross_pnl": -2.4,
-      "charges": {
-        "buy_turnover": 25112.399999999998,
-        "sell_turnover": 25110.0,
-        "total_turnover": 50222.399999999994,
-        "brokerage": 15.06,
-        "stt": 6.28,
-        "exchange_txn": 1.6,
-        "sebi": 0.06,
-        "gst": 3.0,
-        "stamp_duty": 0.75,
-        "total_charges": 26.76
-      },
-      "total_charges": 26.76,
-      "net_pnl": -29.16,
-      "r_multiple": -0.01
     },
     {
       "date": "2026-05-08",
@@ -677,35 +548,6 @@
       "r_multiple": 0.49
     },
     {
-      "date": "2026-06-24",
-      "symbol": "M&M",
-      "side": "BUY",
-      "qty": 8,
-      "entry_time": "11:10",
-      "signal_time": "11:10",
-      "signal_price": 3065.2,
-      "entry_price": 3066.15,
-      "exit_time": "14:55",
-      "exit_price": 3068.85,
-      "exit_reason": "EOD_FLATTEN_1455",
-      "gross_pnl": 21.6,
-      "charges": {
-        "buy_turnover": 24529.2,
-        "sell_turnover": 24550.8,
-        "total_turnover": 49080.0,
-        "brokerage": 14.73,
-        "stt": 6.14,
-        "exchange_txn": 1.56,
-        "sebi": 0.04,
-        "gst": 2.94,
-        "stamp_duty": 0.74,
-        "total_charges": 26.15
-      },
-      "total_charges": 26.15,
-      "net_pnl": -4.55,
-      "r_multiple": 0.1
-    },
-    {
       "date": "2026-07-27",
       "symbol": "HEROMOTOCO",
       "side": "BUY",
@@ -733,64 +575,6 @@
       "total_charges": 27.2,
       "net_pnl": 66.3,
       "r_multiple": 0.45
-    },
-    {
-      "date": "2026-09-07",
-      "symbol": "TRENT",
-      "side": "SELL",
-      "qty": 9,
-      "entry_time": "10:15",
-      "signal_time": "10:15",
-      "signal_price": 2823.6,
-      "entry_price": 2822.65,
-      "exit_time": "13:15",
-      "exit_price": 2774.5,
-      "exit_reason": "TARGET_HIT",
-      "gross_pnl": 433.35,
-      "charges": {
-        "buy_turnover": 24970.5,
-        "sell_turnover": 25403.850000000002,
-        "total_turnover": 50374.350000000006,
-        "brokerage": 15.11,
-        "stt": 6.35,
-        "exchange_txn": 1.6,
-        "sebi": 0.05,
-        "gst": 3.02,
-        "stamp_duty": 0.75,
-        "total_charges": 26.89
-      },
-      "total_charges": 26.89,
-      "net_pnl": 406.46,
-      "r_multiple": 1.89
-    },
-    {
-      "date": "2026-09-09",
-      "symbol": "BAJFINANCE",
-      "side": "SELL",
-      "qty": 26,
-      "entry_time": "10:05",
-      "signal_time": "10:05",
-      "signal_price": 1042.5,
-      "entry_price": 1042.45,
-      "exit_time": "10:45",
-      "exit_price": 1051.55,
-      "exit_reason": "STOP_LOSS",
-      "gross_pnl": -236.6,
-      "charges": {
-        "buy_turnover": 27340.3,
-        "sell_turnover": 27103.7,
-        "total_turnover": 54444.0,
-        "brokerage": 16.33,
-        "stt": 6.78,
-        "exchange_txn": 1.73,
-        "sebi": 0.06,
-        "gst": 3.26,
-        "stamp_duty": 0.82,
-        "total_charges": 28.98
-      },
-      "total_charges": 28.98,
-      "net_pnl": -265.58,
-      "r_multiple": -1.03
     },
     {
       "date": "2026-09-23",
@@ -941,7 +725,7 @@
       "date": "2026-11-27",
       "symbol": "AXISBANK",
       "side": "SELL",
-      "qty": 20,
+      "qty": 19,
       "entry_time": "10:55",
       "signal_time": "10:55",
       "signal_price": 1392.6,
@@ -949,21 +733,21 @@
       "exit_time": "14:55",
       "exit_price": 1383.0,
       "exit_reason": "EOD_FLATTEN_1455",
-      "gross_pnl": 183.0,
+      "gross_pnl": 173.85,
       "charges": {
-        "buy_turnover": 27660.0,
-        "sell_turnover": 27843.0,
-        "total_turnover": 55503.0,
-        "brokerage": 16.65,
-        "stt": 6.96,
-        "exchange_txn": 1.77,
+        "buy_turnover": 26277.0,
+        "sell_turnover": 26450.850000000002,
+        "total_turnover": 52727.850000000006,
+        "brokerage": 15.82,
+        "stt": 6.61,
+        "exchange_txn": 1.68,
         "sebi": 0.06,
-        "gst": 3.33,
-        "stamp_duty": 0.83,
-        "total_charges": 29.58
+        "gst": 3.15,
+        "stamp_duty": 0.79,
+        "total_charges": 28.11
       },
-      "total_charges": 29.58,
-      "net_pnl": 153.42,
+      "total_charges": 28.11,
+      "net_pnl": 145.74,
       "r_multiple": 0.79
     },
     {
