@@ -868,7 +868,8 @@ def run_fast_backtest(
                     first_p = next(iter(open_positions.values()))
                     if first_p.get('unrealized_r', 0.0) < req_r_slot2:
                         continue
-                bench_slice = nifty_candles[max(0, n_idx - 100): n_idx + 1]
+                bench_lookback = 210 if getattr(config.regime, "regime_timeframe_minutes", 5) > 5 else 100
+                bench_slice = nifty_candles[max(0, n_idx - bench_lookback): n_idx + 1]
                 regime_eval = evaluate_market_regime(bench_slice, config.regime)
                 if regime_eval.regime == MarketRegime.NEUTRAL:
                     continue

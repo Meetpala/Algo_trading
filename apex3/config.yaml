@@ -17,8 +17,9 @@ risk_management:
   max_concurrent_positions: 2         # 2 slots max -> ₹47,500 leveraged budget per slot
   max_new_entries_per_bar: 1          # Only take the #1 ranked stock on any single 5m candle
   second_slot_requires_slot1_profit_r: 0.0   # 0.0 = Slot 2 trades independently whenever margin allows (no profit lock)
-  risk_per_trade_pct: 0.0100          # 1.00% of equity (₹250.00 risk cap per trade)
-  daily_loss_limit_pct: 0.0200        # 2.00% of equity (-₹500.00 hard daily stop = 2 losses)
+  risk_per_trade_pct: 0.0200          # 2.00% of equity (₹500.00 risk cap per trade — utilizes full ₹47,500 slot budget)
+  max_combined_open_risk_pct: 4.00    # 4.00% max combined open risk across 2 slots (matches daily_loss_limit_pct)
+  daily_loss_limit_pct: 0.0400        # 4.00% of equity (-₹1,000.00 hard daily stop = 2 max losses)
   slippage_allowance_pct: 0.0         # 0.0% slippage deduction (prevents shrinking share quantity)
   bound_loss_with_charges: true       # Hard net loss bound: sizes quantity so stop loss + statutory charges <= risk cap
 
@@ -27,7 +28,7 @@ session_schedule:
   or_start_time: "09:15"              # Opening Range start
   or_end_time: "09:30"                # Opening Range locked at 09:30 IST
   entry_start_time: "09:35"           # Morning Stability Window: requires first post-OR 5m bar to complete
-  entry_cutoff_time: "12:00"          # Hard cutoff for new entries (12:00 beats 13:00 across 4Y & 2026)
+  entry_cutoff_time: "13:00"          # Entry cutoff extended to 13:00 IST (validated with 15m macro regime + 0.85% stop)
   late_day_protection_time: "14:15"   # Time-based fee-lock evaluation
   square_off_time: "14:55"            # Orderly MIS liquidation before Zerodha 15:15 RMS
   flat_verification_time: "14:58"     # Verify zero open positions and zero pending SL/Target orders
@@ -42,18 +43,19 @@ regime_filter:
   adx_period: 14
   min_adx: 19.0
   strong_adx_threshold: 22.0          # Two-Zone ADX rule: rising ADX required in [19.0, 22.0); established trends >= 22.0 permitted
+  regime_timeframe_minutes: 15        # 15m macro NIFTY regime filters 5m whipsaws (all 4 years 2023-2026 positive)
   require_vwap_alignment: true        # Blocks post-gap sideways morning traps (Month 2 fix)
   require_rising_adx: true            # Requires ADX[t] > ADX[t-1]
 
 signal_gates:
   rs_lookback_bars: 20                # 20-bar Relative Strength vs NIFTY 50
   volume_avg_bars: 20                 # 20-bar Volume SMA
-  min_volume_surge_ratio: 1.70        # Gate 5: >= 1.70x institutional volume confirmation (saves ~Rs. 1,700+ over 4Y vs 1.50x)
+  min_volume_surge_ratio: 1.70        # Gate 5: >= 1.70x institutional volume confirmation
   max_or_width_pct: 0.0125            # Gate 4A/9A: Max 1.25% Opening Range width cap
   max_spread_bps: 4.0                 # Gate 6: Tightened from 8 bps to 4 bps for zero-slippage fills
   min_circuit_distance_pct: 0.020     # Gate 7: >= 2.0% away from upper/lower circuit
   min_stop_distance_pct: 0.0055       # Gate 9B Stop-width floor: Minimum R = 0.55%
-  max_stop_distance_pct: 0.0090       # Gate 9B Stop-width ceiling: 0.90% (proven superior to 0.85%)
+  max_stop_distance_pct: 0.0085       # Gate 9B Stop-width ceiling: Tightened to 0.85% for cleaner 2R reachability
   max_adr_consumed_pct: 0.60          # Gate 9C: Reject if stock already moved > 60% of baseline ADR
   min_adr_baseline: 0.025             # 2.5% minimum ADR baseline
   min_breakout_cushion_atr: 0.15      # Breakout close must clear OR by >= 0.15 * ATR(14)
@@ -126,7 +128,7 @@ schedule:
   market_open: "09:15"
   opening_range_end: "09:30"
   entry_start: "09:35"
-  entry_cutoff: "12:00"
+  entry_cutoff: "13:00"
   flatten_start: "14:55"
   flat_target: "14:58"
   market_close: "15:30"

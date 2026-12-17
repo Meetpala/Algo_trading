@@ -146,10 +146,10 @@ def test_bajfinance_short_2026_09_09_sizer_parity_under_120_risk_cap():
 # ---------------------------------------------------------------------------
 
 def test_stop_width_minimum_matches_rulebook_and_boundaries():
-    """Verify 0.55% <= R% <= 0.90% stop-width bounds are enforced at exact boundary values."""
+    """Verify 0.55% <= R% <= 0.85% stop-width bounds are enforced at exact boundary values."""
     cfg = load_config()
     assert cfg.signal.min_stop_distance_pct == pytest.approx(0.0055)
-    assert cfg.signal.max_stop_distance_pct == pytest.approx(0.0090)
+    assert cfg.signal.max_stop_distance_pct == pytest.approx(0.0085)
 
     def _make_candidate_with_swing_low(swing_low: float, atr14: float = 3.0) -> StockCandidateBar:
         # LONG initial_stop = floor_0.05(swing_low - 1.5 * atr14) = floor_0.05(swing_low - 4.50)
@@ -197,19 +197,19 @@ def test_stop_width_minimum_matches_rulebook_and_boundaries():
     assert sig_lower_ok is not None
     assert sig_lower_ok.levels.risk_pct == pytest.approx(0.0055)
 
-    # 3. At 0.90% upper boundary: swing_low=995.50, 1.5*ATR=4.5 -> initial_stop=991.00 -> R%=0.90% -> ACCEPTED
+    # 3. At 0.85% upper boundary: swing_low=996.05, 1.5*ATR=4.5 -> initial_stop=991.55 -> R%=0.845% -> ACCEPTED
     sig_upper_ok = evaluate_candidate_signal(
-        _make_candidate_with_swing_low(995.50),
+        _make_candidate_with_swing_low(996.05),
         MarketRegime.BULLISH,
         active_positions_count=0,
         cfg=cfg.raw_dict,
     )
     assert sig_upper_ok is not None
-    assert sig_upper_ok.levels.risk_pct == pytest.approx(0.0090, abs=0.0005)
+    assert sig_upper_ok.levels.risk_pct == pytest.approx(0.0085, abs=0.0005)
 
-    # 4. Above 0.90% ceiling: swing_low=995.40, 1.5*ATR=4.5 -> initial_stop=990.90 -> R%=0.91% -> REJECTED (above 0.90% ceiling)
+    # 4. Above 0.85% ceiling: swing_low=995.50, 1.5*ATR=4.5 -> initial_stop=991.00 -> R%=0.90% -> REJECTED (above 0.85% ceiling)
     sig_wide = evaluate_candidate_signal(
-        _make_candidate_with_swing_low(995.40),
+        _make_candidate_with_swing_low(995.50),
         MarketRegime.BULLISH,
         active_positions_count=0,
         cfg=cfg.raw_dict,
@@ -538,8 +538,8 @@ def test_aud04_reconciler_computes_dynamic_atr_stop_on_recovery_and_regime_paths
 
     rec = Reconciler(broker, sm, Journal(db_path=str(tmp_path / "dyn_rec.db")), "APEX3", config=cfg)
     assert rec.reattach_protective_stop(pos, tick_size=0.05) is True
-    # swing_low=997.0, ATR=5.0 -> 997.0 - 1.5*5.0 = 989.50 (1.05% > 0.90%, falls back to midpoint (0.0055+0.0090)/2 = 0.00725 -> 1000*(1-0.00725) = 992.75)
-    assert pos.initial_stop_price == pytest.approx(992.75, abs=0.1)
+    # swing_low=997.0, ATR=5.0 -> 997.0 - 1.5*5.0 = 989.50 (1.05% > 0.85%, falls back to midpoint (0.0055+0.0085)/2 = 0.0070 -> 1000*(1-0.0070) = 993.0)
+    assert pos.initial_stop_price == pytest.approx(993.0, abs=0.1)
 
 
 def test_recovered_stop_waits_for_broker_trigger_confirmation(tmp_path):

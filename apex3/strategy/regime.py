@@ -47,6 +47,41 @@ class RegimeEvaluation:
     minus_di: Optional[float] = None
 
 
+def resample_candles(candles: list[Candle], timeframe_minutes: int) -> list[Candle]:
+    """Aggregate 5m candles into higher-timeframe buckets without lookahead."""
+    if timeframe_minutes <= 5 or not candles:
+        return candles
+    out: list[Candle] = []
+    cur_bucket = None
+    acc: Optional[Candle] = None
+    for c in candles:
+        bucket = (
+            c.timestamp.year,
+            c.timestamp.month,
+            c.timestamp.day,
+            c.timestamp.hour,
+            c.timestamp.minute // timeframe_minutes,
+        )
+        if bucket != cur_bucket:
+            if acc is not None:
+                out.append(acc)
+            cur_bucket = bucket
+            acc = Candle(c.timestamp, c.open, c.high, c.low, c.close, c.volume, c.is_complete)
+        else:
+            acc = Candle(
+                acc.timestamp,
+                acc.open,
+                max(acc.high, c.high),
+                min(acc.low, c.low),
+                c.close,
+                acc.volume + c.volume,
+                acc.is_complete and c.is_complete,
+            )
+    if acc is not None:
+        out.append(acc)
+    return out
+
+
 def evaluate_market_regime(
     target: Union[BenchmarkSnapshot, list[Candle]],
     cfg_or_config: Union[dict, RegimeConfig],
@@ -106,6 +141,9 @@ def evaluate_market_regime(
 
     min_required_bars = max(config.ema_period + config.ema_slope_lookback + 2, config.adx_period * 2 + 5)
     completed_candles = [c for c in candles_5m if c.is_complete]
+    regime_tf = int(getattr(config, "regime_timeframe_minutes", 5) or 5)
+    if regime_tf > 5:
+        completed_candles = resample_candles(completed_candles, regime_tf)
 
     if len(completed_candles) < min_required_bars:
         return RegimeEvaluation(

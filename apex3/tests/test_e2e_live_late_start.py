@@ -109,6 +109,7 @@ def test_late_start_0950_standby_no_spam_then_full_hybrid_e2e_lifecycle(tmp_path
     """
     monkeypatch.setattr("apex3.broker.kite_adapter.is_nse_market_hours", lambda *a, **k: True)
     cfg = load_config()
+    object.__setattr__(cfg.regime, "regime_timeframe_minutes", 5)  # 50-bar synthetic fixture uses 5m regime
     object.__setattr__(cfg, "mode", "live")
     object.__setattr__(cfg.secrets, "live_trading_enabled", True)
     object.__setattr__(cfg.secrets, "static_ip_configured", True)

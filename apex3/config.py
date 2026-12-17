@@ -130,6 +130,7 @@ class RegimeConfig:
     adx_period: int = 14
     require_vwap_alignment: bool = True
     require_rising_adx: bool = True
+    regime_timeframe_minutes: int = 5
 
 
 @dataclass(frozen=True)
@@ -543,6 +544,10 @@ def load_config(config_path: Optional[str] = None) -> AppConfig:
     if daily_loss <= 0.1:
         daily_loss *= 100.0
 
+    max_combined_risk = float(risk_raw.get("max_combined_open_risk_pct", max(daily_loss, risk_per_trade * max_positions)))
+    if max_combined_risk <= 0.1:
+        max_combined_risk *= 100.0
+
     circuit_dist = float(signal_raw.get("min_circuit_distance_pct", 2.0))
     if circuit_dist <= 0.1:
         circuit_dist *= 100.0
@@ -580,7 +585,7 @@ def load_config(config_path: Optional[str] = None) -> AppConfig:
         ),
         risk=RiskConfig(
             risk_per_trade_pct=risk_per_trade,
-            max_combined_open_risk_pct=float(risk_raw.get("max_combined_open_risk_pct", 1.60)),
+            max_combined_open_risk_pct=max_combined_risk,
             daily_loss_limit_pct=daily_loss,
             slippage_allowance_pct=float(risk_raw.get("slippage_allowance_pct", 0.0)),
             bound_loss_with_charges=bound_loss,
@@ -600,6 +605,7 @@ def load_config(config_path: Optional[str] = None) -> AppConfig:
             adx_period=int(regime_raw.get("adx_period", 14)),
             require_vwap_alignment=bool(regime_raw.get("require_vwap_alignment", True)),
             require_rising_adx=bool(regime_raw.get("require_rising_adx", True)),
+            regime_timeframe_minutes=int(regime_raw.get("regime_timeframe_minutes", 5)),
         ),
         signal=SignalConfig(
             min_relative_volume=float(signal_raw.get("min_volume_surge_ratio", signal_raw.get("min_relative_volume", gates_config.min_rvol))),

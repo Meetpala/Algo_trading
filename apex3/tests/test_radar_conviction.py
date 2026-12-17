@@ -212,8 +212,8 @@ def test_conviction_scoring_and_sizing(cfg):
     assert sizing.quantity > 0
     assert sizing.notional_exposure <= expected_budget + 1200.0
     assert sizing.planned_risk_inr <= expected_risk_cap + 5.0
-    # Fees should be ~25-45 Rs
-    assert 20.0 <= sizing.estimated_roundtrip_charges_inr <= 50.0
+    # Fees scale with notional (~0.107% round-trip; up to ~Rs. 55 on Rs. 47.5k full slot)
+    assert 20.0 <= sizing.estimated_roundtrip_charges_inr <= 65.0
 
 
 def test_select_best_entries_for_bar_ranks_and_picks_top1(cfg):
@@ -294,6 +294,7 @@ def test_strategy_engine_watchlist_resolution(tmp_path):
     from apex3.strategy.engine import StrategyEngine
 
     cfg = load_config()
+    object.__setattr__(cfg.regime, "regime_timeframe_minutes", 5)  # 50-bar synthetic fixture uses 5m regime
     journal = Journal(db_path=str(tmp_path / "test_wl.db"))
     broker = PaperBroker(initial_margin=100000.0)
     engine = StrategyEngine(config=cfg, broker=broker, journal=journal)
@@ -318,6 +319,7 @@ def test_strategy_engine_slot2_lock(tmp_path):
 
     IST = ZoneInfo("Asia/Kolkata")
     cfg = load_config()
+    object.__setattr__(cfg.regime, "regime_timeframe_minutes", 5)  # 50-bar synthetic fixture uses 5m regime
     cfg.raw_dict.setdefault("risk_management", {})["second_slot_requires_slot1_profit_r"] = 0.50
     journal = Journal(db_path=str(tmp_path / "test_engine_lock.db"))
     broker = PaperBroker(initial_margin=100000.0)
@@ -370,6 +372,7 @@ def test_strategy_engine_fee_protected_breakeven(tmp_path):
 
     IST = ZoneInfo("Asia/Kolkata")
     cfg = load_config()
+    object.__setattr__(cfg.regime, "regime_timeframe_minutes", 5)  # 50-bar synthetic fixture uses 5m regime
     journal = Journal(db_path=str(tmp_path / "test_fee_lock.db"))
     broker = PaperBroker(initial_margin=100000.0)
     engine = StrategyEngine(config=cfg, broker=broker, journal=journal)
@@ -420,6 +423,7 @@ def test_strategy_engine_enforces_slot_budget_and_gate9_bounds(tmp_path):
 
     IST = ZoneInfo("Asia/Kolkata")
     cfg = load_config()
+    object.__setattr__(cfg.regime, "regime_timeframe_minutes", 5)  # 50-bar synthetic fixture uses 5m regime
     journal = Journal(db_path=str(tmp_path / "test_engine_gates.db"))
     broker = PaperBroker(initial_margin=15000.0)
     engine = StrategyEngine(config=cfg, broker=broker, journal=journal)

@@ -123,17 +123,22 @@ def test_paper_fills_match_zerodha_contract_notes_and_accounting_parity():
 
 def test_backtest_execution_realism_unfilled_partial_stop_gap_and_drawdown():
     """Verify unfilled limits, partial fills, stop-limit gap exits, adverse spread, and peak-to-trough drawdown."""
-    # Construct 1-day synthetic dataset where 09:30 signals BUY and next bar 09:35 opens above 0.15% cap -> unfilled skip!
+    # Construct 1-day synthetic dataset (with 2 prior warmup days for 15m regime) where 09:30 signals BUY
+    # and next bar 09:35 opens above 0.15% cap -> unfilled skip!
     t0 = datetime(2026, 12, 3, 9, 15, tzinfo=IST)
     prev_day = datetime(2026, 12, 2, 9, 15, tzinfo=IST)
     bench = []
     stock = []
+    for d_off in (-1, 0):
+        day_base = prev_day + timedelta(days=d_off)
+        for i in range(60):
+            px_b = 24700.0 + (d_off + 1) * 300.0 + i * 5.0
+            ts = day_base + timedelta(minutes=5 * i)
+            bench.append(Candle(ts, px_b, px_b + 8.0, px_b - 5.0, px_b + 3.0, 20000, True))
     for i in range(60):
-        px_b = 25000.0 + i * 5.0
         px_s = 1015.0 + i * 0.09
         ts = prev_day + timedelta(minutes=5 * i)
-        bench.append(Candle(ts, px_b, px_b + 8.0, px_b - 5.0, px_b + 3.0, 20000, True))
-        # High-Low ~ 2.6 (0.25% ATR >= 0.22% min_atr_pct) and bar 59 low >= 1019.4 so risk stays in 0.55%-0.90%
+        # High-Low ~ 2.6 (0.25% ATR >= 0.22% min_atr_pct) and bar 59 low >= 1019.4 so risk stays in 0.55%-0.85%
         stock.append(Candle(ts, px_s, px_s + 1.7, px_s - 0.9, px_s + 0.3, 20000, True))
 
     # Session day: 09:15-09:30 OR [1019.6, 1021.0] (0.14% width); 09:30 breaks out at 1023.5 (risk ~ 0.77%);
