@@ -1,9 +1,14 @@
 """APEX-3 Test Suite Fixtures and Mock Data."""
 from __future__ import annotations
 
+import os
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 import pytest
+
+def pytest_configure(config):
+    """Ensure local .env DASHBOARD_API_TOKEN never leaks into unit tests unless explicitly monkeypatched."""
+    os.environ.pop("DASHBOARD_API_TOKEN", None)
 
 from apex3.config import AppConfig, load_config
 from apex3.models import Candle, InstrumentInfo, MarginInfo, Quote

@@ -23,7 +23,7 @@ import os
 import re
 import secrets
 import time
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any, Optional
 from zoneinfo import ZoneInfo
 
@@ -67,12 +67,12 @@ def create_app(engine: StrategyEngine, config: AppConfig, journal: Journal) -> F
 
     def _get_operator_token() -> str:
         placeholders = {"", "replace_with_32_byte_random_hex_token", "apex3_operator_live_2026"}
-        env_tok = (os.environ.get("DASHBOARD_API_TOKEN") or "").strip()
         cfg_tok = (getattr(getattr(config, "dashboard", None), "api_token", "") or "").strip()
-        if env_tok not in placeholders:
-            return env_tok
+        env_tok = (os.environ.get("DASHBOARD_API_TOKEN") or "").strip()
         if cfg_tok not in placeholders:
             return cfg_tok
+        if env_tok not in placeholders:
+            return env_tok
         if "PYTEST_CURRENT_TEST" in os.environ:
             return "apex3_secure_operator_token"
         return _runtime_token
@@ -540,7 +540,8 @@ def create_app(engine: StrategyEngine, config: AppConfig, journal: Journal) -> F
         # Market regime: read from engine cache to prevent rate-limit exhaustion
         regime_eval = getattr(engine, "latest_regime_eval", None)
         if regime_eval is None:
-            bench_candles = engine.broker.get_historical(config.regime.benchmark_symbol, "5minute", None, None)
+            hist_from = now - timedelta(days=25)
+            bench_candles = engine.broker.get_historical(config.regime.benchmark_symbol, "5minute", hist_from, now)
             bench_quote = engine.broker.get_quote(config.regime.benchmark_symbol)
             from apex3.strategy.regime import evaluate_market_regime
             regime_eval = evaluate_market_regime(bench_candles, config.regime, bench_quote)

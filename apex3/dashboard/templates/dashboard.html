@@ -52,7 +52,7 @@
                     <span class="label">Net Equity:</span>
                     <span id="margin-net" class="value">₹0.00</span>
                 </div>
-                <p class="text-muted text-sm mt-2">4.0x MIS leverage ceiling; 2 slots concurrent; ₹120 max stop risk.</p>
+                <p class="text-muted text-sm mt-2">4.0x MIS leverage ceiling; 2 slots max; dynamic 2.0% risk sizing (Rs. 25,000+ unlocks 2 slots).</p>
             </div>
 
             <!-- Card 2: P&L & Trades -->
@@ -84,7 +84,7 @@
                     <strong id="regime-status" class="value" style="font-size:1.1rem;">--</strong>
                 </div>
                 <div class="metric-row">
-                    <span class="label">5m ADX:</span>
+                    <span class="label">15m Macro ADX:</span>
                     <span id="regime-adx" class="value">--</span>
                 </div>
                 <div class="metric-row">
@@ -96,7 +96,7 @@
 
             <!-- Card 4: Active Watchlist -->
             <div class="card">
-                <h3>🎯 Radar Universe (<span id="watchlist-count">11</span> Stocks)</h3>
+                <h3>🎯 Radar Universe (<span id="watchlist-count">17</span> Stocks)</h3>
                 <div id="watchlist-display" class="tag-container mb-2" style="max-height:85px; overflow-y:auto;">
                     <span class="tag">Loading...</span>
                 </div>
@@ -104,7 +104,7 @@
                     <input type="text" id="input-symbols" placeholder="Custom: e.g. TCS, RELIANCE" />
                     <button class="btn btn-primary btn-sm" onclick="saveWatchlist()">Update</button>
                 </div>
-                <p class="text-muted text-sm mt-1">6 Core + 5 Extended Radar Universe active.</p>
+                <p class="text-muted text-sm mt-1">10 Core + 7 Extended Radar Universe active (13:00 cutoff).</p>
             </div>
         </section>
 
