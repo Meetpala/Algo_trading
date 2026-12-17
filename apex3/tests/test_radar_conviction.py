@@ -300,7 +300,7 @@ def test_strategy_engine_watchlist_resolution(tmp_path):
 
     watchlist = engine.get_active_watchlist()
     assert "HINDALCO" in watchlist
-    assert "JSWSTEEL" in watchlist
+    assert "KOTAKBANK" in watchlist   # in extended radar
     assert "RELIANCE" in watchlist
     assert "TRENT" in watchlist
     assert "BHARTIARTL" in watchlist
