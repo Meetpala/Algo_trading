@@ -1,0 +1,55 @@
+{
+  "audit_period": "2023-01-02 to 2026-12-17",
+  "sessions_count": 982,
+  "starting_capital": 25000.0,
+  "ending_capital": 27114.57,
+  "net_pnl": 2114.57,
+  "profit_pct": 8.46,
+  "total_trades": 67,
+  "win_rate": 52.24,
+  "profit_factor": 1.69,
+  "gross_pnl": 5519.75,
+  "total_charges": 3405.18,
+  "friction_ratio_pct": 25.25,
+  "max_drawdown_inr": 2175.15,
+  "max_drawdown_pct": 8.23,
+  "sharpe_ratio": -0.65,
+  "regime_timeframe_minutes": 15,
+  "entry_cutoff": "13:00",
+  "max_stop_distance_pct": 0.0085,
+  "risk_per_trade_pct": 0.02,
+  "by_year": [
+    {
+      "year": "2023",
+      "trades": 12,
+      "wins": 6,
+      "gross": 1080.6499999999999,
+      "charges": 612.98,
+      "net": 467.6700000000001
+    },
+    {
+      "year": "2024",
+      "trades": 24,
+      "wins": 10,
+      "gross": 926.0,
+      "charges": 1220.84,
+      "net": -294.8399999999999
+    },
+    {
+      "year": "2025",
+      "trades": 17,
+      "wins": 10,
+      "gross": 591.2,
+      "charges": 843.22,
+      "net": -252.02000000000004
+    },
+    {
+      "year": "2026",
+      "trades": 14,
+      "wins": 9,
+      "gross": 2921.9,
+      "charges": 728.14,
+      "net": 2193.7599999999998
+    }
+  ]
+}
