@@ -250,6 +250,19 @@ class CostsConfig:
     gst_pct: float = 18.0
     sebi_turnover_pct: float = 0.0001
     stamp_duty_pct: float = 0.003
+    # Slippage is a cost like any other: applied per side on top of the modelled fill.
+    # The stored backtests assumed zero slippage, which flattered every result.
+    slippage_per_side_pct: float = 0.05
+
+
+@dataclass(frozen=True)
+class BenchmarksConfig:
+    """What the strategy has to beat, and the validation floor it has to clear."""
+    fd_rate_pct: float = 7.0                 # Fixed Deposit benchmark, annualised
+    index_symbol: str = "NIFTY 50"           # buy-and-hold comparison
+    idle_cash_yield_pct: float = 5.5         # liquid/overnight fund on idle cash
+    min_trades_per_month: float = 4.0        # below this a sample proves nothing
+    max_drawdown_pct: float = 10.0           # hard ceiling for a deployable result
 
 
 @dataclass(frozen=True)
@@ -321,6 +334,7 @@ class AppConfig:
     schedule: ScheduleConfig = field(default_factory=ScheduleConfig)
     rate_limits: RateLimitsConfig = field(default_factory=RateLimitsConfig)
     costs: CostsConfig = field(default_factory=CostsConfig)
+    benchmarks: BenchmarksConfig = field(default_factory=BenchmarksConfig)
     journal: JournalConfig = field(default_factory=JournalConfig)
     dashboard: DashboardConfig = field(default_factory=DashboardConfig)
     secrets: SecretsConfig = field(default_factory=SecretsConfig)
@@ -422,6 +436,7 @@ def load_config(config_path: Optional[str] = None) -> AppConfig:
     entry_raw = raw.get("entry", {})
     rate_limits_raw = raw.get("rate_limits", {})
     costs_raw = raw.get("costs", {})
+    bench_raw = raw.get("benchmarks", {})
     journal_raw = raw.get("journal", {})
     dashboard_raw = raw.get("dashboard", {})
 
@@ -667,6 +682,14 @@ def load_config(config_path: Optional[str] = None) -> AppConfig:
             gst_pct=float(costs_raw.get("gst_pct", 18.0)),
             sebi_turnover_pct=float(costs_raw.get("sebi_turnover_pct", 0.0001)),
             stamp_duty_pct=float(costs_raw.get("stamp_duty_pct", 0.003)),
+            slippage_per_side_pct=float(costs_raw.get("slippage_per_side_pct", 0.05)),
+        ),
+        benchmarks=BenchmarksConfig(
+            fd_rate_pct=float(bench_raw.get("fd_rate_pct", 7.0)),
+            index_symbol=str(bench_raw.get("index_symbol", "NIFTY 50")),
+            idle_cash_yield_pct=float(bench_raw.get("idle_cash_yield_pct", 5.5)),
+            min_trades_per_month=float(bench_raw.get("min_trades_per_month", 4.0)),
+            max_drawdown_pct=float(bench_raw.get("max_drawdown_pct", 10.0)),
         ),
         journal=JournalConfig(
             db_path=str(journal_raw.get("db_path", "apex3_journal.db")),

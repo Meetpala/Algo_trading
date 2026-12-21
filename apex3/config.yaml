@@ -177,6 +177,17 @@ costs:
   gst_pct: 18.0
   sebi_turnover_pct: 0.0001
   stamp_duty_pct: 0.003
+  # Per-side slippage on top of the modelled fill. Every backtest must include it;
+  # the older stored reports assumed zero, which overstated the edge.
+  slippage_per_side_pct: 0.05
+
+# --- Benchmarks: what the strategy has to beat, and the floor a result must clear ---
+benchmarks:
+  fd_rate_pct: 7.0                 # Fixed Deposit benchmark, annualised
+  index_symbol: "NIFTY 50"         # buy-and-hold comparison (price index)
+  idle_cash_yield_pct: 5.5         # liquid/overnight fund on cash waiting for a signal
+  min_trades_per_month: 4.0        # fewer trades than this and the sample proves nothing
+  max_drawdown_pct: 10.0           # hard ceiling for a deployable result
 
 journal:
   db_path: "apex3_journal.db"
