@@ -58,8 +58,11 @@ from apex3.strategy.risk import evaluate_portfolio_risk
 from apex3.strategy.schedule import SessionScheduler, SessionState
 from apex3.strategy.signal import build_opening_range, evaluate_signal, validate_late_start_signal
 from apex3.strategy.sizer import (
+    CAPITAL_SOURCE_CONFIG_OVERRIDE,
+    TradingCapital,
     fetch_zerodha_margin_snapshot,
     resolve_dynamic_max_slots,
+    resolve_trading_capital,
     size_position,
 )
 from apex3.strategy.trail import (
@@ -140,6 +143,11 @@ class StrategyEngine:
         self.opening_ranges: dict[str, OpeningRange] = {}
         self.latest_regime_eval: Optional[Any] = None
         self.latest_session_pnl: Optional[Any] = None
+
+        # Trading capital: resolved from the broker's net available cash on every loop.
+        # latest_trading_capital is the audit record of the last read (value, field, time).
+        self.latest_trading_capital: Optional[TradingCapital] = None
+        self._last_capital_log_signature: Optional[tuple] = None
         self._late_start_catchup_done: set[str] = set()
 
     def _ensure_ist(self, dt: datetime) -> datetime:
@@ -147,6 +155,52 @@ class StrategyEngine:
         if dt.tzinfo is None:
             return dt.replace(tzinfo=IST)
         return dt.astimezone(IST)
+
+    def _resolve_trading_capital(self, margin_info: Optional[MarginInfo], now: datetime) -> TradingCapital:
+        """Resolve this cycle's trading capital, then log what was read, when, and from where.
+
+        Source comes from ``account.capital_source`` in config.yaml:
+          - "broker" (default): the broker's equity net available cash, re-read every
+            loop, so a Rs. 21,000 account trades 21,000 and a Rs. 32,000 account trades
+            32,000 without editing config.
+          - "config_override": ``account.capital_override_inr``, a fixed rupee amount.
+
+        A failed or empty read returns ``ok=False`` and the caller blocks new entries.
+        There is no hardcoded fallback anywhere on this path.
+        """
+        source = str(getattr(self.config, "capital_source", "broker") or "broker")
+        override = (
+            getattr(self.config, "capital_override_inr", None)
+            if source == CAPITAL_SOURCE_CONFIG_OVERRIDE
+            else None
+        )
+        capital = resolve_trading_capital(
+            margin_info=margin_info,
+            override_inr=override,
+            now=self._ensure_ist(now),
+            source=source,
+        )
+        self.latest_trading_capital = capital
+
+        signature = (capital.ok, capital.source, round(capital.equity_inr, 2), capital.reason_code)
+        if signature != self._last_capital_log_signature:
+            self._last_capital_log_signature = signature
+            if capital.ok:
+                logger.info(
+                    "Trading capital: %s | mode=%s | new entries sized on this figure",
+                    capital.describe(),
+                    self.config.mode,
+                )
+            else:
+                logger.warning(
+                    "Trading capital UNAVAILABLE: %s | mode=%s | source=%s | new entries blocked",
+                    capital.reason,
+                    self.config.mode,
+                    capital.source,
+                )
+        else:
+            logger.debug("Trading capital (unchanged): %s", capital.describe())
+        return capital
 
     def _filter_completed_candles(self, candles: list[Candle], now: datetime) -> list[Candle]:
         """Return only completed candles whose bar close timestamp is <= now."""
@@ -1656,22 +1710,23 @@ class StrategyEngine:
             )
             self.latest_session_pnl = session_pnl
             margin_info = self.broker.get_margins()
-            # Keep trade logger's capital reference in sync with live equity every cycle.
-            # Use max(net_value, equity_available) — same logic as sizer — so full available
-            # balance is reflected in entry logs (Rs.15k, Rs.28k, Rs.50k all correct).
-            _live_net   = getattr(margin_info, "net_value",        0.0) or 0.0
-            _live_avail = getattr(margin_info, "equity_available", 0.0) or 0.0
-            live_eq = max(float(_live_net), float(_live_avail))
-            if live_eq > 0 and self.trade_logger:
-                self.trade_logger.update_live_equity(live_eq)
+            # Resolve this cycle's trading capital from the broker (net available cash).
+            # Refreshed every loop, never cached across cycles, never defaulted.
+            capital = self._resolve_trading_capital(margin_info, now)
+            if capital.ok and self.trade_logger:
+                self.trade_logger.update_live_equity(capital.equity_inr)
+            # A missing snapshot must not crash the risk gate: pass a zero-equity
+            # MarginInfo so every percentage limit blocks instead of throwing.
+            _risk_margin = margin_info if margin_info is not None else MarginInfo()
             daily_risk_status = evaluate_portfolio_risk(
                 open_positions=risk_positions,
-                margin_info=margin_info,
+                margin_info=_risk_margin,
                 proposed_trade_risk_rupees=0.0,
                 limits_config=self.config.limits,
                 risk_config=self.config.risk,
                 additional_realized_pnl=session_pnl.realized_pnl,
                 estimated_charges=session_pnl.estimated_charges,
+                equity_base_override=capital.equity_inr if capital.ok else None,
             )
             self._consecutive_pnl_failures = 0
         except Exception as exc:
@@ -1813,16 +1868,25 @@ class StrategyEngine:
             )
             return decisions
 
-        # Dynamic runtime equity & slot scaling from live broker balance.
-        # equity_available = actual free cash right now → used by sizer for slot budget
-        # net_value        = total account equity     → used for slot count + risk budget
-        raw_net   = getattr(margin_info, "net_value",        0.0)
-        raw_avail = getattr(margin_info, "equity_available", 0.0)
-        net_val   = float(raw_net)   if isinstance(raw_net,   (int, float)) and not isinstance(raw_net,   bool) else 0.0
-        avail_val = float(raw_avail) if isinstance(raw_avail, (int, float)) and not isinstance(raw_avail, bool) else 0.0
-        # Use net_value as the account-size reference; fall back to equity_available only
-        # when net_value is not populated (paper broker / test).
-        live_equity_base = net_val if net_val > 0 else avail_val
+        # Trading capital for this cycle: the broker's net available cash (refreshed every
+        # loop by _resolve_trading_capital), or the explicit config override when enabled.
+        # Nothing is sized off a hardcoded number: if the read failed, entries are blocked.
+        capital = self._resolve_trading_capital(margin_info, now)
+        if not capital.ok:
+            decisions.append(
+                StrategyDecision(
+                    decision=Decision.WAIT,
+                    timestamp_ist=now,
+                    reason_codes=[capital.reason_code or "CAPITAL_UNAVAILABLE"],
+                    explanation=(
+                        f"No new entries: trading capital could not be established "
+                        f"({capital.reason}). Source: {capital.source} [{capital.field}]."
+                    ),
+                )
+            )
+            return decisions
+
+        live_equity_base = capital.equity_inr
         min_live_cap = float(getattr(self.config.limits, "min_live_capital_inr", 15000.0))
         two_slot_thresh = float(getattr(self.config.limits, "two_slot_capital_threshold_inr", 25000.0))
         configured_slots = int(getattr(self.config.limits, "max_symbols", 2))
@@ -2361,6 +2425,7 @@ class StrategyEngine:
                 risk_config=self.config.risk,
                 order_margin_estimate=order_margin_est,
                 open_positions_count=len(risk_positions),
+                trading_capital=capital,
             )
 
             if not sizing.is_valid or sizing.quantity <= 0:
@@ -2386,6 +2451,7 @@ class StrategyEngine:
                 risk_config=self.config.risk,
                 additional_realized_pnl=session_pnl.realized_pnl,
                 estimated_charges=session_pnl.estimated_charges,
+                equity_base_override=capital.equity_inr,
             )
 
             if not risk_status.can_open_new_trade:

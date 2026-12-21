@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Optional
 
 from apex3.config import LimitsConfig, RiskConfig
@@ -77,6 +78,130 @@ def compute_usable_margin(margin_info: MarginInfo, safety_reserve_pct: float = 5
                     else 0.0)
     reserve = available * (safety_reserve_pct / 100.0)
     return max(0.0, available - reserve)
+
+
+# ---------------------------------------------------------------------------
+# Runtime trading capital - single source of truth
+# ---------------------------------------------------------------------------
+
+CAPITAL_SOURCE_BROKER = "broker"
+CAPITAL_SOURCE_CONFIG_OVERRIDE = "config_override"
+
+CAPITAL_FIELD_BROKER = "margins(segment='equity').available.live_balance (net available cash)"
+CAPITAL_FIELD_OVERRIDE = "account.capital_override_inr (config.yaml)"
+
+
+@dataclass(frozen=True)
+class TradingCapital:
+    """The rupee capital the sizer may deploy, and where that number came from.
+
+    ``equity_inr`` is the whole trading capital: both the per-trade risk budget and
+    the leveraged slot budget are derived from it, so Rs. 21,000 trades as 21,000.
+
+    There is deliberately no fallback value. When the broker read fails, ``ok`` is
+    False and callers must refuse to size a new position instead of guessing.
+    """
+    equity_inr: float
+    source: str
+    field: str
+    read_at: Optional[datetime]
+    ok: bool
+    reason_code: str = ""
+    reason: str = ""
+
+    def describe(self) -> str:
+        """One-line audit description: what was read, when, and from which field."""
+        stamp = self.read_at.isoformat() if self.read_at else "unknown time"
+        if self.ok:
+            return f"Rs. {self.equity_inr:,.2f} from {self.source} [{self.field}] read at {stamp}"
+        return f"unavailable from {self.source} [{self.field}]: {self.reason}"
+
+
+def resolve_trading_capital(
+    margin_info: Optional[MarginInfo],
+    override_inr: Optional[float] = None,
+    now: Optional[datetime] = None,
+    source: str = CAPITAL_SOURCE_BROKER,
+) -> TradingCapital:
+    """Resolve this cycle's trading capital. No hardcoded fallback, ever.
+
+    Precedence (documented in README, section "Trading capital"):
+      1. ``account.capital_source: "config_override"`` with a positive
+         ``account.capital_override_inr`` -> that fixed rupee amount. Off by default.
+      2. Otherwise the broker's equity net available cash
+         (Kite ``margins(segment="equity")["available"]["live_balance"]``), re-read
+         every strategy loop. This is cash the account actually holds, not the
+         margin Kite would lend: sizing off borrowed margin multiplies exposure.
+
+    A failed or empty read returns ``ok=False`` with a reason code so the engine can
+    block new entries and log why, rather than silently substituting a number.
+    """
+    if source == CAPITAL_SOURCE_CONFIG_OVERRIDE:
+        if (
+            override_inr is None
+            or not isinstance(override_inr, (int, float))
+            or isinstance(override_inr, bool)
+            or float(override_inr) <= 0
+        ):
+            return TradingCapital(
+                equity_inr=0.0,
+                source=CAPITAL_SOURCE_CONFIG_OVERRIDE,
+                field=CAPITAL_FIELD_OVERRIDE,
+                read_at=now,
+                ok=False,
+                reason_code="CAPITAL_OVERRIDE_MISSING",
+                reason="capital_source is config_override but account.capital_override_inr is unset or <= 0",
+            )
+        return TradingCapital(
+            equity_inr=float(override_inr),
+            source=CAPITAL_SOURCE_CONFIG_OVERRIDE,
+            field=CAPITAL_FIELD_OVERRIDE,
+            read_at=now,
+            ok=True,
+        )
+
+    if margin_info is None:
+        return TradingCapital(
+            equity_inr=0.0,
+            source=CAPITAL_SOURCE_BROKER,
+            field=CAPITAL_FIELD_BROKER,
+            read_at=now,
+            ok=False,
+            reason_code="CAPITAL_READ_FAILED",
+            reason="broker returned no margin snapshot for this cycle",
+        )
+
+    raw_available = getattr(margin_info, "equity_available", None)
+    if not isinstance(raw_available, (int, float)) or isinstance(raw_available, bool):
+        return TradingCapital(
+            equity_inr=0.0,
+            source=CAPITAL_SOURCE_BROKER,
+            field=CAPITAL_FIELD_BROKER,
+            read_at=now,
+            ok=False,
+            reason_code="CAPITAL_READ_FAILED",
+            reason="broker margin snapshot has no numeric equity_available field",
+        )
+
+    equity = float(raw_available)
+    if equity <= 0:
+        return TradingCapital(
+            equity_inr=0.0,
+            source=CAPITAL_SOURCE_BROKER,
+            field=CAPITAL_FIELD_BROKER,
+            read_at=now,
+            ok=False,
+            reason_code="CAPITAL_UNAVAILABLE",
+            reason=f"net available cash is Rs. {equity:,.2f}; nothing to size from",
+        )
+
+    return TradingCapital(
+        equity_inr=equity,
+        source=CAPITAL_SOURCE_BROKER,
+        field=CAPITAL_FIELD_BROKER,
+        read_at=now,
+        ok=True,
+    )
 
 
 def calculate_zerodha_intraday_charges(buy_price: float, sell_price: float, quantity: int) -> float:
@@ -187,6 +312,7 @@ def size_position(
     risk_config: RiskConfig,
     order_margin_estimate: Optional[OrderMarginEstimate] = None,
     open_positions_count: int = 0,
+    trading_capital: Optional[TradingCapital] = None,
 ) -> SizingResult:
     """Compute exact risk-sized and notional-budgeted quantity for a qualified symbol.
 
@@ -201,11 +327,45 @@ def size_position(
         limits_config: Limits configuration (leverage, safety reserve)
         risk_config: Risk configuration (risk per trade, slippage allowance)
         order_margin_estimate: Optional live margin estimate from Kite for proposed order
+        trading_capital: Resolved runtime capital (broker net available cash, or the
+                         explicit config override). When supplied it is the base for
+                         both the risk budget and the leveraged slot budget, and a
+                         failed capital read blocks sizing outright.
 
     Returns:
         SizingResult with final quantity and all intermediate calculations.
     """
-    # 0. Basic Validation
+    # 0. Trading capital gate.
+    # When the engine supplies a resolved capital read, a failed read must block
+    # sizing outright: guessing a capital number is how exposure gets multiplied.
+    if trading_capital is not None and not trading_capital.ok:
+        return SizingResult(
+            symbol=symbol,
+            quantity=0,
+            is_valid=False,
+            side=side,
+            entry_price=entry_price,
+            stop_price=stop_price,
+            per_share_risk=0.0,
+            notional_value=0.0,
+            trade_risk_rupees=0.0,
+            usable_margin=0.0,
+            per_symbol_budget=0.0,
+            effective_leverage=0.0,
+            q_notional=0,
+            q_risk=0,
+            q_margin=0,
+            gate=GateResult(
+                name="TRADING_CAPITAL",
+                status=GateStatus.FAIL,
+                reason=f"Trading capital unavailable: {trading_capital.reason}",
+                data={"source": trading_capital.source, "field": trading_capital.field},
+            ),
+            rejection_code=trading_capital.reason_code or "CAPITAL_UNAVAILABLE",
+            rejection_reason=trading_capital.reason,
+        )
+
+    # 1. Basic Validation
     if entry_price <= 0 or stop_price <= 0:
         return SizingResult(
             symbol=symbol,
@@ -284,8 +444,14 @@ def size_position(
             rejection_reason="Short stop <= entry",
         )
 
-    # 1. Usable Margin M
+    # 2. Usable Margin M
+    # With engine-supplied capital, the deployable budget is derived from that capital
+    # (capital x (1 - safety reserve)). Without it - backtests and unit tests - the
+    # supplied MarginInfo is used, exactly as before.
+    reserve_pct = limits_config.safety_reserve_pct / 100.0
     usable_margin = compute_usable_margin(margin_info, limits_config.safety_reserve_pct)
+    if trading_capital is not None and trading_capital.ok:
+        usable_margin = max(0.0, trading_capital.equity_inr * (1.0 - reserve_pct))
     if usable_margin <= 0:
         return SizingResult(
             symbol=symbol,
@@ -371,17 +537,20 @@ def size_position(
     mult = max(1, int(getattr(instrument, "lot_multiplier", 1) or 1))
     n = max(1, limits_config.max_symbols)
 
-    # equity_base: use net_value for risk budget; fall back to equity_available only when
-    # net_value is not set (paper broker / test scenario).
-    raw_net   = float(margin_info.net_value)        if isinstance(margin_info.net_value,        (int, float)) and not isinstance(margin_info.net_value,        bool) and margin_info.net_value        > 0 else 0.0
-    raw_avail = float(margin_info.equity_available) if isinstance(margin_info.equity_available, (int, float)) and not isinstance(margin_info.equity_available, bool) and margin_info.equity_available > 0 else 0.0
-    equity_base = raw_net if raw_net > 0 else raw_avail   # for 1% risk budget only
+    # equity_base: the rupee capital the risk budget scales with.
+    #   - engine-supplied trading capital (broker net available cash) when present, so a
+    #     Rs. 21,000 account risks 2% of 21,000, not of a stale configured number;
+    #   - otherwise net_value, falling back to equity_available, for backtests/tests.
+    if trading_capital is not None and trading_capital.ok:
+        equity_base = trading_capital.equity_inr
+    else:
+        raw_net   = float(margin_info.net_value)        if isinstance(margin_info.net_value,        (int, float)) and not isinstance(margin_info.net_value,        bool) and margin_info.net_value        > 0 else 0.0
+        raw_avail = float(margin_info.equity_available) if isinstance(margin_info.equity_available, (int, float)) and not isinstance(margin_info.equity_available, bool) and margin_info.equity_available > 0 else 0.0
+        equity_base = raw_net if raw_net > 0 else raw_avail
 
-    # effective_usable: actual free cash for the leveraged slot budget — use equity_available
-    # (already computed as usable_margin above).  When equity_available = 0 the trade is
-    # correctly rejected below (q_notional = 0 → INSUFFICIENT_MARGIN).
-    reserve_pct = limits_config.safety_reserve_pct / 100.0
-    effective_usable = usable_margin  # already = max(0, equity_available * (1 - reserve))
+    # effective_usable: the leveraged slot budget base. With resolved capital this is
+    # capital x (1 - reserve); otherwise the free cash from the supplied MarginInfo.
+    effective_usable = usable_margin
 
     if open_positions_count > 0:
         remaining_slots = max(1, n - open_positions_count)

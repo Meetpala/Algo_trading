@@ -6,7 +6,18 @@ mode: "paper"  # "paper" or "live" — can also be overridden with CLI: --mode l
 paper_starting_capital: 25000.00
 
 account:
-  starting_capital: 25000.00          # Fallback/paper baseline equity in INR (live mode fetches runtime funds from Zerodha)
+  # --- Trading capital: single source of truth ---
+  # "broker" (default): read Kite's equity NET AVAILABLE CASH at startup and again on
+  #   every strategy loop - margins(segment="equity").available.live_balance. Whatever the
+  #   account actually holds is the trading capital: Rs. 21,000 trades as 21,000, Rs. 15,000
+  #   as 15,000, Rs. 32,000 as 32,000, with no edit here. It is cash, not the margin Kite
+  #   would lend, because sizing off borrowed margin multiplies exposure.
+  #   If the read fails the engine refuses to size new positions and says why; it never
+  #   falls back to a hardcoded number.
+  # "config_override": pin the capital to capital_override_inr below. Opt-in only.
+  capital_source: "broker"
+  capital_override_inr: null          # Only read when capital_source is "config_override"
+  starting_capital: 25000.00          # Seeds PaperBroker in paper mode and the backtest harnesses. NOT used as live capital when capital_source is "broker".
   min_live_capital_inr: 15000.00      # Minimum runtime equity required to open new trades
   two_slot_capital_threshold_inr: 25000.00 # < ₹25,000 runs 1 concurrent slot; >= ₹25,000 unlocks 2 concurrent slots
   max_intraday_leverage: 4.0          # Zerodha MIS 4.0x leverage

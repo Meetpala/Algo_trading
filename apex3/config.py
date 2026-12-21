@@ -300,6 +300,10 @@ class AppConfig:
     margin_segment: str = "equity"
     fetch_live_zerodha_margin: bool = True
     base_capital_inr: float = 15_000.0
+    # Trading capital: "broker" (default) re-reads the broker's equity net available
+    # cash every strategy loop; "config_override" pins it to capital_override_inr.
+    capital_source: str = "broker"
+    capital_override_inr: Optional[float] = None
     safety_reserve_buffer_pct: float = 0.05
     max_concurrent_positions: int = 2
     max_new_entries_per_bar: int = 1
@@ -430,6 +434,14 @@ def load_config(config_path: Optional[str] = None) -> AppConfig:
     margin_segment = str(raw.get("margin_segment", "equity"))
     fetch_live_margin = bool(acc_raw.get("fetch_live_zerodha_margin", raw.get("fetch_live_zerodha_margin", True)))
     base_cap = float(raw.get("base_capital_inr", acc_raw.get("starting_capital", raw.get("paper_starting_capital", 15000.0))))
+    # Trading capital source: broker net available cash by default; config override is opt-in.
+    capital_source = str(acc_raw.get("capital_source", raw.get("capital_source", "broker"))).strip().lower()
+    if capital_source not in ("broker", "config_override"):
+        raise ValueError(
+            f"account.capital_source must be 'broker' or 'config_override', got {capital_source!r}"
+        )
+    raw_override = acc_raw.get("capital_override_inr", raw.get("capital_override_inr"))
+    capital_override_inr = None if raw_override in (None, "") else float(raw_override)
     min_live_cap = float(acc_raw.get("min_live_capital_inr", limits_raw.get("min_live_capital_inr", 15000.0)))
     two_slot_threshold = float(acc_raw.get("two_slot_capital_threshold_inr", limits_raw.get("two_slot_capital_threshold_inr", 25000.0)))
     safety_buffer = float(raw.get("safety_reserve_buffer_pct", acc_raw.get("safety_reserve_buffer_pct", limits_raw.get("safety_reserve_pct", 0.05))))
@@ -559,6 +571,8 @@ def load_config(config_path: Optional[str] = None) -> AppConfig:
         margin_segment=margin_segment,
         fetch_live_zerodha_margin=fetch_live_margin,
         base_capital_inr=base_cap,
+        capital_source=capital_source,
+        capital_override_inr=capital_override_inr,
         safety_reserve_buffer_pct=safety_buffer,
         max_concurrent_positions=max_positions,
         max_new_entries_per_bar=max_entries,
