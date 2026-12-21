@@ -716,7 +716,10 @@ def fetch_zerodha_margin_snapshot(kite_client, fallback_capital: float) -> tuple
       - Rs.15,000 available -> uses Rs.15,000 fully (not some lower internal figure)
       - Rs.28,000 available -> uses Rs.28,000 fully
       - Rs.50,000 available -> uses Rs.50,000 fully
-    When kite_client is None or the query fails, falls back to fallback_capital.
+    When kite_client is None the caller is a backtest harness with no broker to ask,
+    so the seeded capital is used. When a live client is supplied and the read fails,
+    both figures come back 0.0: a failed live read must never turn into a hardcoded
+    rupee amount, because sizing would then trade a guess.
     """
     if kite_client is None:
         return fallback_capital, fallback_capital
@@ -733,7 +736,9 @@ def fetch_zerodha_margin_snapshot(kite_client, fallback_capital: float) -> tuple
         # Both can legitimately be 0.0 if the account is empty — do not substitute fallback
         return live_balance, net_equity
     except Exception:
-        return fallback_capital, fallback_capital
+        # A live client that failed to answer is not permission to use a number from
+        # config. 0.0 makes every caller refuse to size instead of trading a guess.
+        return 0.0, 0.0
 
 
 def fetch_zerodha_live_capital(kite_client, fallback_capital: float) -> float:
