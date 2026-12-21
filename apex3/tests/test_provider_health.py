@@ -212,3 +212,43 @@ def test_kite_diagnostics_distinguish_network_from_expired_token():
     adapter._kite.profile.return_value = {"user_id": "ESG968"}
     d = adapter.get_session_diagnostics()
     assert d["session_valid"] is True and d["user_id"] == "ESG968"
+
+
+def test_health_never_discloses_broker_account_identifiers():
+    """/health is unauthenticated: it may say connected/not connected, never which account."""
+    import json
+
+    cfg = AppConfig()
+    object.__setattr__(cfg, "mode", "live")
+    hybrid = HybridBrokerAdapter(data_provider=_data(True), execution_broker=_exec(True))
+    engine = StrategyEngine(cfg, hybrid, MagicMock())
+    body = create_app(engine, cfg, MagicMock()).test_client().get("/health").get_json()
+
+    assert "ESG968" not in json.dumps(body)
+    assert "KEKJ1463" not in json.dumps(body)
+    assert body["providers"]["zerodha"] == {
+        "session_valid": True, "status": "CONNECTED", "error": None,
+    }
+    assert body["readiness"]["can_trade_live"] is True
+
+
+def test_status_payload_keeps_account_identifiers_behind_the_token(monkeypatch):
+    """The identifiers moved to /api/status, which stays behind the operator token."""
+    monkeypatch.setenv("DASHBOARD_API_TOKEN", "s3cret-operator-token")
+    cfg = AppConfig()
+    object.__setattr__(cfg, "mode", "live")
+    object.__setattr__(cfg.dashboard, "host", "0.0.0.0")
+    hybrid = HybridBrokerAdapter(data_provider=_data(True), execution_broker=_exec(True))
+    engine = StrategyEngine(cfg, hybrid, MagicMock())
+    client = create_app(engine, cfg, MagicMock()).test_client()
+    external = {"REMOTE_ADDR": "203.0.113.50"}
+
+    assert client.get("/api/status", environ_overrides=external).status_code == 401
+
+    body = client.get(
+        "/api/status",
+        headers={"X-Operator-Token": "s3cret-operator-token"},
+        environ_overrides=external,
+    ).get_json()
+    assert body["providers"]["zerodha"]["user_id"] == "ESG968"
+    assert body["providers"]["angel_one"]["client_code"] == "KEKJ1463"

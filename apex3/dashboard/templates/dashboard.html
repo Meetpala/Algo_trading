@@ -189,19 +189,6 @@
 
     <script>
 
-        let OPERATOR_TOKEN = "{{ operator_token }}" || localStorage.getItem('apex3_operator_token') || sessionStorage.getItem('apex3_operator_token') || "";
-
-
-
-        if (OPERATOR_TOKEN) {
-
-            localStorage.setItem('apex3_operator_token', OPERATOR_TOKEN);
-
-            sessionStorage.setItem('apex3_operator_token', OPERATOR_TOKEN);
-
-            document.cookie = "apex3_auth=" + encodeURIComponent(OPERATOR_TOKEN) + "; path=/; max-age=2592000; SameSite=Lax";
-
-        }
 
 
 
@@ -236,27 +223,12 @@
 
 
         function setOperatorToken() {
-
-            const t = prompt('Enter the operator token (DASHBOARD_API_TOKEN from VM .env):', OPERATOR_TOKEN);
-
+            const t = prompt('Enter the operator token (DASHBOARD_API_TOKEN from VM .env):');
             if (t && t.trim()) {
-
-                OPERATOR_TOKEN = t.trim();
-
-                localStorage.setItem('apex3_operator_token', OPERATOR_TOKEN);
-
-                sessionStorage.setItem('apex3_operator_token', OPERATOR_TOKEN);
-
-                document.cookie = "apex3_auth=" + encodeURIComponent(OPERATOR_TOKEN) + "; path=/; max-age=2592000; SameSite=Lax";
-
-                document.getElementById('alerts-container').innerHTML = '';
-
-                connectRealtimeStream();
-
-                fetchStatus();
-
+                // The server validates the token and sets an httpOnly cookie; this page
+                // never stores the token itself.
+                window.location.href = '/?token=' + encodeURIComponent(t.trim());
             }
-
         }
 
 
@@ -683,7 +655,7 @@
 
             if (typeof EventSource !== "undefined") {
 
-                const streamUrl = '/api/stream?token=' + encodeURIComponent(OPERATOR_TOKEN);
+                const streamUrl = '/api/stream';
 
                 evtSource = new EventSource(streamUrl);
 
@@ -769,13 +741,12 @@
 
                 const res = await fetch('/api/status', {
 
-                    headers: { 'X-Operator-Token': OPERATOR_TOKEN }
 
                 });
 
 
 
-                if (res.status === 401) {
+                if (!res.ok) {
 
                     document.getElementById('alerts-container').innerHTML = `
 
@@ -863,9 +834,8 @@
 
                     headers: {
 
-                        'Content-Type': 'application/json',
+                        'Content-Type': 'application/json'
 
-                        'X-Operator-Token': OPERATOR_TOKEN
 
                     },
 
@@ -909,9 +879,8 @@
 
                 headers: {
 
-                    'Content-Type': 'application/json',
+                    'Content-Type': 'application/json'
 
-                    'X-Operator-Token': OPERATOR_TOKEN
 
                 },
 
@@ -935,9 +904,8 @@
 
                     headers: {
 
-                        'Content-Type': 'application/json',
+                        'Content-Type': 'application/json'
 
-                        'X-Operator-Token': OPERATOR_TOKEN
 
                     }
 
@@ -973,9 +941,8 @@
 
                 headers: {
 
-                    'Content-Type': 'application/json',
+                    'Content-Type': 'application/json'
 
-                    'X-Operator-Token': OPERATOR_TOKEN
 
                 },
 
