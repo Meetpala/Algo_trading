@@ -9,6 +9,7 @@ All order placements, modifications, cancellations, and margin checks are routed
 to Zerodha. Angel One is used solely as a read-only market data stream.
 """
 from __future__ import annotations
+from apex3.diagnostics import swallow
 
 import copy
 import inspect
@@ -115,8 +116,8 @@ class HybridBrokerAdapter(BrokerInterface):
         if not angel_token and hasattr(self.data_provider, "resolve_token"):
             try:
                 angel_token = self.data_provider.resolve_token(symbol, exchange) or ""
-            except Exception:
-                pass
+            except Exception as exc:
+                swallow(exc, "apex3/broker/hybrid_adapter.py")
 
         if exec_info is not None:
             up_c = data_info.upper_circuit if data_info.upper_circuit > 0 else exec_info.upper_circuit

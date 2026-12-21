@@ -298,3 +298,6 @@ class InstrumentInfo:
     upper_circuit: float = 0.0
     lower_circuit: float = 0.0
     mis_available: bool = True
+    # NSE freeze quantity: the most shares one order may carry for this symbol. 0 means the
+    # exchange dump did not tell us, in which case no cap is applied rather than a wrong one.
+    freeze_quantity: int = 0

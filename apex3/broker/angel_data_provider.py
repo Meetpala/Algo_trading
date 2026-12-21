@@ -7,6 +7,7 @@ It does NOT contain or expose any order execution, modification, or cancellation
 capabilities. All trading orders are routed exclusively through the execution broker (Zerodha).
 """
 from __future__ import annotations
+from apex3.diagnostics import swallow
 
 import logging
 import os
@@ -169,8 +170,8 @@ class AngelDataProvider:
                     finally:
                         try:
                             os.chdir(orig_cwd)
-                        except Exception:
-                            pass
+                        except Exception as exc:
+                            swallow(exc, "apex3/broker/angel_data_provider.py")
 
                     totp_val = pyotp.TOTP(self.totp_secret).now()
                     session_data = self._smart_api.generateSession(self.client_code, self.pin, totp_val)
@@ -413,8 +414,8 @@ class AngelDataProvider:
                 try:
                     feed_dt = datetime.strptime(feed_str, fmt).replace(tzinfo=IST)
                     break
-                except Exception:
-                    pass
+                except Exception as exc:
+                    swallow(exc, "apex3/broker/angel_data_provider.py")
 
         now_ist = datetime.now(IST)
         if feed_dt is not None:

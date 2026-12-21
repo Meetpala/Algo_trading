@@ -16,6 +16,7 @@ Localhost-only Flask application. Displays:
 CRITICAL: Strictly bound to 127.0.0.1. No remote exposure.
 """
 from __future__ import annotations
+from apex3.diagnostics import swallow
 
 import json
 import logging
@@ -53,6 +54,33 @@ _TOKEN_PATTERN = re.compile(r"[A-Za-z0-9_\-]{8,128}")
 # /health is unauthenticated, so it may report whether a provider is connected and why it is
 # not - never which account is connected. Account identifiers stay on the token-gated
 # /api/status, where the operator has already proved they are the operator.
+
+def _git_sha() -> str:
+    """Commit the running code came from, for the deploy to compare against.
+
+    Read from the environment first (the image sets APEX3_GIT_SHA at build time), then from
+    git in the source tree. "unknown" is returned rather than raising: a health endpoint that
+    can fail is worse than one that admits it does not know.
+    """
+    for name in ("APEX3_GIT_SHA", "GIT_SHA", "GIT_COMMIT"):
+        value = os.environ.get(name, "").strip()
+        if value:
+            return value[:40]
+    try:
+        import subprocess
+
+        result = subprocess.run(
+            ["git", "rev-parse", "HEAD"],
+            cwd=str(Path(__file__).resolve().parents[2]),
+            capture_output=True,
+            text=True,
+            timeout=2,
+        )
+        return result.stdout.strip()[:40] if result.returncode == 0 else "unknown"
+    except Exception:
+        return "unknown"
+
+
 _PUBLIC_PROVIDER_FIELDS = ("session_valid", "status", "error")
 
 
@@ -545,6 +573,7 @@ def create_app(engine: StrategyEngine, config: AppConfig, journal: Journal) -> F
 
         return jsonify({
             "status": "ready" if can_trade_live else "not_ready",
+            "commit": _git_sha(),
             "mode": config.mode.upper(),
             "broker_session_valid": session_valid,
             "is_paused": bool(getattr(engine, "is_paused", False)),
@@ -1107,8 +1136,8 @@ def create_app(engine: StrategyEngine, config: AppConfig, journal: Journal) -> F
                             up_c = float(kq["upper_circuit_limit"])
                         if kq.get("last_price") and ltp <= 0:
                             ltp = float(kq["last_price"])
-                except Exception:
-                    pass
+                except Exception as exc:
+                    swallow(exc, "apex3/dashboard/app.py")
 
             from apex3.strategy.trail import round_to_tick
             if low_c > 0:
@@ -1180,8 +1209,8 @@ def create_app(engine: StrategyEngine, config: AppConfig, journal: Journal) -> F
                 matched = [o for o in orders if str(o.get("order_id")) == str(order_id)]
                 if matched:
                     order_status = matched[0].get("status", "UNKNOWN")
-            except Exception:
-                pass
+            except Exception as exc:
+                swallow(exc, "apex3/dashboard/app.py")
 
             return jsonify({
                 "status": "success",

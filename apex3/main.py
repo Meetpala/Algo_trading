@@ -9,11 +9,13 @@ Usage:
     python -m apex3.main --simulate
 """
 from __future__ import annotations
+from apex3.diagnostics import swallow
 
 import argparse
 import logging
 import os
 import sys
+from pathlib import Path
 import time
 from datetime import datetime, timedelta
 from typing import Optional
@@ -39,10 +41,27 @@ logger = logging.getLogger("apex3.main")
 _LOCK_HANDLE = None
 
 
-def acquire_instance_lock(lock_path: str = "apex3_engine.lock") -> bool:
+def default_lock_path() -> str:
+    """Absolute lock path, next to the journal, so the cwd cannot create a second lock.
+
+    A relative lock path is only a lock if every process starts in the same directory. The
+    journal path is the one location the engine already treats as its data directory, and it
+    is a bind mount on the VM, so the lock lands on persistent storage shared by any process
+    that starts this deployment.
+    """
+    override = os.environ.get("APEX3_LOCK_PATH", "").strip()
+    if override:
+        return str(Path(override).expanduser().resolve())
+    journal_path = os.environ.get("APEX3_JOURNAL_PATH", "").strip() or "apex3_journal.db"
+    return str((Path(journal_path).expanduser().resolve().parent / "apex3_engine.lock"))
+
+
+def acquire_instance_lock(lock_path: str | None = None) -> bool:
     """Acquire an OS-level exclusive file lock to prevent duplicate engine instances."""
     global _LOCK_HANDLE
+    lock_path = lock_path or default_lock_path()
     try:
+        Path(lock_path).parent.mkdir(parents=True, exist_ok=True)
         fh = open(lock_path, "w", encoding="utf-8")
         if os.name == "nt":
             import msvcrt
@@ -71,12 +90,12 @@ def release_instance_lock() -> None:
             else:
                 import fcntl
                 fcntl.flock(_LOCK_HANDLE.fileno(), fcntl.LOCK_UN)
-        except Exception:
-            pass
+        except Exception as exc:
+            swallow(exc, "apex3/main.py")
         try:
             _LOCK_HANDLE.close()
-        except Exception:
-            pass
+        except Exception as exc:
+            swallow(exc, "apex3/main.py")
         _LOCK_HANDLE = None
 
 
@@ -159,6 +178,7 @@ def run_app():
 
     # Initialize Journal & Trade Audit Logger
     journal = Journal(db_path=config.journal.db_path)
+    journal.set_alert_callback(notifier.notify_critical)
     trade_logger = TradeLogger(
         log_path="info.log",
         start_date="2026-10-29",
@@ -268,14 +288,43 @@ def run_app():
     )
 
     # Holiday calendar freshness: the holiday list is static and must be updated every year.
+    # In live mode a stale calendar is a hard stop, not a warning: without it the engine treats
+    # an exchange holiday as a trading day and a special session on normal timings.
+    stale_calendar: list[str] = []
     try:
         today_ist = datetime.now(IST).date()
         for cal_year in sorted({today_ist.year, (today_ist + timedelta(days=30)).year}):
             cal_ok, cal_msg = engine.scheduler.validate_calendar_freshness(cal_year)
             if not cal_ok:
+                stale_calendar.append(cal_msg)
                 logger.critical("HOLIDAY CALENDAR: %s Add holidays_%d to config.yaml.", cal_msg, cal_year)
     except Exception as cal_err:
-        logger.warning("Holiday calendar freshness check failed: %s", cal_err)
+        stale_calendar.append(f"calendar check failed: {cal_err}")
+        logger.critical("Holiday calendar freshness check failed: %s", cal_err)
+
+    if stale_calendar and str(getattr(config, "mode", "")).lower() == "live":
+        logger.critical(
+            "REFUSING TO START IN LIVE MODE: the exchange holiday calendar is stale (%s). "
+            "Add the missing holidays to config.yaml's schedule section first.",
+            "; ".join(stale_calendar),
+        )
+        release_instance_lock()
+        return
+
+    # An authenticated dashboard with no token is a locked door with no key: the operator
+    # cannot reach the surface that pauses or flattens the engine, which is exactly when it
+    # matters. Refuse to run live in that state rather than discovering it at 09:20.
+    if str(getattr(config, "mode", "")).lower() == "live":
+        dashboard_cfg = getattr(config, "dashboard", None)
+        if bool(getattr(dashboard_cfg, "auth_required", False)) and not str(
+            getattr(dashboard_cfg, "api_token", "") or ""
+        ).strip():
+            logger.critical(
+                "REFUSING TO START IN LIVE MODE: dashboard.auth_required is true but no "
+                "DASHBOARD_API_TOKEN is configured, so the operator cannot reach the dashboard."
+            )
+            release_instance_lock()
+            return
 
     if config.mode == "live":
         if broker.is_session_valid():
@@ -360,8 +409,8 @@ def run_app():
     try:
         object.__setattr__(config.dashboard, "host", host)
         object.__setattr__(config.dashboard, "port", port)
-    except Exception:
-        pass
+    except Exception as exc:
+        swallow(exc, "apex3/main.py")
     dashboard_app = create_app(engine, config, journal)
     logger.info(
         "Starting APEX-3 Operator Dashboard at http://%s:%d...",

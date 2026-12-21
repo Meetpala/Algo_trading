@@ -1,0 +1,181 @@
+"""Tests for the audit fixes: order validation, alerting, config single-source, deploy check.
+
+Each test here fails on the code before its fix and passes after it. Where a fix lives in a
+shell script or in boot control flow that cannot be exercised without starting the engine,
+the test asserts the specific guard is present and names it, rather than pretending to run it.
+"""
+from __future__ import annotations
+
+from pathlib import Path
+from unittest.mock import MagicMock
+
+import pytest
+
+from apex3.broker.kite_adapter import KiteAdapter
+from apex3.config import load_config
+from apex3.journal.sqlite_journal import Journal
+from apex3.models import InstrumentInfo, OrderRequest, OrderType, Side
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+
+
+# --- item 8 / 14: quantity validation, freeze cap, tick rounding in place_order ----------
+
+def _live_adapter(instrument: InstrumentInfo) -> KiteAdapter:
+    adapter = KiteAdapter(api_key="k", access_token="t", live_enabled=True)
+    adapter._kite = MagicMock()
+    adapter._kite.place_order.return_value = "OID123"
+    adapter.get_instrument_info = MagicMock(return_value=instrument)
+    adapter._acquire_rate_limit = MagicMock(return_value=True)
+    adapter.get_dynamic_variety = MagicMock(return_value="regular")
+    adapter._invalidate_read_cache = MagicMock()
+    return adapter
+
+
+def test_place_order_rejects_a_zero_quantity_before_the_exchange():
+    adapter = _live_adapter(InstrumentInfo(symbol="TRENT", tick_size=0.05, freeze_quantity=1000))
+    request = OrderRequest(symbol="TRENT", side=Side.BUY, quantity=0, order_type=OrderType.LIMIT, price=100.0)
+
+    with pytest.raises(ValueError) as excinfo:
+        adapter.place_order(request)
+
+    assert "ORDER_QTY_INVALID" in str(excinfo.value)
+    adapter._kite.place_order.assert_not_called()
+
+
+def test_place_order_caps_at_the_exchange_freeze_quantity():
+    adapter = _live_adapter(InstrumentInfo(symbol="TRENT", tick_size=0.05, freeze_quantity=100))
+    request = OrderRequest(symbol="TRENT", side=Side.BUY, quantity=500, order_type=OrderType.LIMIT, price=100.0)
+
+    with pytest.raises(ValueError) as excinfo:
+        adapter.place_order(request)
+
+    assert "ORDER_QTY_FREEZE_EXCEEDED" in str(excinfo.value)
+    adapter._kite.place_order.assert_not_called()
+
+
+def test_place_order_rounds_price_and_trigger_to_the_instrument_tick():
+    adapter = _live_adapter(InstrumentInfo(symbol="TRENT", tick_size=0.05))
+    request = OrderRequest(
+        symbol="TRENT", side=Side.SELL, quantity=10, order_type=OrderType.SL,
+        price=100.03, trigger_price=99.97,
+    )
+
+    adapter.place_order(request)
+
+    kwargs = adapter._kite.place_order.call_args.kwargs
+    assert kwargs["price"] == pytest.approx(100.05)
+    assert kwargs["trigger_price"] == pytest.approx(99.95)
+
+
+# --- item 10: CRITICAL and EMERGENCY journal events reach the operator -------------------
+
+def test_critical_and_emergency_journal_events_call_the_alert_callback():
+    journal = Journal(db_path=":memory:")
+    seen: list[tuple[str, str]] = []
+    journal.set_alert_callback(lambda severity, code, message: seen.append((severity, code)))
+
+    journal.log_warning(severity="EMERGENCY", code="PROTECTIVE_STOP_UNCONFIRMED", message="x")
+    journal.log_warning(severity="CRITICAL", code="BROKER_POSITION_FETCH_FAILED", message="y")
+    journal.log_warning(severity="INFO", code="NOISE", message="z")
+
+    assert seen == [("EMERGENCY", "PROTECTIVE_STOP_UNCONFIRMED"), ("CRITICAL", "BROKER_POSITION_FETCH_FAILED")]
+
+
+def test_a_failing_alert_callback_cannot_break_the_journal():
+    journal = Journal(db_path=":memory:")
+
+    def boom(*_args):
+        raise RuntimeError("telegram down")
+
+    journal.set_alert_callback(boom)
+
+    assert journal.log_warning(severity="EMERGENCY", code="X", message="y") > 0
+
+
+# --- item 11: no silently swallowed exceptions -----------------------------------------
+
+def test_no_except_pass_remains_in_the_package():
+    offenders = []
+    for path in sorted((REPO_ROOT / "apex3").rglob("*.py")):
+        lines = path.read_text(encoding="utf-8").splitlines()
+        for index, line in enumerate(lines[:-1]):
+            if line.strip() == "except Exception:" and lines[index + 1].strip() == "pass":
+                offenders.append(f"{path.relative_to(REPO_ROOT)}:{index + 1}")
+    assert offenders == [], f"swallowed exceptions with no log line: {offenders}"
+
+
+# --- item 12: one source for the session times -----------------------------------------
+
+def test_session_times_have_one_source_and_the_signal_path_sees_them():
+    config = load_config()
+
+    assert config.schedule.entry_start == "09:35"
+    assert config.schedule.entry_cutoff == "13:00"
+    # The signal gate reads raw_dict["schedule"], which must now carry the merged values.
+    assert config.raw_dict["schedule"]["entry_start_time"] == config.schedule.entry_start
+    assert config.raw_dict["schedule"]["entry_cutoff_time"] == config.schedule.entry_cutoff
+    assert "entry_start" not in config.raw_dict["schedule"], "the duplicate definition must be gone"
+
+
+# --- item 13: the running commit is visible and checked ---------------------------------
+
+def test_health_reports_the_running_commit():
+    from apex3.dashboard.app import _git_sha
+
+    assert isinstance(_git_sha(), str) and _git_sha()
+
+
+def test_deploy_fails_when_the_running_commit_differs():
+    script = (REPO_ROOT / "deploy_cloud.sh").read_text(encoding="utf-8")
+
+    assert "DEPLOY VERIFICATION FAILED" in script
+    assert 'RUNNING_SHA" != "$DEPLOYED_SHA' in script
+    assert "exit 1" in script.split("DEPLOY VERIFICATION FAILED")[1][:400]
+
+
+def test_dockerfile_records_the_build_commit():
+    dockerfile = (REPO_ROOT / "Dockerfile").read_text(encoding="utf-8")
+
+    assert "ARG APEX3_GIT_SHA" in dockerfile
+    assert "ENV APEX3_GIT_SHA=${APEX3_GIT_SHA}" in dockerfile
+
+
+# --- item 5: the instance lock cannot be sidestepped by a different cwd ------------------
+
+def test_default_lock_path_is_absolute_and_beside_the_journal(tmp_path, monkeypatch):
+    from apex3.main import default_lock_path
+
+    monkeypatch.delenv("APEX3_LOCK_PATH", raising=False)
+    monkeypatch.setenv("APEX3_JOURNAL_PATH", str(tmp_path / "data" / "apex3_journal.db"))
+
+    path = Path(default_lock_path())
+
+    assert path.is_absolute()
+    assert path.name == "apex3_engine.lock"
+    assert path.parent == (tmp_path / "data")
+
+
+def test_lock_path_can_be_overridden_explicitly(tmp_path, monkeypatch):
+    from apex3.main import default_lock_path
+
+    monkeypatch.setenv("APEX3_LOCK_PATH", str(tmp_path / "custom.lock"))
+
+    assert Path(default_lock_path()) == (tmp_path / "custom.lock").resolve()
+
+
+# --- item 3 / 17: live boot refusals ----------------------------------------------------
+
+def test_live_boot_refuses_a_stale_calendar():
+    source = (REPO_ROOT / "apex3" / "main.py").read_text(encoding="utf-8")
+
+    assert "REFUSING TO START IN LIVE MODE: the exchange holiday calendar is stale" in source
+    # the refusal must return before the dashboard and the loop start
+    refusal = source.split("REFUSING TO START IN LIVE MODE: the exchange holiday calendar is stale")[1]
+    assert "release_instance_lock()" in refusal[:400]
+
+
+def test_live_boot_refuses_a_locked_dashboard_with_no_token():
+    source = (REPO_ROOT / "apex3" / "main.py").read_text(encoding="utf-8")
+
+    assert "dashboard.auth_required is true but no" in source

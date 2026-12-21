@@ -18,6 +18,7 @@ CRITICAL: Fail-closed architecture. All decisions return one of:
 WAIT, PROPOSED_LONG, PROPOSED_SHORT, MANAGE, EXIT, HALT.
 """
 from __future__ import annotations
+from apex3.diagnostics import swallow
 
 import logging
 import threading
@@ -309,8 +310,8 @@ class StrategyEngine:
                         px = float(q.last_price)
                     if px > 0.0:
                         break
-            except Exception:
-                pass
+            except Exception as exc:
+                swallow(exc, "apex3/strategy/engine.py")
             time_mod.sleep(0.05)
 
         if px <= 0.0 and isinstance(current_price, (int, float)) and current_price > 0:
@@ -502,8 +503,8 @@ class StrategyEngine:
                                     pos.best_favorable_price = max(pos.best_favorable_price, q_live.last_price)
                                 else:
                                     pos.best_favorable_price = min(pos.best_favorable_price, q_live.last_price) if pos.best_favorable_price > 0 else q_live.last_price
-                        except Exception:
-                            pass
+                        except Exception as exc:
+                            swallow(exc, "apex3/strategy/engine.py")
                         if pos.initial_stop_price > 0 and pos.average_entry > 0:
                             pos.r_value = abs(pos.average_entry - pos.initial_stop_price)
                             if pos.target_price <= 0:

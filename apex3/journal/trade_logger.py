@@ -7,6 +7,7 @@ to run as soon as internet is connected, regardless of whether the system was on
 Past trades (before 2026-10-29) are strictly excluded.
 """
 from __future__ import annotations
+from apex3.diagnostics import swallow
 
 import logging
 import os
@@ -44,8 +45,8 @@ def parse_trade_timestamp(raw_ts: Any) -> datetime:
         if dt.tzinfo is None:
             return dt.replace(tzinfo=IST)
         return dt.astimezone(IST)
-    except Exception:
-        pass
+    except Exception as exc:
+        swallow(exc, "apex3/journal/trade_logger.py")
 
     # Try common Kite formats: 'YYYY-MM-DD HH:MM:SS'
     for fmt in (
@@ -669,8 +670,8 @@ class TradeLogger:
             cfg = load_config()
             for h in getattr(cfg.schedule, "holidays", []) or []:
                 holiday_dates.add(str(h).strip())
-        except Exception:
-            pass
+        except Exception as exc:
+            swallow(exc, "apex3/journal/trade_logger.py")
 
         # Find latest session/timestamp date already in content so we never append out-of-order past dates
         existing_dates = re.findall(r"\[(\d{4}-\d{2}-\d{2})(?:\s+\d{2}:\d{2}:\d{2}\s+IST)?\]", content)

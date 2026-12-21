@@ -71,6 +71,10 @@ class AlertNotifier:
     def is_email_configured(self) -> bool:
         return bool(self.smtp_host and self.smtp_user and self.smtp_password and self.email_to)
 
+    def notify_critical(self, severity: str, code: str, message: str) -> bool:
+        """Send a journal CRITICAL or EMERGENCY event to the operator."""
+        return self.send_alert(f"{severity}:{code}", f"[{severity}] {code}: {message}")
+
     def send_alert(self, event_type: str, message: str, async_send: bool = False) -> bool:
         """Send an alert across all configured channels (Telegram and/or Email)."""
         ts_str = datetime.now(IST).strftime("%Y-%m-%d %H:%M:%S IST")
