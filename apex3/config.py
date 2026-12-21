@@ -243,6 +243,15 @@ class RateLimitsConfig:
 
 
 @dataclass(frozen=True)
+class ClockConfig:
+    """Local-clock sanity: every session window and Angel One's TOTP depend on it."""
+    enabled: bool = True             # off only for tests with synthetic timestamps
+    max_skew_seconds: float = 5.0    # above this, new entries are refused
+    totp_warn_seconds: float = 25.0  # above this, Angel TOTP starts failing outright
+    min_samples: int = 2             # exchange timestamps needed before judging
+
+
+@dataclass(frozen=True)
 class CostsConfig:
     brokerage_per_order: float = 20.0
     stt_pct: float = 0.025
@@ -300,6 +309,11 @@ class AppConfig:
     margin_segment: str = "equity"
     fetch_live_zerodha_margin: bool = True
     base_capital_inr: float = 15_000.0
+    # Forced exits: allow a MARKET order for the 14:55 flatten and emergency exits only.
+    # Off by default. MARKET fills at whatever the book gives - the trade-off is a
+    # guaranteed exit instead of a bounded price.
+    allow_market_orders_on_flatten: bool = False
+    clock: ClockConfig = field(default_factory=ClockConfig)
     safety_reserve_buffer_pct: float = 0.05
     max_concurrent_positions: int = 2
     max_new_entries_per_bar: int = 1
@@ -422,6 +436,8 @@ def load_config(config_path: Optional[str] = None) -> AppConfig:
     entry_raw = raw.get("entry", {})
     rate_limits_raw = raw.get("rate_limits", {})
     costs_raw = raw.get("costs", {})
+    exec_raw = raw.get("execution", {})
+    clock_raw = raw.get("clock", {})
     journal_raw = raw.get("journal", {})
     dashboard_raw = raw.get("dashboard", {})
 
@@ -559,6 +575,13 @@ def load_config(config_path: Optional[str] = None) -> AppConfig:
         margin_segment=margin_segment,
         fetch_live_zerodha_margin=fetch_live_margin,
         base_capital_inr=base_cap,
+        allow_market_orders_on_flatten=bool(exec_raw.get("allow_market_orders_on_flatten", False)),
+        clock=ClockConfig(
+            enabled=bool(clock_raw.get("enabled", True)),
+            max_skew_seconds=float(clock_raw.get("max_skew_seconds", 5.0)),
+            totp_warn_seconds=float(clock_raw.get("totp_warn_seconds", 25.0)),
+            min_samples=int(clock_raw.get("min_samples", 2)),
+        ),
         safety_reserve_buffer_pct=safety_buffer,
         max_concurrent_positions=max_positions,
         max_new_entries_per_bar=max_entries,

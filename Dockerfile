@@ -29,10 +29,14 @@ RUN pip install --no-cache-dir --upgrade pip && \
 # Copy application source
 COPY --chown=apex3:apex3 . /app
 
-# Ensure persistent runtime files and directories exist with full permissions
+# Ensure persistent runtime files and directories exist, owned by the runtime user
 RUN mkdir -p /app/logs && \
     touch /app/apex3_journal.db /app/info.log && \
-    chmod -R 777 /app/logs
+    chown -R apex3:apex3 /app
+
+# Run as the non-root user created above. Bind-mounted paths (.env, journal, info.log,
+# logs/) must be writable by uid 1000 on the host - deploy_cloud.sh chowns them.
+USER apex3
 
 EXPOSE 5000
 

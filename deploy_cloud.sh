@@ -98,6 +98,9 @@ echo "[5/6] Preparing persistent data volumes..."
 mkdir -p "$APP_DIR/logs"
 touch "$APP_DIR/apex3_journal.db" "$APP_DIR/info.log" "$APP_DIR/.env"
 chmod 600 "$APP_DIR/.env" 2>/dev/null || true
+# The container runs as uid 1000 (non-root "apex3"); the bind-mounted files it writes
+# (.env token refresh, journal, log, logs/) must be owned by that uid.
+chown -R 1000:1000 "$APP_DIR/.env" "$APP_DIR/apex3_journal.db" "$APP_DIR/info.log" "$APP_DIR/logs" 2>/dev/null || true
 chmod 664 "$APP_DIR/apex3_journal.db" "$APP_DIR/info.log" 2>/dev/null || true
 chmod -R 775 "$APP_DIR/logs" 2>/dev/null || true
 

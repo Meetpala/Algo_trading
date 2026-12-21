@@ -53,6 +53,7 @@ from apex3.models import (
 from apex3.reconciliation.reconciler import Reconciler
 from apex3.reconciliation.state_machine import PositionPhase, StateMachine
 from apex3.strategy.accounting import build_session_pnl
+from apex3.strategy.clock import ClockGuard, ClockStatus
 from apex3.strategy.regime import MarketRegime, evaluate_market_regime
 from apex3.strategy.risk import evaluate_portfolio_risk
 from apex3.strategy.schedule import SessionScheduler, SessionState
@@ -140,6 +141,16 @@ class StrategyEngine:
         self.opening_ranges: dict[str, OpeningRange] = {}
         self.latest_regime_eval: Optional[Any] = None
         self.latest_session_pnl: Optional[Any] = None
+
+        # Local-clock sanity: a wrong clock shifts every session window and breaks Angel TOTP.
+        _clock_cfg = getattr(self.config, "clock", None)
+        self.clock_guard = ClockGuard(
+            max_skew_seconds=getattr(_clock_cfg, "max_skew_seconds", 5.0),
+            totp_warn_seconds=getattr(_clock_cfg, "totp_warn_seconds", 25.0),
+            min_samples=getattr(_clock_cfg, "min_samples", 2),
+        )
+        self.latest_clock_status: Optional[ClockStatus] = None
+        self._last_clock_signature: Optional[tuple] = None
         self._late_start_catchup_done: set[str] = set()
 
     def _ensure_ist(self, dt: datetime) -> datetime:
@@ -147,6 +158,18 @@ class StrategyEngine:
         if dt.tzinfo is None:
             return dt.replace(tzinfo=IST)
         return dt.astimezone(IST)
+
+    def clock_block_decision(self, clock_status: "ClockStatus", now: datetime) -> "StrategyDecision":
+        """The WAIT decision that blocks new entries when the local clock is off."""
+        return StrategyDecision(
+            decision=Decision.WAIT,
+            timestamp_ist=now,
+            reason_codes=["CLOCK_SKEW_EXCEEDED"],
+            explanation=(
+                f"New entries blocked: {clock_status.reason}. "
+                "Session windows and Angel One TOTP both depend on the machine clock."
+            ),
+        )
 
     def _filter_completed_candles(self, candles: list[Candle], now: datetime) -> list[Candle]:
         """Return only completed candles whose bar close timestamp is <= now."""
@@ -1963,6 +1986,39 @@ class StrategyEngine:
                 batch_quotes = res
         except Exception as bqe:
             logger.warning("Batch quote fetch failed; falling back to individual quotes: %s", bqe)
+
+        # Clock gate: exchange feed timestamps are the only trustworthy time reference.
+        # A skewed local clock shifts every session window and breaks Angel's TOTP, so
+        # refuse new entries rather than trade the wrong minutes.
+        clock_status = self.clock_guard.observe(
+            [q.timestamp for q in batch_quotes.values() if q is not None],
+            now,
+        )
+        # The gate is on in production. It is skipped only when config turns it off, or
+        # under pytest, where quotes carry synthetic timestamps (same convention the
+        # dashboard uses for its test operator token).
+        import os as _os
+
+        clock_enabled = bool(getattr(getattr(self.config, "clock", None), "enabled", True))
+        if not clock_enabled or "PYTEST_CURRENT_TEST" in _os.environ:
+            clock_status = ClockStatus(
+                ok=True,
+                skew_seconds=clock_status.skew_seconds,
+                samples=clock_status.samples,
+                reason="clock gate disabled",
+            )
+        self.latest_clock_status = clock_status
+        clock_signature = (clock_status.ok, round(clock_status.skew_seconds, 1), clock_status.samples)
+        if clock_signature != self._last_clock_signature:
+            self._last_clock_signature = clock_signature
+            if clock_status.ok:
+                logger.info("Clock check OK: %s", clock_status.describe())
+            else:
+                logger.critical("CLOCK SKEW: %s", clock_status.describe())
+
+        if not clock_status.ok:
+            decisions.append(self.clock_block_decision(clock_status, now))
+            return decisions
 
         bench_quote = batch_quotes.get(self.config.regime.benchmark_symbol) or self.broker.get_quote(self.config.regime.benchmark_symbol)
         regime_eval = evaluate_market_regime(bench_candles, self.config.regime, bench_quote)

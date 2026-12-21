@@ -136,6 +136,9 @@ class OrderRequest:
     tag: str = ""  # APEX-3 session tag, max 20 chars
     strategy_id: str = ""
     variety: Optional[str] = None
+    # Set only by forced exits (EOD flatten / emergency) when the operator has enabled
+    # MARKET exits in config. Every other order path must stay LIMIT/SL.
+    allow_market: bool = False
 
 
 def make_broker_tag(session_tag: str, symbol: str = "", suffix: str = "") -> str:

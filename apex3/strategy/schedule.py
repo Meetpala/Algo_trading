@@ -6,13 +6,15 @@ state transitions for the intraday strategy.
 All times are in Asia/Kolkata (IST). Uses exchange session calendar,
 not the computer's local wall clock.
 
-Session states:
-- PRE_OPEN: Before 09:15 — system startup, data validation
-- OPENING_RANGE: 09:15–09:30 — observe, build opening range, no entries
-- ENTRY_WINDOW: 09:30–14:15 — entries allowed when all gates pass
-- MANAGE_ONLY: 14:15–14:55 — no new entries, manage existing positions
-- FLATTEN: 14:55–15:00 — exit all strategy MIS positions
-- POST_CLOSE: After 15:00 — reconcile and report
+Session states. Every boundary comes from `apex3/config.yaml` -> `schedule:`
+(and `session_schedule:`), never from a constant in this file:
+- PRE_OPEN: before `market_open`
+- OPENING_RANGE: `market_open` until `opening_range_end` / `entry_start`
+- ENTRY_WINDOW: `entry_start` until `entry_cutoff`
+- MANAGE_ONLY: `entry_cutoff` until `flatten_start`
+- FLATTEN: `flatten_start` until `market_close`
+- POST_CLOSE: after `market_close`
+With today's config that is 09:15 / 09:35 / 13:00 / 14:55 / 15:30 IST.
 """
 from __future__ import annotations
 

@@ -148,12 +148,15 @@ class KiteAdapter(BrokerInterface):
         access_token: Optional[str] = None,
         live_enabled: bool = False,
         rate_limiter: Optional[RateLimiter] = None,
+        allow_market_flatten: bool = False,
     ) -> None:
         self._api_key: str = api_key or os.environ.get("KITE_API_KEY", "")
         self._access_token: str = access_token or os.environ.get("KITE_ACCESS_TOKEN", "")
         self._explicit_token_passed: bool = access_token is not None
         self._live_enabled: bool = live_enabled
         self.rate_limiter: Optional[RateLimiter] = rate_limiter
+        # Forced-exit MARKET orders: off unless the operator enables them in config.
+        self.allow_market_flatten: bool = bool(allow_market_flatten)
 
         self._kite: Optional[Any] = None
         self._instruments_cache: dict[str, dict[str, dict]] = {}
@@ -359,12 +362,18 @@ class KiteAdapter(BrokerInterface):
         self._acquire_rate_limit("orders")
 
         order_type_str = request.order_type.value
-        if order_type_str not in ("LIMIT", "SL"):
+        market_exit = (
+            order_type_str == "MARKET"
+            and getattr(request, "allow_market", False)
+            and bool(getattr(self, "allow_market_flatten", False))
+        )
+        if order_type_str not in ("LIMIT", "SL") and not market_exit:
             raise ValueError(
                 f"NSE_ALGO_COMPLIANCE_BLOCK: Order type '{order_type_str}' is prohibited in live algo execution. "
-                "Only LIMIT and SL (stop-limit) orders are permitted under NSE Retail Algo regulations."
+                "Only LIMIT and SL (stop-limit) orders are permitted, except a forced flatten exit when "
+                "execution.allow_market_orders_on_flatten is enabled."
             )
-        if not request.price or request.price <= 0:
+        if not market_exit and (not request.price or request.price <= 0):
             raise ValueError(
                 f"NSE_ALGO_COMPLIANCE_BLOCK: {order_type_str} order for {request.symbol} requires a positive limit price (got {request.price})."
             )
@@ -372,7 +381,7 @@ class KiteAdapter(BrokerInterface):
             raise ValueError(
                 f"NSE_ALGO_COMPLIANCE_BLOCK: SL order for {request.symbol} requires a positive trigger_price (got {request.trigger_price})."
             )
-        price = request.price
+        price = 0.0 if market_exit else request.price
         trigger_price = request.trigger_price if order_type_str == "SL" else None
         tag = request.tag[:20] if request.tag else None
         explicit_variety = str(getattr(request, "variety", None) or "").strip().lower()

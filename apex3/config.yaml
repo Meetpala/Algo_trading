@@ -170,6 +170,20 @@ rate_limits:
   historical_per_second: 2            # Angel One getCandleData: 2-3 req/s, 80-120 req/min (per client code)
   general_per_second: 10
 
+# --- Execution options ---
+execution:
+  # Allow a MARKET order for the 14:55 flatten and emergency exits ONLY (never entries).
+  # Default false: exits stay marketable LIMIT orders repriced toward the circuit boundary.
+  # Turning this on buys a guaranteed fill at the cost of an unbounded price: in a fast
+  # market or a locked circuit the fill can be materially worse than the last quote.
+  allow_market_orders_on_flatten: false
+
+# --- Clock sanity: every session window and Angel One's TOTP depend on the machine clock ---
+clock:
+  max_skew_seconds: 5.0      # above this, new entries are refused (CLOCK_SKEW_EXCEEDED)
+  totp_warn_seconds: 25.0    # above this, Angel TOTP will start failing
+  min_samples: 2             # exchange timestamps needed before judging
+
 costs:
   brokerage_per_order: 20.0
   stt_pct: 0.025
