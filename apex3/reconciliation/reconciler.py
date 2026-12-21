@@ -16,6 +16,7 @@ Reconciliation Responsibilities:
    - Verify flat by 14:58 IST; raise critical emergency alert if not flat by 15:00 IST.
 """
 from __future__ import annotations
+from apex3.diagnostics import swallow
 
 import logging
 from dataclasses import dataclass
@@ -181,8 +182,8 @@ class Reconciler:
                         px = float(q.last_price)
                     if px > 0.0:
                         break
-            except Exception:
-                pass
+            except Exception as exc:
+                swallow(exc, "apex3/reconciliation/reconciler.py")
             time_module.sleep(0.05)
 
         if px <= 0.0 and isinstance(current_price, (int, float)) and current_price > 0:
@@ -341,8 +342,8 @@ class Reconciler:
                     cand_pct = abs(pos.average_entry - cand_stop) / pos.average_entry
                     if min_r <= cand_pct <= max_r:
                         stop_px = cand_stop
-            except Exception:
-                pass
+            except Exception as exc:
+                swallow(exc, "apex3/reconciliation/reconciler.py")
             if stop_px <= 0:
                 if pos.side == Side.BUY:
                     stop_px = round_to_tick(pos.average_entry * (1.0 - fallback_pct), tick_size=t, round_up=False)
@@ -366,8 +367,8 @@ class Reconciler:
                 if pos.side == Side.SELL and ltp >= stop_px:
                     logger.critical("Cannot re-attach SL for %s: live price %.2f already breached stop %.2f", pos.symbol, ltp, stop_px)
                     return False
-        except Exception:
-            pass
+        except Exception as exc:
+            swallow(exc, "apex3/reconciliation/reconciler.py")
 
         stops_cfg = getattr(self.config, "stops", None)
         if stops_cfg is not None:
@@ -641,8 +642,8 @@ class Reconciler:
                         cand_tick = getattr(inst_info, "tick_size", 0.05)
                         if isinstance(cand_tick, (int, float)) and not isinstance(cand_tick, bool) and cand_tick > 0:
                             tick_sz = float(cand_tick)
-                    except Exception:
-                        pass
+                    except Exception as exc:
+                        swallow(exc, "apex3/reconciliation/reconciler.py")
 
                     # Restore initial_stop_price, r_value, target_price, and best_favorable_price on restart recovery
                     orig_stop = 0.0
@@ -1241,8 +1242,8 @@ class Reconciler:
                     if not st or st.status not in (OrderStatus.CANCELLED, OrderStatus.REJECTED, OrderStatus.COMPLETE):
                         unconfirmed_orders.append(oid)
                 all_flat = (len(open_bp) == 0 and len(unconfirmed_orders) == 0)
-            except Exception:
-                pass
+            except Exception as exc:
+                swallow(exc, "apex3/reconciliation/reconciler.py")
 
         if all_flat:
             for p in self.sm.positions.values():

@@ -120,8 +120,28 @@ fi
 
 echo "[6/6] Building and launching APEX-3 Docker container..."
 sudo docker network inspect apex-net >/dev/null 2>&1 || sudo docker network create apex-net
-sudo env "APEX3_MODE=$APEX3_MODE" docker compose build
+sudo env "APEX3_MODE=$APEX3_MODE" APEX3_GIT_SHA="$(git rev-parse HEAD)" docker compose build
 sudo env "APEX3_MODE=$APEX3_MODE" docker compose up -d
+
+# Post-deploy verification: a build that succeeded and a restart that did not leaves the OLD
+# container serving and the dashboard green on old code. Compare the commit the container
+# reports against the commit that was just deployed, and fail loudly on a mismatch.
+echo "[verify] Checking the running container reports this commit..."
+DEPLOYED_SHA="$(git rev-parse HEAD 2>/dev/null || echo unknown)"
+RUNNING_SHA="$(sudo docker compose exec -T apex3 printenv APEX3_GIT_SHA 2>/dev/null | tr -d '\r' || true)"
+if [ -z "$RUNNING_SHA" ]; then
+    RUNNING_SHA="$(curl -fsS "http://127.0.0.1:5000/health" 2>/dev/null | sed -n 's/.*"commit":"\([^"]*\)".*/\1/p' || true)"
+fi
+if [ "$RUNNING_SHA" != "$DEPLOYED_SHA" ]; then
+    echo "=================================================================="
+    echo "  DEPLOY VERIFICATION FAILED"
+    echo "  deployed commit : $DEPLOYED_SHA"
+    echo "  running commit  : ${RUNNING_SHA:-unknown}"
+    echo "  The container did not pick up this commit. Check 'docker compose logs'."
+    echo "=================================================================="
+    exit 1
+fi
+echo "[verify] Running commit matches the deployed commit: $DEPLOYED_SHA"
 
 echo ""
 echo "=================================================================="

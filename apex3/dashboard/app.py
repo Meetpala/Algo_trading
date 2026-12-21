@@ -16,12 +16,14 @@ Localhost-only Flask application. Displays:
 CRITICAL: Strictly bound to 127.0.0.1. No remote exposure.
 """
 from __future__ import annotations
+from apex3.diagnostics import swallow
 
 import json
 import logging
 import os
 import re
 import secrets
+import threading
 import time
 from datetime import datetime, timedelta
 from typing import Any, Optional
@@ -30,6 +32,7 @@ from zoneinfo import ZoneInfo
 from flask import (
     Flask,
     Response,
+    g,
     jsonify,
     make_response,
     redirect,
@@ -47,6 +50,52 @@ IST = ZoneInfo("Asia/Kolkata")
 logger = logging.getLogger("apex3.dashboard")
 # Kite access tokens are short alphanumeric strings; anything else is rejected before use.
 _TOKEN_PATTERN = re.compile(r"[A-Za-z0-9_\-]{8,128}")
+
+# /health is unauthenticated, so it may report whether a provider is connected and why it is
+# not - never which account is connected. Account identifiers stay on the token-gated
+# /api/status, where the operator has already proved they are the operator.
+
+def _git_sha() -> str:
+    """Commit the running code came from, for the deploy to compare against.
+
+    Read from the environment first (the image sets APEX3_GIT_SHA at build time), then from
+    git in the source tree. "unknown" is returned rather than raising: a health endpoint that
+    can fail is worse than one that admits it does not know.
+    """
+    for name in ("APEX3_GIT_SHA", "GIT_SHA", "GIT_COMMIT"):
+        value = os.environ.get(name, "").strip()
+        if value:
+            return value[:40]
+    try:
+        import subprocess
+
+        result = subprocess.run(
+            ["git", "rev-parse", "HEAD"],
+            cwd=str(Path(__file__).resolve().parents[2]),
+            capture_output=True,
+            text=True,
+            timeout=2,
+        )
+        return result.stdout.strip()[:40] if result.returncode == 0 else "unknown"
+    except Exception:
+        return "unknown"
+
+
+_PUBLIC_PROVIDER_FIELDS = ("session_valid", "status", "error")
+
+
+def _public_provider_status(providers: Any) -> dict[str, Any]:
+    """Strip account identifiers (user_id, client_code, ...) from provider diagnostics."""
+    if not isinstance(providers, dict):
+        return {}
+    public: dict[str, Any] = {}
+    for name, info in providers.items():
+        if isinstance(info, dict):
+            public[name] = {key: info.get(key) for key in _PUBLIC_PROVIDER_FIELDS if key in info}
+        else:
+            # cached / age_sec and any other scalar counters are operational, not identifying.
+            public[name] = info
+    return public
 
 
 def create_app(engine: StrategyEngine, config: AppConfig, journal: Journal) -> Flask:
@@ -77,33 +126,147 @@ def create_app(engine: StrategyEngine, config: AppConfig, journal: Journal) -> F
             return "apex3_secure_operator_token"
         return _runtime_token
 
+    def _cookie_secure() -> bool:
+        """Whether the operator cookie should carry the Secure flag.
+
+        Behind Caddy TLS terminates at the proxy, so the browser's own scheme is only
+        visible in X-Forwarded-Proto. Loopback over plain http stays usable for local
+        operation; anything else is forced to Secure.
+        """
+        if request.is_secure:
+            return True
+        forwarded = (request.headers.get("X-Forwarded-Proto") or "").split(",")[0].strip().lower()
+        if forwarded == "https":
+            return True
+        host = (request.host or "").split(":")[0].strip().lower()
+        return host not in ("127.0.0.1", "localhost", "::1", "")
+
+    # --- Failed operator-token attempt limiter -------------------------------------------
+    # Counted only when a request actually presents a credential, so an unauthenticated
+    # browser polling /api/status once a second can never lock the operator out. A correct
+    # token always wins, even for an address that is currently blocked, so the operator can
+    # never lock himself out of his own dashboard.
+    _AUTH_MAX_FAILURES = 5
+    _AUTH_WINDOW_SEC = 60.0
+    _AUTH_BLOCK_SEC = 300.0
+    _AUTH_MAX_TRACKED_IPS = 512
+    _auth_failures: dict[str, list[float]] = {}
+    _auth_blocked_until: dict[str, float] = {}
+    _auth_lock = threading.Lock()
+
+    # --- Login entry-point throttle ------------------------------------------------------
+    # /login/kite and /auth/callback cannot be token-gated: the operator signs in to Zerodha
+    # from his phone every morning, and /login/kite is where that starts. They are public, so
+    # they get a plain per-address request limit instead. A real login costs two requests, so
+    # the ceiling is far above anything a person does by hand.
+    _LOGIN_RATE_MAX = 10
+    _LOGIN_RATE_WINDOW_SEC = 60.0
+    _LOGIN_RATE_BLOCK_SEC = 300.0
+    _login_hits: dict[str, list[float]] = {}
+    _login_blocked_until: dict[str, float] = {}
+
+    def _client_ip() -> str:
+        return request.remote_addr or "unknown"
+
+    def _prune_auth_state(now_m: float) -> None:
+        for ip in [k for k, v in _auth_failures.items() if not v or now_m - v[-1] >= _AUTH_WINDOW_SEC]:
+            _auth_failures.pop(ip, None)
+        for ip in [k for k, until in _auth_blocked_until.items() if until <= now_m]:
+            _auth_blocked_until.pop(ip, None)
+
+    def _auth_block_remaining(ip: str) -> float:
+        now_m = time.monotonic()
+        with _auth_lock:
+            until = _auth_blocked_until.get(ip)
+            if until is None:
+                return 0.0
+            remaining = until - now_m
+            if remaining <= 0:
+                _auth_blocked_until.pop(ip, None)
+                return 0.0
+            return remaining
+
+    def _note_auth_failure(ip: str) -> None:
+        now_m = time.monotonic()
+        with _auth_lock:
+            recent = [t for t in _auth_failures.get(ip, []) if now_m - t < _AUTH_WINDOW_SEC]
+            recent.append(now_m)
+            if len(recent) > _AUTH_MAX_FAILURES:
+                _auth_failures.pop(ip, None)
+                _auth_blocked_until[ip] = now_m + _AUTH_BLOCK_SEC
+                logger.warning("Operator token blocked for %s after repeated failures", ip)
+            else:
+                _auth_failures[ip] = recent
+            if len(_auth_failures) + len(_auth_blocked_until) > _AUTH_MAX_TRACKED_IPS:
+                _prune_auth_state(now_m)
+
+    def _clear_auth_failures(ip: str) -> None:
+        with _auth_lock:
+            _auth_failures.pop(ip, None)
+            _auth_blocked_until.pop(ip, None)
+
+    def _login_rate_ok(ip: str) -> bool:
+        """Per-address request limit for the two public login entry points."""
+        now_m = time.monotonic()
+        with _auth_lock:
+            until = _login_blocked_until.get(ip)
+            if until is not None:
+                if now_m < until:
+                    return False
+                _login_blocked_until.pop(ip, None)
+
+            hits = [t for t in _login_hits.get(ip, []) if now_m - t < _LOGIN_RATE_WINDOW_SEC]
+            hits.append(now_m)
+            if len(hits) > _LOGIN_RATE_MAX:
+                _login_hits.pop(ip, None)
+                _login_blocked_until[ip] = now_m + _LOGIN_RATE_BLOCK_SEC
+                logger.warning("Kite login entry points throttled for %s", ip)
+                return False
+            _login_hits[ip] = hits
+
+            if len(_login_hits) + len(_login_blocked_until) > _AUTH_MAX_TRACKED_IPS:
+                for stale in [k for k, v in _login_hits.items() if not v or now_m - v[-1] >= _LOGIN_RATE_WINDOW_SEC]:
+                    _login_hits.pop(stale, None)
+                for stale in [k for k, u in _login_blocked_until.items() if u <= now_m]:
+                    _login_blocked_until.pop(stale, None)
+            return True
+
     def _is_authorized() -> bool:
         """Verify operator authorization for state-mutating endpoints and operator dashboard."""
         expected_token = _get_operator_token()
         if not expected_token:
             return True
 
+        ip = _client_ip()
+
         # 1. Flask session authorization
         if session.get("operator_authorized") is True:
+            _clear_auth_failures(ip)
             return True
+
+        presented: list[str] = []
 
         # 2. Cookie authorization
         auth_cookie = request.cookies.get("apex3_auth") or ""
-        if auth_cookie and secrets.compare_digest(auth_cookie, expected_token):
-            return True
+        if auth_cookie:
+            presented.append(auth_cookie)
 
         # 3. Query parameter (?token=...)
         query_token = request.args.get("token") or ""
-        if query_token and secrets.compare_digest(query_token, expected_token):
-            return True
+        if query_token:
+            presented.append(query_token)
 
         # 4. HTTP Headers (Authorization Bearer or X-Operator-Token / X-API-Key)
         auth_header = request.headers.get("Authorization", "")
         if auth_header.startswith("Bearer "):
-            token = auth_header[7:].strip()
+            header_token = auth_header[7:].strip()
         else:
-            token = request.headers.get("X-Operator-Token") or request.headers.get("X-API-Key") or ""
-        if token and secrets.compare_digest(token, expected_token):
+            header_token = request.headers.get("X-Operator-Token") or request.headers.get("X-API-Key") or ""
+        if header_token:
+            presented.append(header_token)
+
+        if any(secrets.compare_digest(candidate, expected_token) for candidate in presented):
+            _clear_auth_failures(ip)
             return True
 
         # 5. Localhost / Loopback bypass (only if auth_required is explicitly False)
@@ -112,6 +275,15 @@ def create_app(engine: StrategyEngine, config: AppConfig, journal: Journal) -> F
         auth_required = bool(getattr(getattr(config, "dashboard", None), "auth_required", False))
         if is_loopback and not auth_required:
             return True
+
+        # A rejected credential counts against the address that sent it. A stale operator
+        # cookie (token rotated on the VM) is dropped by after_request so it stops counting.
+        if presented:
+            _note_auth_failure(ip)
+            if _auth_block_remaining(ip) > 0:
+                g.auth_rate_limited = True
+            if auth_cookie:
+                g.drop_operator_cookie = True
 
         return False
 
@@ -310,6 +482,36 @@ def create_app(engine: StrategyEngine, config: AppConfig, journal: Journal) -> F
             if not origin and referer and not any(referer.startswith(vo) for vo in valid_origins):
                 return jsonify({"error": "Forbidden: Cross-site request rejected (invalid Referer)"}), 403
 
+    @app.before_request
+    def _throttle_login_entry_points():
+        """Keep the two public Kite login paths usable, but not usable as a free hammer."""
+        if request.path not in ("/login/kite", "/auth/callback"):
+            return None
+        if _login_rate_ok(_client_ip()):
+            return None
+        limited = jsonify({
+            "error": "Too many login attempts from this address. Try again later.",
+            "retry_after_sec": int(_LOGIN_RATE_BLOCK_SEC),
+        })
+        limited.status_code = 429
+        limited.headers["Retry-After"] = str(int(_LOGIN_RATE_BLOCK_SEC))
+        return limited
+
+    @app.after_request
+    def _apply_operator_auth_response(response):
+        """Turn a rate-limited rejection into 429 and clear a stale operator cookie."""
+        if getattr(g, "drop_operator_cookie", False):
+            response.delete_cookie("apex3_auth", path="/")
+        if getattr(g, "auth_rate_limited", False) and response.status_code == 401:
+            limited = jsonify({
+                "error": "Too many failed operator token attempts. Try again later.",
+                "retry_after_sec": int(_AUTH_BLOCK_SEC),
+            })
+            limited.status_code = 429
+            limited.headers["Retry-After"] = str(int(_AUTH_BLOCK_SEC))
+            return limited
+        return response
+
     @app.route("/health")
     def health():
         """Lightweight healthcheck endpoint with isolated provider diagnostics and actionable readiness."""
@@ -371,12 +573,13 @@ def create_app(engine: StrategyEngine, config: AppConfig, journal: Journal) -> F
 
         return jsonify({
             "status": "ready" if can_trade_live else "not_ready",
+            "commit": _git_sha(),
             "mode": config.mode.upper(),
             "broker_session_valid": session_valid,
             "is_paused": bool(getattr(engine, "is_paused", False)),
             "timestamp_ist": now_ist.isoformat(),
             "session_state": session_info.get("state", "UNKNOWN"),
-            "providers": providers_status,
+            "providers": _public_provider_status(providers_status),
             "degraded_reasons": degraded_reasons,
             "readiness": {
                 "can_trade_live": can_trade_live,
@@ -399,10 +602,14 @@ def create_app(engine: StrategyEngine, config: AppConfig, journal: Journal) -> F
         # NOTE: "?auth=success" is only a display hint. Authorisation comes from the operator
         # token or from the session cookie set by a completed Zerodha OAuth callback.
         is_auth = _is_authorized()
-        token_to_render = expected if is_auth else ""
-        response = make_response(render_template("dashboard.html", mode=config.mode, operator_token=token_to_render))
-        if is_auth and token_to_render:
-            response.set_cookie("apex3_auth", token_to_render, httponly=False, samesite="Lax", max_age=86400 * 30)
+        # The token is never rendered into the page. The page authorises with the httpOnly
+        # cookie set below, so no script on the page (and no XSS) can read it back.
+        response = make_response(render_template("dashboard.html", mode=config.mode))
+        if is_auth and expected:
+            response.set_cookie(
+                "apex3_auth", expected, httponly=True, secure=_cookie_secure(),
+                samesite="Lax", max_age=86400 * 30,
+            )
         return response
 
     @app.route("/login/kite")
@@ -449,7 +656,10 @@ def create_app(engine: StrategyEngine, config: AppConfig, journal: Journal) -> F
             ready, _message, _unprotected = _reconcile_after_kite_auth()
             session["operator_authorized"] = True
             resp = redirect("/?auth=success" if ready else "/?auth=not_ready")
-            resp.set_cookie("apex3_auth", _get_operator_token(), httponly=False, samesite="Lax", max_age=86400 * 30)
+            resp.set_cookie(
+                "apex3_auth", _get_operator_token(), httponly=True, secure=_cookie_secure(),
+                samesite="Lax", max_age=86400 * 30,
+            )
             return resp
         except Exception as e:
             # A failed exchange proves nothing about the caller: this URL is reachable without
@@ -689,6 +899,8 @@ def create_app(engine: StrategyEngine, config: AppConfig, journal: Journal) -> F
             "broker_session_valid": session_valid,
             "kite_authorized": kite_valid,
             "angel_connected": angel_valid,
+            # Account identifiers live here, behind the operator token, not on /health.
+            "providers": providers_status if isinstance(providers_status, dict) else {},
             "pnl": pnl_data,
             "watchlist": engine.get_active_watchlist(),
             "scanner_enabled": config.watchlist.scanner_enabled,
@@ -924,8 +1136,8 @@ def create_app(engine: StrategyEngine, config: AppConfig, journal: Journal) -> F
                             up_c = float(kq["upper_circuit_limit"])
                         if kq.get("last_price") and ltp <= 0:
                             ltp = float(kq["last_price"])
-                except Exception:
-                    pass
+                except Exception as exc:
+                    swallow(exc, "apex3/dashboard/app.py")
 
             from apex3.strategy.trail import round_to_tick
             if low_c > 0:
@@ -997,8 +1209,8 @@ def create_app(engine: StrategyEngine, config: AppConfig, journal: Journal) -> F
                 matched = [o for o in orders if str(o.get("order_id")) == str(order_id)]
                 if matched:
                     order_status = matched[0].get("status", "UNKNOWN")
-            except Exception:
-                pass
+            except Exception as exc:
+                swallow(exc, "apex3/dashboard/app.py")
 
             return jsonify({
                 "status": "success",

@@ -1,6 +1,8 @@
 services:
   apex3:
     build:
+      args:
+        APEX3_GIT_SHA: ${APEX3_GIT_SHA:-unknown}
       context: .
       dockerfile: Dockerfile
     image: apex3:latest

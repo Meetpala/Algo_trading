@@ -1,6 +1,11 @@
 FROM python:3.11-slim
 
 # Prevent Python from writing pyc files and buffering stdout/stderr
+# Commit this image was built from, so /health can report it and deploy_cloud.sh can compare.
+# Passed at build time: docker compose build --build-arg APEX3_GIT_SHA=$(git rev-parse HEAD)
+ARG APEX3_GIT_SHA=unknown
+ENV APEX3_GIT_SHA=${APEX3_GIT_SHA}
+
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     TZ=Asia/Kolkata

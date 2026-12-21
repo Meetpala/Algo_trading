@@ -18,6 +18,7 @@ CRITICAL: Fail-closed architecture. All decisions return one of:
 WAIT, PROPOSED_LONG, PROPOSED_SHORT, MANAGE, EXIT, HALT.
 """
 from __future__ import annotations
+from apex3.diagnostics import swallow
 
 import logging
 import threading
@@ -166,6 +167,39 @@ class StrategyEngine:
             return dt.replace(tzinfo=IST)
         return dt.astimezone(IST)
 
+
+    def _adopt_live_exit(self, pos) -> str:
+        """Return an exit order already live at the broker for this position, or "".
+
+        A place_order call can time out after the exchange has accepted it: the id never
+        reaches us, pos.exit_order_id stays empty, and the retry path would send a second
+        exit. A second exit does not close the position, it reverses it - a short inside a
+        long-only strategy, unmanaged and unprotected. Before any retry, look for our own
+        live exit in the broker's order book and adopt it instead.
+        """
+        try:
+            orders = self.broker.get_orders()
+        except Exception as exc:
+            logger.warning("Could not read the order book before retrying an exit for %s: %s", pos.symbol, exc)
+            return ""
+        exit_side = Side.SELL if getattr(pos, "side", None) == Side.BUY else Side.BUY
+        for order in orders or []:
+            if str(getattr(order, "symbol", "")).upper() != str(getattr(pos, "symbol", "")).upper():
+                continue
+            if getattr(order, "side", None) != exit_side:
+                continue
+            status = getattr(order, "status", None)
+            if status in (OrderStatus.REJECTED, OrderStatus.CANCELLED, OrderStatus.ERROR):
+                continue
+            order_id = str(getattr(order, "order_id", "") or "")
+            if order_id and order_id != getattr(pos, "entry_order_id", ""):
+                logger.warning(
+                    "Adopting live exit order %s for %s instead of placing a second one (status %s).",
+                    order_id, pos.symbol, getattr(status, "value", status),
+                )
+                return order_id
+        return ""
+
     def _resolve_trading_capital(self, margin_info: Optional[MarginInfo], now: datetime) -> TradingCapital:
         """Resolve this cycle's trading capital, then log what was read, when, and from where.
 
@@ -309,8 +343,8 @@ class StrategyEngine:
                         px = float(q.last_price)
                     if px > 0.0:
                         break
-            except Exception:
-                pass
+            except Exception as exc:
+                swallow(exc, "apex3/strategy/engine.py")
             time_mod.sleep(0.05)
 
         if px <= 0.0 and isinstance(current_price, (int, float)) and current_price > 0:
@@ -502,8 +536,8 @@ class StrategyEngine:
                                     pos.best_favorable_price = max(pos.best_favorable_price, q_live.last_price)
                                 else:
                                     pos.best_favorable_price = min(pos.best_favorable_price, q_live.last_price) if pos.best_favorable_price > 0 else q_live.last_price
-                        except Exception:
-                            pass
+                        except Exception as exc:
+                            swallow(exc, "apex3/strategy/engine.py")
                         if pos.initial_stop_price > 0 and pos.average_entry > 0:
                             pos.r_value = abs(pos.average_entry - pos.initial_stop_price)
                             if pos.target_price <= 0:
@@ -1082,6 +1116,16 @@ class StrategyEngine:
                         logger.error("Error polling exit order %s for %s: %s", pos.exit_order_id, pos.symbol, e_poll)
 
                 if not pos.exit_order_id and pos.quantity > 0:
+                    adopted = self._adopt_live_exit(pos)
+                    if adopted:
+                        pos.exit_order_id = adopted
+                        self.journal.log_event(
+                            event_type="EXIT_ORDER_ADOPTED",
+                            symbol=pos.symbol,
+                            side=(Side.SELL if pos.side == Side.BUY else Side.BUY).value,
+                            data={"exit_order_id": adopted},
+                        )
+                        continue
                     exit_side = Side.SELL if pos.side == Side.BUY else Side.BUY
                     try:
                         retry_exit = self._create_exit_order_request(

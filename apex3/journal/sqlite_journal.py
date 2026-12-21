@@ -10,6 +10,8 @@ from __future__ import annotations
 import functools
 import json
 import logging
+
+logger = logging.getLogger(__name__)
 import sqlite3
 import threading
 from datetime import datetime
@@ -54,7 +56,24 @@ class Journal:
         self._conn: Optional[sqlite3.Connection] = None
         self._local = threading.local()
         self._in_memory = str(db_path) == ":memory:" or "mode=memory" in str(db_path)
+        # Called with (severity, code, message) for every CRITICAL or EMERGENCY event, so the
+        # failures that matter reach the operator instead of only the database.
+        self._alert_callback = None
         self._ensure_tables()
+
+    def set_alert_callback(self, callback) -> None:
+        """Route CRITICAL and EMERGENCY journal events to an operator alert."""
+        self._alert_callback = callback
+
+    def _emit_alert(self, severity: str, code: str, message: str) -> None:
+        """Best-effort operator alert. A failed alert must never break the trading path."""
+        callback = getattr(self, "_alert_callback", None)
+        if callback is None:
+            return
+        try:
+            callback(severity, code, message)
+        except Exception as alert_err:  # pragma: no cover - alerting must not raise
+            logger.warning("Operator alert for %s failed: %s", code, alert_err)
 
     def _open_conn(self, shared: bool) -> sqlite3.Connection:
         conn = sqlite3.connect(self._db_path, timeout=5.0, check_same_thread=not shared)
@@ -386,6 +405,9 @@ class Journal:
             message: Human-readable description.
             data: Additional context data.
         """
+        if str(severity).upper() in ("CRITICAL", "EMERGENCY"):
+            self._emit_alert(str(severity).upper(), code, message)
+
         conn = self._get_conn()
         cursor = conn.execute(
             """INSERT INTO warnings

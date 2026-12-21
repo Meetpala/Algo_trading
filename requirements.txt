@@ -4,6 +4,10 @@
 # Core
 PyYAML>=6.0
 python-dotenv>=1.0
+# The backtest harnesses, the audit scripts and four test modules import these
+# directly. Without them a clean install cannot even collect the suite.
+pandas>=2.0
+numpy>=1.24
 tzdata>=2024.1  # Required on Windows for zoneinfo IANA timezone database
 
 # Web dashboard (localhost only)

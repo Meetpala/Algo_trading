@@ -15,6 +15,7 @@ CRITICAL REQUIREMENTS FOR LIVE MODE:
 - Never log API credentials (api_key, access_token).
 """
 from __future__ import annotations
+from apex3.diagnostics import swallow
 
 import logging
 import os
@@ -26,6 +27,7 @@ from zoneinfo import ZoneInfo
 from apex3.broker.interface import BrokerInterface
 from apex3.broker.rate_limiter import RateLimiter, RateLimitTimeoutError
 from apex3.models import (
+    round_to_tick,
     Candle,
     InstrumentInfo,
     MarginInfo,
@@ -381,8 +383,25 @@ class KiteAdapter(BrokerInterface):
             raise ValueError(
                 f"NSE_ALGO_COMPLIANCE_BLOCK: SL order for {request.symbol} requires a positive trigger_price (got {request.trigger_price})."
             )
-        price = 0.0 if market_exit else request.price
-        trigger_price = request.trigger_price if order_type_str == "SL" else None
+        # Quantity and price are validated here, at the last point before the exchange, because
+        # an upstream rounding mistake reaches this call as a rejected order at the worst moment.
+        if int(request.quantity) <= 0:
+            raise ValueError(f"ORDER_QTY_INVALID: {request.symbol} quantity must be positive (got {request.quantity}).")
+        instrument = None
+        try:
+            instrument = self.get_instrument_info(request.symbol, request.exchange)
+        except Exception as inst_err:
+            logger.warning("Instrument info unavailable for %s; using the default tick: %s", request.symbol, inst_err)
+        tick = float(getattr(instrument, "tick_size", 0.0) or 0.05)
+        freeze_qty = int(getattr(instrument, "freeze_quantity", 0) or 0)
+        if freeze_qty and int(request.quantity) > freeze_qty:
+            raise ValueError(
+                f"ORDER_QTY_FREEZE_EXCEEDED: {request.symbol} quantity {request.quantity} exceeds the "
+                f"exchange freeze quantity {freeze_qty}; split the order or reduce size."
+            )
+
+        price = 0.0 if market_exit else round_to_tick(float(request.price), tick_size=tick)
+        trigger_price = round_to_tick(float(request.trigger_price), tick_size=tick) if order_type_str == "SL" else None
         tag = request.tag[:20] if request.tag else None
         explicit_variety = str(getattr(request, "variety", None) or "").strip().lower()
         variety = self.get_dynamic_variety(explicit_variety or None)
@@ -958,6 +977,7 @@ class KiteAdapter(BrokerInterface):
             upper_circuit=upper_c,
             lower_circuit=lower_c,
             tick_size=tick,
+            freeze_quantity=int(inst.get("freeze_quantity", 0) or 0) if inst else 0,
             lot_size=order_lot,
             order_lot_size=order_lot,
             lot_multiplier=lot_mult,
@@ -1033,8 +1053,8 @@ class KiteAdapter(BrokerInterface):
                 if bool(profile and profile.get("user_id")):
                     self._session_ok_mono = _time.monotonic()
                     return True
-            except Exception:
-                pass
+            except Exception as exc:
+                swallow(exc, "apex3/broker/kite_adapter.py")
             self._session_ok_mono = 0.0
 
         # If running in cloud/24x7 mode and token was refreshed in .env, hot-reload it
@@ -1054,6 +1074,6 @@ class KiteAdapter(BrokerInterface):
                         self._session_ok_mono = _time.monotonic()
                         logger.info("Hot-reloaded refreshed KITE_ACCESS_TOKEN from .env successfully.")
                         return True
-            except Exception:
-                pass
+            except Exception as exc:
+                swallow(exc, "apex3/broker/kite_adapter.py")
         return False

@@ -463,6 +463,9 @@ def load_config(config_path: Optional[str] = None) -> AppConfig:
     sched_section = raw.get("schedule", {})
     schedule_raw = dict(sched_section)
     schedule_raw.update(session_sched)
+    # One merged view of the session times, written back so every reader sees the same
+    # values: the scheduler and the signal gate used to read two different sections.
+    raw["schedule"] = dict(schedule_raw)
     radar_raw = raw.get("radar", {})
     watchlist_raw = raw.get("watchlist", {})
     limits_raw = raw.get("limits", {})

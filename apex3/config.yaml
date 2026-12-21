@@ -137,10 +137,11 @@ entry:
   max_retries: 1
 
 schedule:
+  # Entry times live in session_schedule below and nowhere else. This section owns the
+  # structural boundaries; duplicating entry times here let one edit silently disagree
+  # with the other, and the signal gate read the copy.
   market_open: "09:15"
   opening_range_end: "09:30"
-  entry_start: "09:35"
-  entry_cutoff: "13:00"
   flatten_start: "14:55"
   flat_target: "14:58"
   market_close: "15:30"
