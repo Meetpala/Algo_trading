@@ -51,6 +51,14 @@ from apex3.models import (
     StrategyDecision,
     make_broker_tag,
 )
+from apex3.reconciliation.corporate_actions import (
+    ScaleChange,
+    default_baseline_path,
+    detect_scale_changes,
+    load_baseline,
+    snapshot_from_dump,
+    write_baseline,
+)
 from apex3.reconciliation.reconciler import Reconciler
 from apex3.reconciliation.state_machine import PositionPhase, StateMachine
 from apex3.strategy.accounting import build_session_pnl
@@ -160,6 +168,9 @@ class StrategyEngine:
         self.latest_clock_status: Optional[ClockStatus] = None
         self._last_clock_signature: Optional[tuple] = None
         self._late_start_catchup_done: set[str] = set()
+        # Symbols a corporate action has taken out of play for this session (split or bonus).
+        self._corporate_action_blocked: set[str] = set()
+        self._corporate_action_checked_date: Optional[date] = None
 
     def _ensure_ist(self, dt: datetime) -> datetime:
         """Normalize any naive or aware datetime to Asia/Kolkata (IST)."""
@@ -199,6 +210,92 @@ class StrategyEngine:
                 )
                 return order_id
         return ""
+
+    def refresh_corporate_actions(self, now: Optional[datetime] = None) -> list[ScaleChange]:
+        """Skip or flatten symbols whose price or lot scale changed overnight.
+
+        A split or bonus moves the scale under the recorded average price, the stop and the
+        target, so the position is no longer the one the risk plan approved. Runs once per
+        session: the first call compares the instruments dump against the last recorded
+        snapshot and then records today's, so a symbol is reported once, not every cycle.
+        """
+        get_dump = getattr(self.broker, "get_instrument_dump", None)
+        if not callable(get_dump):
+            return []
+        now_ist = self._ensure_ist(now or datetime.now(IST))
+        if self._corporate_action_checked_date == now_ist.date():
+            return []
+
+        universe = set(self.get_active_watchlist())
+        universe.update(p.symbol for p in self.state_machine.positions.values() if p.quantity > 0)
+        try:
+            dump = get_dump()
+        except Exception as exc:
+            logger.warning("Corporate-action check skipped: the instruments dump could not be read (%s)", exc)
+            return []
+
+        self._corporate_action_checked_date = now_ist.date()
+        current = snapshot_from_dump(dump, universe)
+        path = default_baseline_path(getattr(getattr(self.config, "journal", None), "db_path", None))
+        changes = detect_scale_changes(load_baseline(path), current)
+
+        for change in changes:
+            self._corporate_action_blocked.add(change.symbol)
+            self.journal.log_warning(
+                severity="EMERGENCY",
+                code="CORPORATE_ACTION_DETECTED",
+                message=(
+                    f"{change.symbol}: {change.describe()}. The recorded price, stop and target are on the old "
+                    "scale, so the symbol is skipped for this session and any open position in it is flattened."
+                ),
+                data={
+                    "symbol": change.symbol,
+                    "kind": change.kind,
+                    "previous": change.previous,
+                    "current": change.current,
+                    "ratio": round(change.ratio, 4),
+                },
+            )
+            position = self.state_machine.positions.get(change.symbol)
+            if position is not None and position.quantity > 0:
+                self._flatten_corporate_action_position(position, now_ist)
+
+        if current:
+            write_baseline(path, current)
+        return changes
+
+    def _flatten_corporate_action_position(self, pos, now: datetime) -> None:
+        """Exit a position whose symbol changed scale, rather than manage it on a stale scale."""
+        exit_side = Side.SELL if pos.side == Side.BUY else Side.BUY
+        try:
+            request = self._create_exit_order_request(
+                symbol=pos.symbol,
+                side=exit_side,
+                quantity=pos.quantity,
+                tag=make_broker_tag(self.session_tag, pos.symbol, "CA"),
+                current_price=pos.average_entry,
+            )
+            order_id = self.broker.place_order(request)
+            pos.exit_order_id = order_id
+            pos.phase = PositionPhase.EXITING
+            self.journal.log_event(
+                event_type="CORPORATE_ACTION_FLATTEN",
+                symbol=pos.symbol,
+                side=exit_side.value,
+                data={"exit_order_id": order_id, "quantity": pos.quantity},
+                explanation=(
+                    f"Flattening {pos.symbol} because a corporate action changed its price or lot scale; "
+                    "the stop and target recorded on the old scale no longer describe this position."
+                ),
+            )
+        except Exception as exc:
+            logger.critical("Could not flatten %s after a corporate action: %s", pos.symbol, exc)
+            self.journal.log_warning(
+                severity="EMERGENCY",
+                code="CORPORATE_ACTION_FLATTEN_FAILED",
+                message=f"Position in {pos.symbol} changed scale overnight and the exit could not be placed: {exc}",
+                data={"symbol": pos.symbol, "quantity": pos.quantity},
+            )
 
     def _resolve_trading_capital(self, margin_info: Optional[MarginInfo], now: datetime) -> TradingCapital:
         """Resolve this cycle's trading capital, then log what was read, when, and from where.
@@ -2265,6 +2362,12 @@ class StrategyEngine:
         # 1. Pre-warm historical candles for benchmark and eligible symbols FIRST
         bench_candles = self.broker.get_historical(self.config.regime.benchmark_symbol, "5minute", hist_from_5m, now)
 
+        # Corporate actions first: a split or bonus invalidates the scale of everything below.
+        try:
+            self.refresh_corporate_actions(now)
+        except Exception as ca_err:
+            logger.warning("Corporate-action check failed; continuing without it: %s", ca_err)
+
         stock_candles_map: dict[str, list[Candle]] = {}
         inst_map: dict[str, InstrumentInfo] = {}
         session_date = (now if now.tzinfo else now.replace(tzinfo=IST)).astimezone(IST).date()
@@ -2299,6 +2402,8 @@ class StrategyEngine:
             ):
                 continue
             inst_map[sym] = self.broker.get_instrument_info(sym)
+            if sym in self._corporate_action_blocked:
+                continue
             s_candles = self.broker.get_historical(sym, "5minute", hist_from_5m, now)
             stock_candles_map[sym] = s_candles
             have, expected = self.missing_bar_shortfall(sym, s_candles, session_date, now)
@@ -2405,6 +2510,21 @@ class StrategyEngine:
             if sym in missing_bars:
                 have, expected = missing_bars[sym]
                 decisions.append(self._missing_bars_decision(sym, have, expected, now))
+                continue
+
+            if sym in self._corporate_action_blocked:
+                decisions.append(
+                    StrategyDecision(
+                        decision=Decision.WAIT,
+                        symbol=sym,
+                        timestamp_ist=now,
+                        reason_codes=["CORPORATE_ACTION_EX_DATE"],
+                        explanation=(
+                            f"{sym} changed price or lot scale overnight (split/bonus); no entries until the "
+                            "recorded price, stop and target are back on the same scale."
+                        ),
+                    )
+                )
                 continue
 
             inst = inst_map.get(sym)

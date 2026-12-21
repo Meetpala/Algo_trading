@@ -100,6 +100,13 @@ class HybridBrokerAdapter(BrokerInterface):
             exchange=exchange,
         )
 
+    def get_instrument_dump(self, exchange: str = "NSE") -> dict[str, dict]:
+        """Instruments dump from the execution broker, when it can supply one."""
+        getter = getattr(self.execution_broker, "get_instrument_dump", None)
+        if callable(getter):
+            return getter(exchange)
+        return {}
+
     def get_instrument_info(self, symbol: str, exchange: str = "NSE") -> InstrumentInfo:
         """Fetch instrument info, using execution broker for execution metadata and data provider for streaming/circuits."""
         # 1. Query execution broker for authoritative Zerodha execution parameters

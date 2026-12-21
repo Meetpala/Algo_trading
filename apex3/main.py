@@ -302,6 +302,19 @@ def run_app():
         stale_calendar.append(f"calendar check failed: {cal_err}")
         logger.critical("Holiday calendar freshness check failed: %s", cal_err)
 
+    # Corporate actions: a split or bonus changes a symbol's price and lot scale overnight,
+    # which invalidates the recorded average price, the stop and the target of any position in
+    # it. Checked at boot, before the loop can trade on a scale that no longer exists.
+    try:
+        corporate_changes = engine.refresh_corporate_actions()
+        if corporate_changes:
+            logger.critical(
+                "CORPORATE ACTION on %s; those symbols are skipped and any open position in them is flattened.",
+                ", ".join(f"{c.symbol} ({c.describe()})" for c in corporate_changes),
+            )
+    except Exception as ca_err:
+        logger.warning("Corporate-action check at boot failed; the entry gate retries it: %s", ca_err)
+
     if stale_calendar and str(getattr(config, "mode", "")).lower() == "live":
         logger.critical(
             "REFUSING TO START IN LIVE MODE: the exchange holiday calendar is stale (%s). "
@@ -310,7 +323,6 @@ def run_app():
         )
         release_instance_lock()
         return
-
     # An authenticated dashboard with no token is a locked door with no key: the operator
     # cannot reach the surface that pauses or flattens the engine, which is exactly when it
     # matters. Refuse to run live in that state rather than discovering it at 09:20.

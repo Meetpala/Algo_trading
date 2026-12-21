@@ -510,3 +510,88 @@ def test_a_locked_band_is_reported_once_and_never_repriced():
     broker.modify_order.assert_not_called()
     broker.place_order.assert_not_called()
     assert [w["code"] for w in journal.get_warnings(severity="EMERGENCY")] == ["BAND_LOCKED_NO_EXIT"]
+
+
+# --- item 6: a split or bonus must not leave a position on the old scale -----------------
+
+def test_a_split_is_detected_from_the_instruments_dump():
+    from apex3.reconciliation.corporate_actions import detect_scale_changes, snapshot_from_dump
+
+    baseline = {"TRENT": {"last_price": 3000.0, "lot_size": 1}}
+    dump = {
+        "TRENT": {"last_price": 1500.0, "lot_size": 1},
+        "INFY": {"last_price": 1500.0, "lot_size": 1},
+    }
+
+    changes = detect_scale_changes(baseline, snapshot_from_dump(dump, ["TRENT", "INFY"]))
+
+    assert [(c.symbol, c.kind) for c in changes] == [("TRENT", "PRICE_SCALE")]
+
+
+def test_an_ordinary_session_move_is_not_a_corporate_action():
+    from apex3.reconciliation.corporate_actions import detect_scale_changes
+
+    changes = detect_scale_changes(
+        {"TRENT": {"last_price": 3000.0, "lot_size": 1}},
+        {"TRENT": {"last_price": 3180.0, "lot_size": 1}},
+    )
+
+    assert changes == []
+
+
+def test_a_changed_lot_size_is_a_corporate_action_even_without_a_price_move():
+    from apex3.reconciliation.corporate_actions import detect_scale_changes
+
+    changes = detect_scale_changes(
+        {"TRENT": {"last_price": 3000.0, "lot_size": 1}},
+        {"TRENT": {"last_price": 3000.0, "lot_size": 2}},
+    )
+
+    assert [(c.symbol, c.kind) for c in changes] == [("TRENT", "LOT_SCALE")]
+
+
+def test_an_affected_symbol_is_skipped_and_its_open_position_flattened(tmp_path, monkeypatch):
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    from apex3.models import Quote
+    from apex3.reconciliation.corporate_actions import write_baseline
+    from apex3.reconciliation.state_machine import PositionPhase
+    from apex3.strategy.engine import StrategyEngine
+
+    ist = ZoneInfo("Asia/Kolkata")
+    baseline_path = tmp_path / "corporate_actions_baseline.json"
+    monkeypatch.setenv("APEX3_CORPORATE_ACTIONS_PATH", str(baseline_path))
+    write_baseline(baseline_path, {"TRENT": {"last_price": 3000.0, "lot_size": 1}})
+
+    journal = Journal(db_path=str(tmp_path / "ca.db"))
+    broker = MagicMock()
+    broker.get_instrument_dump.return_value = {"TRENT": {"last_price": 1500.0, "lot_size": 1}}
+    broker.get_instrument_info.return_value = InstrumentInfo(
+        symbol="TRENT", exchange="NSE", tick_size=0.05, lot_size=1, lower_circuit=1350.0, upper_circuit=1650.0
+    )
+    broker.get_quote.return_value = Quote(
+        symbol="TRENT", exchange="NSE", last_price=1500.0, bid=1499.9, ask=1500.1,
+        volume=1000, timestamp=datetime.now(ist), is_fresh=True,
+    )
+    broker.place_order.return_value = "CA-EXIT-1"
+
+    engine = StrategyEngine(config=load_config(), broker=broker, journal=journal)
+    engine.get_active_watchlist = lambda: ["TRENT"]
+    pos = engine.state_machine.get_or_create_position("TRENT")
+    pos.side = Side.BUY
+    pos.quantity = 10
+    pos.average_entry = 3000.0
+    pos.current_stop_price = 2900.0
+    pos.phase = PositionPhase.OPEN_PROTECTED
+
+    changes = engine.refresh_corporate_actions(datetime.now(ist))
+
+    assert [c.symbol for c in changes] == ["TRENT"]
+    assert "TRENT" in engine._corporate_action_blocked
+    assert pos.phase == PositionPhase.EXITING and pos.exit_order_id == "CA-EXIT-1"
+    broker.place_order.assert_called_once()
+    assert [w["code"] for w in journal.get_warnings(severity="EMERGENCY")] == ["CORPORATE_ACTION_DETECTED"]
+    # Once per session: a second call neither reports the symbol again nor re-flattens it.
+    assert engine.refresh_corporate_actions(datetime.now(ist)) == []
+    broker.place_order.assert_called_once()

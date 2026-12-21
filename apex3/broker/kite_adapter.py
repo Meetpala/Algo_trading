@@ -253,6 +253,14 @@ class KiteAdapter(BrokerInterface):
             logger.error("Failed to fetch instruments from Kite for %s: %s", exchange, e)
         return self._instruments_cache.get(exchange, {})
 
+    def get_instrument_dump(self, exchange: str = "NSE") -> dict[str, dict]:
+        """The exchange's daily instruments dump, keyed by tradingsymbol. Read-only.
+
+        Exposed so the engine can compare a symbol's price and lot scale against the last
+        session it recorded, which is how a split or a bonus is noticed on its ex-date.
+        """
+        return self._get_instruments(exchange)
+
     def _resolve_instrument_token(self, symbol: str, exchange: str = "NSE") -> int:
         """Resolve instrument token for a given symbol."""
         cache = self._get_instruments(exchange)
