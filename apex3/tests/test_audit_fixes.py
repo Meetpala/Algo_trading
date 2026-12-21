@@ -431,3 +431,82 @@ def test_a_short_bar_count_returns_wait_with_a_missing_bars_code():
     assert decision.decision == Decision.WAIT
     assert decision.reason_codes == ["MISSING_BARS"]
     assert decision.symbol == "TRENT"
+
+
+# --- item 9: a circuit-locked position cannot be exited ----------------------------------
+
+def _band_locked_setup(quote):
+    from apex3.models import PositionState, Product
+    from apex3.reconciliation.reconciler import Reconciler
+    from apex3.reconciliation.state_machine import PositionPhase, StateMachine
+
+    journal = Journal(db_path=":memory:")
+    broker = MagicMock()
+    broker.get_orders.return_value = []
+    broker.get_positions.return_value = [
+        PositionState(symbol="TRENT", side=Side.BUY, quantity=10, average_entry=100.0, product=Product.MIS)
+    ]
+    broker.get_instrument_info.return_value = InstrumentInfo(
+        symbol="TRENT", exchange="NSE", tick_size=0.05, lot_size=1, lower_circuit=100.0, upper_circuit=121.0
+    )
+    broker.get_quote.return_value = quote
+    sm = StateMachine(session_tag_prefix="APEX3")
+    pos = sm.get_or_create_position("TRENT")
+    pos.side = Side.BUY
+    pos.quantity = 10
+    pos.average_entry = 100.0
+    pos.current_stop_price = 99.0
+    pos.phase = PositionPhase.OPEN_PROTECTED
+    reconciler = Reconciler(
+        broker=broker, state_machine=sm, journal=journal, session_tag="APEX3", config=load_config()
+    )
+    return reconciler, broker, journal
+
+
+def _locked_quote():
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    from apex3.models import Quote
+
+    return Quote(
+        symbol="TRENT", exchange="NSE", last_price=100.0, bid=0.0, ask=100.05, volume=1000,
+        timestamp=datetime.now(ZoneInfo("Asia/Kolkata")), is_fresh=False, bid_qty=0, ask_qty=9000,
+    )
+
+
+def test_a_price_pinned_at_the_lower_circuit_with_no_bids_is_a_locked_band():
+    reconciler, _broker, _journal = _band_locked_setup(_locked_quote())
+
+    locked, reason = reconciler.is_band_locked("TRENT", Side.SELL)
+
+    assert locked is True
+    assert "lower circuit" in reason
+
+
+def test_a_price_at_the_circuit_with_bids_on_the_book_is_not_locked():
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    from apex3.models import Quote
+
+    quote = Quote(
+        symbol="TRENT", exchange="NSE", last_price=100.0, bid=100.0, ask=100.05, volume=1000,
+        timestamp=datetime.now(ZoneInfo("Asia/Kolkata")), is_fresh=True, bid_qty=1200, ask_qty=900,
+    )
+    reconciler, _broker, _journal = _band_locked_setup(quote)
+
+    assert reconciler.is_band_locked("TRENT", Side.SELL) == (False, "")
+
+
+def test_a_locked_band_is_reported_once_and_never_repriced():
+    reconciler, broker, journal = _band_locked_setup(_locked_quote())
+
+    first_ok, first_msg = reconciler.execute_flatten_sequence(timeout_sec=0.2)
+    second_ok, second_msg = reconciler.execute_flatten_sequence(timeout_sec=0.2)
+
+    assert first_ok is False and second_ok is False
+    assert "band locked" in first_msg and "band locked" in second_msg
+    broker.modify_order.assert_not_called()
+    broker.place_order.assert_not_called()
+    assert [w["code"] for w in journal.get_warnings(severity="EMERGENCY")] == ["BAND_LOCKED_NO_EXIT"]

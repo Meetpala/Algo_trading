@@ -714,9 +714,13 @@ class KiteAdapter(BrokerInterface):
         if has_depth:
             bid = float(buys[0]["price"])
             ask = float(sells[0]["price"])
+            bid_qty = int(buys[0].get("quantity", 0) or 0)
+            ask_qty = int(sells[0].get("quantity", 0) or 0)
         else:
             bid = 0.0
             ask = 0.0
+            bid_qty = 0
+            ask_qty = 0
 
         source_ts = q.get("timestamp") or q.get("last_trade_time")
         quote_ts = None
@@ -756,6 +760,8 @@ class KiteAdapter(BrokerInterface):
             volume=int(q.get("volume", 0)),
             timestamp=quote_ts,
             is_fresh=is_fresh,
+            bid_qty=bid_qty,
+            ask_qty=ask_qty,
         )
 
     def get_quotes_batch(self, symbols: list[str], exchange: str = "NSE") -> dict[str, Quote]:

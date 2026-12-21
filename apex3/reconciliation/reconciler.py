@@ -75,6 +75,55 @@ class Reconciler:
         self.allow_market_exits = bool(
             getattr(config, "allow_market_orders_on_flatten", False)
         )
+        # Symbols the exchange has locked at a circuit this session. Repricing them again is
+        # pure churn, so the flatten stops touching them once the lock is established.
+        self._band_locked_symbols: set[str] = set()
+        self._band_lock_date = None
+
+    def _locked_symbols_for_today(self) -> set[str]:
+        """Band-lock memory, reset when the session date changes."""
+        today = datetime.now(IST).date()
+        if self._band_lock_date != today:
+            self._band_locked_symbols = set()
+            self._band_lock_date = today
+        return self._band_locked_symbols
+
+    def is_band_locked(self, symbol: str, exit_side: Side) -> tuple[bool, str]:
+        """True when the price is pinned at a circuit with no book on the exit side.
+
+        A circuit-locked stock has no counterparty: nothing we send can fill, at any price
+        inside the band. Repricing into it burns the 25-modification allowance and still ends
+        in the exchange's 15:15 square-off penalty, so the flatten stops trying instead.
+        """
+        try:
+            inst = self.broker.get_instrument_info(symbol)
+            quote = self.broker.get_quote(symbol)
+        except Exception as exc:
+            logger.warning("Band lock check for %s could not read the book: %s", symbol, exc)
+            return False, ""
+        if not inst or not quote:
+            return False, ""
+        last = float(getattr(quote, "last_price", 0.0) or 0.0)
+        if last <= 0:
+            return False, ""
+        tick = float(getattr(inst, "tick_size", 0.05) or 0.05)
+        lower_c = float(getattr(inst, "lower_circuit", 0.0) or 0.0)
+        upper_c = float(getattr(inst, "upper_circuit", 0.0) or 0.0)
+
+        if exit_side == Side.SELL:
+            if lower_c <= 0 or last > lower_c + tick / 2.0:
+                return False, ""
+            has_bid = float(getattr(quote, "bid", 0.0) or 0.0) > 0 and int(getattr(quote, "bid_qty", 0) or 0) > 0
+            if has_bid:
+                return False, ""
+            return True, f"locked at the lower circuit {lower_c} with no bids"
+
+        if upper_c <= 0 or last < upper_c - tick / 2.0:
+            return False, ""
+        has_offer = float(getattr(quote, "ask", 0.0) or 0.0) > 0 and int(getattr(quote, "ask_qty", 0) or 0) > 0
+        if has_offer:
+            return False, ""
+        return True, f"locked at the upper circuit {upper_c} with no offers"
 
     @staticmethod
     def _is_own_exchange(exchange: Any) -> bool:
@@ -1018,6 +1067,31 @@ class Reconciler:
             bp_side = Side.SELL if bp.quantity < 0 else (getattr(bp, "side", None) or managed.side or Side.BUY)
             managed.side = bp_side
 
+            # A circuit-locked band cannot be exited at any price inside the band. Detect it once,
+            # say so, and stop repricing into it instead of burning modifications until 15:15.
+            locked_symbols = self._locked_symbols_for_today()
+            exit_side = Side.SELL if bp_side == Side.BUY else Side.BUY
+            if managed.symbol in locked_symbols:
+                residual_errors.append(f"{managed.symbol}: band locked, no exit can fill inside the circuit band")
+                continue
+            locked, lock_reason = self.is_band_locked(managed.symbol, exit_side)
+            if locked:
+                locked_symbols.add(managed.symbol)
+                self.journal.log_warning(
+                    severity="EMERGENCY",
+                    code="BAND_LOCKED_NO_EXIT",
+                    message=(
+                        f"{managed.symbol} is {lock_reason}: no exit order can fill at any price inside the "
+                        "band. Repricing stopped for this symbol; the position stays open until the exchange "
+                        "allows a trade."
+                    ),
+                    data={"symbol": managed.symbol, "exit_side": exit_side.value, "quantity": bp_qty},
+                )
+                residual_errors.append(
+                    f"{managed.symbol}: band locked ({lock_reason}), no exit can fill inside the circuit band"
+                )
+                continue
+
             # Idempotence: check if existing exit order is already placed and in-flight
             if managed.phase == PositionPhase.EXITING and managed.exit_order_id:
                 try:
@@ -1204,6 +1278,7 @@ class Reconciler:
                             and st.status in (OrderStatus.OPEN, OrderStatus.TRIGGER_PENDING)
                             and elapsed >= 3.0
                             and oid not in repriced_orders
+                            and sym not in self._locked_symbols_for_today()
                         ):
                             sym = next((s for s, o in exit_orders.items() if o == oid), None)
                             if sym and sym in self.sm.positions:

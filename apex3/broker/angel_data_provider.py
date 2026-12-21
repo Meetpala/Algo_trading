@@ -398,6 +398,8 @@ class AngelDataProvider:
 
         best_bid = float(buy_levels[0].get("price", 0.0) or 0.0) if buy_levels else 0.0
         best_ask = float(sell_levels[0].get("price", 0.0) or 0.0) if sell_levels else 0.0
+        bid_qty = int(buy_levels[0].get("quantity", 0) or 0) if buy_levels else 0
+        ask_qty = int(sell_levels[0].get("quantity", 0) or 0) if sell_levels else 0
         vol = int(item.get("tradeVolume", item.get("volume", 0)) or 0)
 
         # Cache exchange circuit limits
@@ -444,6 +446,8 @@ class AngelDataProvider:
             volume=vol,
             timestamp=quote_ts,
             is_fresh=is_fresh,
+            bid_qty=bid_qty,
+            ask_qty=ask_qty,
         )
 
     def get_quotes_batch(self, symbols: list[str], exchange: str = "NSE") -> dict[str, Quote]:
