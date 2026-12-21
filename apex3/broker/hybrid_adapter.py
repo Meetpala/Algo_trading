@@ -47,6 +47,10 @@ class HybridBrokerAdapter(BrokerInterface):
         self._status_lock = threading.Lock()
         self._providers_status_cache: Optional[dict] = None
         self._providers_status_mono: float = 0.0
+        # Monotonic timestamp of the last Angel One re-auth attempt. None means "never
+        # attempted", so the first self-heal fires immediately: a cooldown measured from
+        # uptime 0.0 would silently skip the first attempt on a freshly booted machine.
+        self._last_angel_reauth_attempt: Optional[float] = None
         logger.info(
             "Initialized APEX-3 HYBRID BROKER ADAPTER: [Data: Angel One SmartAPI (Free)] -> [Execution: Zerodha Personal (Free)]"
         )
@@ -273,7 +277,10 @@ class HybridBrokerAdapter(BrokerInterface):
             data_valid = bool(self.data_provider.is_session_valid())
             if not data_valid and hasattr(self.data_provider, "authenticate"):
                 now_m = time.monotonic()
-                if now_m - getattr(self, "_last_angel_reauth_attempt", 0.0) > 60.0:
+                last_attempt = getattr(self, "_last_angel_reauth_attempt", None)
+                # None = never tried: attempt now. Otherwise wait out the 60s cooldown,
+                # measured from the last attempt rather than from process/machine start.
+                if last_attempt is None or (now_m - last_attempt) > 60.0:
                     self._last_angel_reauth_attempt = now_m
                     logger.warning("Angel One data session invalid; attempting automatic self-heal authentication (cooldown 60s)...")
                     try:
