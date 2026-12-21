@@ -256,6 +256,15 @@ class RateLimitsConfig:
 
 
 @dataclass(frozen=True)
+class ClockConfig:
+    """Local-clock sanity: every session window and Angel One's TOTP depend on it."""
+    enabled: bool = True             # off only for tests with synthetic timestamps
+    max_skew_seconds: float = 5.0    # above this, new entries are refused
+    totp_warn_seconds: float = 25.0  # above this, Angel TOTP starts failing outright
+    min_samples: int = 2             # exchange timestamps needed before judging
+
+
+@dataclass(frozen=True)
 class CostsConfig:
     brokerage_per_order: float = 20.0
     stt_pct: float = 0.025
@@ -263,6 +272,19 @@ class CostsConfig:
     gst_pct: float = 18.0
     sebi_turnover_pct: float = 0.0001
     stamp_duty_pct: float = 0.003
+    # Slippage is a cost like any other: applied per side on top of the modelled fill.
+    # The stored backtests assumed zero slippage, which flattered every result.
+    slippage_per_side_pct: float = 0.05
+
+
+@dataclass(frozen=True)
+class BenchmarksConfig:
+    """What the strategy has to beat, and the validation floor it has to clear."""
+    fd_rate_pct: float = 7.0                 # Fixed Deposit benchmark, annualised
+    index_symbol: str = "NIFTY 50"           # buy-and-hold comparison
+    idle_cash_yield_pct: float = 5.5         # liquid/overnight fund on idle cash
+    min_trades_per_month: float = 4.0        # below this a sample proves nothing
+    max_drawdown_pct: float = 10.0           # hard ceiling for a deployable result
 
 
 @dataclass(frozen=True)
@@ -313,6 +335,15 @@ class AppConfig:
     margin_segment: str = "equity"
     fetch_live_zerodha_margin: bool = True
     base_capital_inr: float = 15_000.0
+    # Trading capital: "broker" (default) re-reads the broker's equity net available
+    # cash every strategy loop; "config_override" pins it to capital_override_inr.
+    capital_source: str = "broker"
+    capital_override_inr: Optional[float] = None
+    # Forced exits: allow a MARKET order for the 14:55 flatten and emergency exits only.
+    # Off by default. MARKET fills at whatever the book gives - the trade-off is a
+    # guaranteed exit instead of a bounded price.
+    allow_market_orders_on_flatten: bool = False
+    clock: ClockConfig = field(default_factory=ClockConfig)
     safety_reserve_buffer_pct: float = 0.05
     max_concurrent_positions: int = 2
     max_new_entries_per_bar: int = 1
@@ -334,6 +365,7 @@ class AppConfig:
     schedule: ScheduleConfig = field(default_factory=ScheduleConfig)
     rate_limits: RateLimitsConfig = field(default_factory=RateLimitsConfig)
     costs: CostsConfig = field(default_factory=CostsConfig)
+    benchmarks: BenchmarksConfig = field(default_factory=BenchmarksConfig)
     journal: JournalConfig = field(default_factory=JournalConfig)
     dashboard: DashboardConfig = field(default_factory=DashboardConfig)
     secrets: SecretsConfig = field(default_factory=SecretsConfig)
@@ -437,6 +469,9 @@ def load_config(config_path: Optional[str] = None) -> AppConfig:
     entry_raw = raw.get("entry", {})
     rate_limits_raw = raw.get("rate_limits", {})
     costs_raw = raw.get("costs", {})
+    bench_raw = raw.get("benchmarks", {})
+    exec_raw = raw.get("execution", {})
+    clock_raw = raw.get("clock", {})
     journal_raw = raw.get("journal", {})
     dashboard_raw = raw.get("dashboard", {})
 
@@ -445,6 +480,14 @@ def load_config(config_path: Optional[str] = None) -> AppConfig:
     margin_segment = str(raw.get("margin_segment", "equity"))
     fetch_live_margin = bool(acc_raw.get("fetch_live_zerodha_margin", raw.get("fetch_live_zerodha_margin", True)))
     base_cap = float(raw.get("base_capital_inr", acc_raw.get("starting_capital", raw.get("paper_starting_capital", 15000.0))))
+    # Trading capital source: broker net available cash by default; config override is opt-in.
+    capital_source = str(acc_raw.get("capital_source", raw.get("capital_source", "broker"))).strip().lower()
+    if capital_source not in ("broker", "config_override"):
+        raise ValueError(
+            f"account.capital_source must be 'broker' or 'config_override', got {capital_source!r}"
+        )
+    raw_override = acc_raw.get("capital_override_inr", raw.get("capital_override_inr"))
+    capital_override_inr = None if raw_override in (None, "") else float(raw_override)
     min_live_cap = float(acc_raw.get("min_live_capital_inr", limits_raw.get("min_live_capital_inr", 15000.0)))
     two_slot_threshold = float(acc_raw.get("two_slot_capital_threshold_inr", limits_raw.get("two_slot_capital_threshold_inr", 25000.0)))
     safety_buffer = float(raw.get("safety_reserve_buffer_pct", acc_raw.get("safety_reserve_buffer_pct", limits_raw.get("safety_reserve_pct", 0.05))))
@@ -574,6 +617,15 @@ def load_config(config_path: Optional[str] = None) -> AppConfig:
         margin_segment=margin_segment,
         fetch_live_zerodha_margin=fetch_live_margin,
         base_capital_inr=base_cap,
+        capital_source=capital_source,
+        capital_override_inr=capital_override_inr,
+        allow_market_orders_on_flatten=bool(exec_raw.get("allow_market_orders_on_flatten", False)),
+        clock=ClockConfig(
+            enabled=bool(clock_raw.get("enabled", True)),
+            max_skew_seconds=float(clock_raw.get("max_skew_seconds", 5.0)),
+            totp_warn_seconds=float(clock_raw.get("totp_warn_seconds", 25.0)),
+            min_samples=int(clock_raw.get("min_samples", 2)),
+        ),
         safety_reserve_buffer_pct=safety_buffer,
         max_concurrent_positions=max_positions,
         max_new_entries_per_bar=max_entries,
@@ -683,6 +735,14 @@ def load_config(config_path: Optional[str] = None) -> AppConfig:
             gst_pct=float(costs_raw.get("gst_pct", 18.0)),
             sebi_turnover_pct=float(costs_raw.get("sebi_turnover_pct", 0.0001)),
             stamp_duty_pct=float(costs_raw.get("stamp_duty_pct", 0.003)),
+            slippage_per_side_pct=float(costs_raw.get("slippage_per_side_pct", 0.05)),
+        ),
+        benchmarks=BenchmarksConfig(
+            fd_rate_pct=float(bench_raw.get("fd_rate_pct", 7.0)),
+            index_symbol=str(bench_raw.get("index_symbol", "NIFTY 50")),
+            idle_cash_yield_pct=float(bench_raw.get("idle_cash_yield_pct", 5.5)),
+            min_trades_per_month=float(bench_raw.get("min_trades_per_month", 4.0)),
+            max_drawdown_pct=float(bench_raw.get("max_drawdown_pct", 10.0)),
         ),
         journal=JournalConfig(
             db_path=str(journal_raw.get("db_path", "apex3_journal.db")),

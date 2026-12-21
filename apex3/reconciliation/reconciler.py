@@ -70,6 +70,10 @@ class Reconciler:
         self.journal = journal
         self.session_tag = session_tag
         self.config = config
+        # Forced exits may use MARKET only when config allows it; default keeps LIMIT.
+        self.allow_market_exits = bool(
+            getattr(config, "allow_market_orders_on_flatten", False)
+        )
 
     @staticmethod
     def _is_own_exchange(exchange: Any) -> bool:
@@ -243,6 +247,20 @@ class Reconciler:
             escalate=escalate,
             force_circuit=force_circuit,
         )
+
+        if getattr(self, "allow_market_exits", False):
+            # Forced exit: accept whatever the book gives rather than risk not filling.
+            return OrderRequest(
+                symbol=symbol,
+                side=side,
+                quantity=quantity,
+                product=Product.MIS,
+                order_type=OrderType.MARKET,
+                price=0.0,
+                tag=tag,
+                strategy_id=self.session_tag,
+                allow_market=True,
+            )
 
         return OrderRequest(
             symbol=symbol,

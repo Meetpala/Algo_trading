@@ -316,25 +316,72 @@ class AngelDataProvider:
             self._last_session_valid_cache = False
             return False
 
+    # Index aliases the radar or a config edit may use for the same instrument.
+    _SYMBOL_ALIASES = {
+        "NIFTY": "NIFTY",
+        "NIFTY50": "NIFTY",
+        "NIFTY 50": "NIFTY",
+        "NSEI": "NIFTY",
+        "^NSEI": "NIFTY",
+        "BANKNIFTY": "BANKNIFTY",
+        "NIFTY BANK": "BANKNIFTY",
+    }
+
+    def _normalise_symbol(self, symbol: str) -> str:
+        """Upper-case, collapse whitespace, drop the -EQ suffix, and fold index aliases."""
+        clean = " ".join(str(symbol).replace("-EQ", "").upper().split())
+        return self._SYMBOL_ALIASES.get(clean, clean)
+
     def resolve_token(self, symbol: str, exchange: str = "NSE") -> str:
-        """Resolve exchange symbol token for Angel One. Fails closed on unmapped symbols."""
-        clean = symbol.replace("-EQ", "").upper()
+        """Resolve an Angel One symbol token, including symbols outside the static map.
+
+        Order: alias-normalised cache, then the static map, then a live searchScrip lookup
+        that accepts SYMBOL-EQ, SYMBOL, or a single unambiguous match. Fails closed (returns
+        "") when nothing resolves, because trading a symbol without a verified token is worse
+        than skipping it.
+        """
+        clean = self._normalise_symbol(symbol)
         if clean in self._token_cache:
             return self._token_cache[clean]
+        if clean in self._SYMBOL_ALIASES.values() and clean in DEFAULT_ANGEL_TOKENS:
+            self._token_cache[clean] = DEFAULT_ANGEL_TOKENS[clean]
+            return self._token_cache[clean]
+
         if self._smart_api and self._auth_token and hasattr(self._smart_api, "searchScrip"):
-            try:
-                res = self._smart_api.searchScrip(exchange, clean)
-                if isinstance(res, dict) and res.get("status") and isinstance(res.get("data"), list):
-                    target_ts = f"{clean}-EQ"
-                    for item in res["data"]:
-                        if isinstance(item, dict) and str(item.get("tradingsymbol", "")).upper() == target_ts:
-                            tok = str(item.get("symboltoken", "")).strip()
-                            if tok:
-                                self._token_cache[clean] = tok
-                                return tok
-            except Exception as e:
-                logger.debug("Angel One searchScrip lookup failed for %s: %s", clean, e)
-        logger.error("Unknown Angel One token mapping for symbol %s in %s (no default fallback)", clean, exchange)
+            for query in (clean, f"{clean}-EQ"):
+                try:
+                    res = self._smart_api.searchScrip(exchange, query)
+                except Exception as e:
+                    logger.debug("Angel One searchScrip(%s) failed for %s: %s", query, clean, e)
+                    continue
+                if not isinstance(res, dict) or not res.get("status"):
+                    continue
+                rows = res.get("data")
+                if not isinstance(rows, list) or not rows:
+                    continue
+                wanted = {f"{clean}-EQ", clean}
+                exact = [
+                    r for r in rows
+                    if isinstance(r, dict) and str(r.get("tradingsymbol", "")).upper() in wanted
+                ]
+                chosen = exact[0] if exact else (rows[0] if len(rows) == 1 else None)
+                if isinstance(chosen, dict):
+                    tok = str(chosen.get("symboltoken", "")).strip()
+                    if tok:
+                        self._token_cache[clean] = tok
+                        logger.info(
+                            "Resolved Angel One token for %s via searchScrip (%s)",
+                            clean,
+                            chosen.get("tradingsymbol", query),
+                        )
+                        return tok
+
+        logger.error(
+            "Unknown Angel One token mapping for symbol %s in %s (no default fallback; "
+            "add it to DEFAULT_ANGEL_TOKENS or check the tradingsymbol)",
+            clean,
+            exchange,
+        )
         return ""
 
     def _parse_market_item(self, item: dict, symbol: str, exchange: str) -> Quote:

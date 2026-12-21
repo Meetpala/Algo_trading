@@ -14,11 +14,18 @@
 | **Zerodha Kite Connect** (Execution Broker) | Generates daily access token (expires daily at 06:00 AM IST) | **1-Click Browser Login** via Cloudflare Tunnel or local IP | **YES (1-Click at 08:45 AM)** |
 | **Strategy Engine** (Autonomous Execution) | Evaluates 12-Step pipeline every 5m bar | **Autonomous Background Process** (`docker-compose`) | **NO (Runs 24/7 on Cloud)** |
 
+**Trading capital** is not configured by hand: the engine reads your Kite equity **net available cash** at startup and again on every strategy loop, and trades whatever is there (Rs. 21,000 available trades as 21,000). It needs at least Rs. 15,000 to open a position and a second concurrent slot unlocks at Rs. 25,000. If the balance read fails, the engine refuses to size a new position and logs why - see `README.md` -> "Trading capital".
+
 ---
 
 ## 2. Angel One SmartAPI: Market Data Authentication Explained
 
-The system uses **Angel One SmartAPI** as a dedicated, read-only market data provider to stream live tick data, real-time quotes, and 5-minute candles for **`NIFTY 50`** and the **Elite 10 Stocks** (`HINDALCO`, `JSWSTEEL`, `RELIANCE`, `MARUTI`, `ITC`, `TCS`, `SBIN`, `TRENT`, `KOTAKBANK`, `SUNPHARMA`).
+The system uses **Angel One SmartAPI** as a dedicated, read-only market data provider to stream live tick data, real-time quotes, and 5-minute candles for **`NIFTY 50`** and the radar in `apex3/config.yaml`:
+
+- **Tier 1 core (10):** TRENT, HINDUNILVR, ADANIENT, AXISBANK, HINDALCO, BHARTIARTL, BAJAJFINSV, HEROMOTOCO, CIPLA, HDFCLIFE
+- **Tier 2 extended radar (7):** KOTAKBANK, ONGC, RELIANCE, TATASTEEL, ITC, HDFCBANK, M&M
+
+That list is the only watchlist the code reads; older copies of this manual listed a different "Elite 10".
 
 ### Required Credentials in `.env`
 All four credentials are permanently stored in your cloud `.env` file (never commit real secrets to git):
@@ -59,9 +66,9 @@ Print or bookmark this daily schedule:
                             │
 09:15 - 09:30 IST ──► [Step 2: Opening Range (OR) Build Window — NO TRADES]
                             │
-09:35 - 12:30 IST ──► [Step 3: Autonomous Entry Window — 10 Elite Stocks]
+09:35 - 13:00 IST ──► [Step 3: Autonomous Entry Window — radar from config.yaml]
                             │
-12:30 IST         ──► [Step 4: Hard Entry Cutoff — Manage Existing Only]
+13:00 IST         ──► [Step 4: Hard Entry Cutoff — Manage Existing Only]
                             │
 14:15 IST         ──► [Step 5: Late-Day Fee Protection Step (+1.15R / +1.65R)]
                             │
@@ -72,6 +79,38 @@ Print or bookmark this daily schedule:
 
 ---
 
+## 3.5 Dashboard exposure: what is actually reachable
+
+Two things are true at once, and earlier versions of this manual blurred them.
+
+* **The container publishes its port only on the VM's loopback.** `docker-compose.yml` maps
+  `127.0.0.1:5000:5000`, and `deploy_cloud.sh` opens the firewall for **22, 80 and 443 only** and
+  explicitly deletes any rule for 5000. So `http://<vm-ip>:5000` is **not** reachable from the internet.
+* **The dashboard is nevertheless published to the internet, over HTTPS, by Caddy.** The `caddy`
+  service listens on 80/443 and reverse-proxies `https://34-14-147-10.sslip.io` (and
+  `https://34.14.147.10.sslip.io`) to `apex3:5000` inside the Docker network, with automatic TLS.
+  Inside the container the app binds `0.0.0.0:5000` (`--host 0.0.0.0` in `docker-compose.yml`), which
+  is also why it relaxes its origin check. The README's "strictly bound to 127.0.0.1" describes the
+  host port mapping, not the deployed system.
+
+What that public endpoint exposes:
+
+| Path | Public? | Notes |
+|---|---|---|
+| `/`, `/health`, `/ping` | yes | dashboard shell and liveness |
+| `/login/kite`, `/auth/callback` | yes | Kite OAuth entry and callback - this is the phone login you use every morning |
+| `/api/status`, `/api/stream` | token | live P&L, positions, margins, decisions |
+| `/api/watchlist`, `/api/pause`, `/api/emergency_flatten`, `/api/test_order`, `/api/set_token` | token | state changes |
+
+Every `/api/*` route requires `DASHBOARD_API_TOKEN` (header, cookie, or `?token=`). Keep that token at
+32+ random bytes, keep it out of shared URLs and screenshots, and rotate it if it ever leaks.
+
+If you want a strictly loopback-only deployment, remove the `caddy` service and the 80/443 firewall
+rules and reach the dashboard through an SSH tunnel (`ssh -L 5000:127.0.0.1:5000 <vm>`). Until you do
+that, the public HTTPS address above is the deployed reality.
+
+---
+
 ## 4. Exact Step-by-Step Daily Routine
 
 ### Step 1: Morning 1-Click Login (08:30 – 09:10 AM IST)
@@ -79,18 +118,21 @@ Zerodha Kite Connect access tokens expire daily between 07:00 AM and 07:30 AM IS
 
 1. Open your phone or laptop browser and tap your permanent Cloud Dashboard login link:
    ```
-   http://34.14.147.10:5000/login/kite
+   https://34-14-147-10.sslip.io/login/kite
    ```
+   (On the VM itself: `http://127.0.0.1:5000/login/kite`. The public address is the Caddy HTTPS
+   hostname in `Caddyfile`, not `http://<vm-ip>:5000` - port 5000 is published on loopback only.
+   See section 3.5.)
 2. Log in with your **Zerodha User ID**, **Password**, and approve the **Mobile 2FA App TOTP**.
-3. Zerodha redirects back directly to `http://34.14.147.10:5000/auth/callback`.
+3. Zerodha redirects back to `https://34-14-147-10.sslip.io/auth/callback`.
 4. The cloud engine automatically exchanges the token, saves it into `.env`, and updates the running strategy engine in memory.
-5. Your dashboard at `http://34.14.147.10:5000` displays: **`Mode: LIVE | Session: VALID`**.
+5. Your dashboard at `https://34-14-147-10.sslip.io` displays: **`Mode: LIVE | Session: VALID`**.
    *That's it! Your daily human input is finished.*
 
 > **Permanent Setup Note (Set & Forget)**:  
 > In your **Zerodha Developer Console** (https://developers.kite.trade), ensure your App's **Redirect URL** is set to:  
-> `http://34.14.147.10:5000/auth/callback`  
-> Because `34.14.147.10` is your cloud VM's permanent IP, this URL never changes and you will never need to edit the Zerodha console again.
+> `https://34-14-147-10.sslip.io/auth/callback`  
+> Because `34.14.147.10` is your cloud VM's permanent IP, the `sslip.io` hostname derived from it never changes and you will never need to edit the Zerodha console again.
 
 *(Fallback CLI method if accessing directly via SSH)*:
 ```bash
@@ -152,14 +194,18 @@ python scripts/login_zerodha.py
 
 ## 5. Emergency Controls & Safety Overrides
 
-If you ever need to manually intervene during market hours, you have two instant controls on your dashboard (`http://localhost:5000` or via your Cloudflare URL):
+If you ever need to manually intervene during market hours, you have two instant controls on your dashboard (`http://127.0.0.1:5000` on the VM, or `https://34-14-147-10.sslip.io` from anywhere):
 
 1. **Pause / Resume Button**:
    - Freezes new entries immediately while continuing to protect and trail existing open positions.
 2. **Emergency Flatten Button**:
    - Instantly cancels all pending protective orders and liquidates all open MIS positions at current market prices.
-3. **Hard Daily Loss Stop (-₹240.00)**:
-   - Built into the code. If two maximum allowable losses occur (-₹120 each, totaling 1.6% of ₹15,000 equity), the engine **automatically halts all trading for the rest of the day** and refuses to take new trades.
+3. **Hard Daily Loss Stop (4.00% of trading capital)**:
+   - Built into the code. The daily loss limit is `daily_loss_limit_pct: 0.0400` of the trading capital that
+     the engine read from your Kite equity account that morning, so it moves with your balance: Rs. 21,000
+     available gives a -Rs. 840 daily stop, Rs. 32,000 gives -Rs. 1,280. Risk per trade is 2.00% of the same
+     figure (`risk_per_trade_pct`). When the limit is hit the engine halts new entries **and** flattens open
+     positions.
 
 ---
 

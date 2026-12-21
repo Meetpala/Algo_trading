@@ -49,6 +49,59 @@ The system is **simulation-first**: it boots in **Paper Trading Mode** by defaul
 
 ---
 
+### Configuration source of truth
+
+`apex3/config.yaml` is the only place strategy numbers live, and `apex3/config.py` is the only
+thing that reads them. Every other document - this README, the ops manual, the strategy
+specification, the agent rule files - restates these values and must match them. If a doc and
+`config.yaml` disagree, `config.yaml` wins and the doc is the bug.
+
+| Setting | Value the code loads (`apex3/config.yaml`) |
+|---|---|
+| Trading capital | **Read from the broker every loop** - see "Trading capital" below. `starting_capital: 25000` only seeds paper mode and the backtest harnesses |
+| Minimum live capital to open new trades | Rs. 15,000 (`min_live_capital_inr`) |
+| Second concurrent slot unlocks at | Rs. 25,000 (`two_slot_capital_threshold_inr`) |
+| Concurrent positions | 2 (`max_concurrent_positions`), max 1 new entry per 5m bar |
+| Risk per trade | 2.00% of trading capital (`risk_per_trade_pct`) |
+| Max combined open risk | 4.00% (`max_combined_open_risk_pct`) |
+| Hard daily loss stop | 4.00% of trading capital (`daily_loss_limit_pct`) |
+| Intraday leverage | 4.0x ceiling, broker-reported actual (`max_intraday_leverage`) |
+| Safety reserve | 5% of available cash held idle (`safety_reserve_buffer_pct`) |
+| Entry window | 09:35 - 13:00 IST (`entry_start_time` / `entry_cutoff_time`) |
+| Opening range | 09:15 - 09:30 IST |
+| Late-day fee lock | 14:15 IST (`late_day_protection_time`) |
+| Flatten / verify flat | 14:55 / 14:58 IST |
+| Regime filter | 15m NIFTY 50, EMA-20 over EMA-50, 3-bar slope, ADX-14 >= 19.0 with a rising-ADX requirement (established trend >= 22.0), VWAP alignment |
+| Volume surge gate | >= 1.70x the 20-bar 5m average |
+| Max bid-ask spread | 4 basis points |
+| Opening range width cap | 1.25% |
+| Stop width bounds | 0.55% - 0.85% of price |
+| Target | fixed 2.0R limit |
+| Trailing stop | `trail_enabled: false` - continuous trailing is off; profit is protected by the two fee-lock steps below |
+| Fee lock at +1.60R | locks +0.60R (covers charges plus a 0.15% offset) |
+| Fee lock at 14:15 when >= +1.15R | locks +0.35R |
+| Watchlist | 10 core + 7 extended radar symbols (`radar.core_watchlist`, `radar.extended_radar`) |
+
+### Trading capital
+
+The trading capital is the money actually in the account, read at runtime - not a number in a
+file:
+
+1. At startup and on **every strategy loop**, the engine calls the broker's equity margin
+   endpoint and uses **net available cash** - Kite
+   `margins(segment="equity")["available"]["live_balance"]`. Rs. 21,000 available trades as
+   21,000; Rs. 15,000 as 15,000; Rs. 32,000 as 32,000, with no edit to `config.yaml`.
+2. It deliberately uses **cash, not the margin Kite would lend**. Sizing off borrowed margin
+   multiplies exposure several times over for the same stop distance.
+3. Every read is logged with the amount, the source field and the timestamp, and again whenever
+   the figure changes (`apex3.strategy.sizer.TradingCapital.describe()`).
+4. If the read fails, or returns zero, the engine **refuses to size new positions** and says why
+   (`CAPITAL_READ_FAILED` / `CAPITAL_UNAVAILABLE`). There is no hardcoded fallback on the live
+   path: guessing a capital number is how an account gets over-deployed.
+5. Precedence: `account.capital_source` defaults to `"broker"`. Setting it to `"config_override"`
+   with a positive `account.capital_override_inr` pins the capital to that fixed amount instead;
+   that override is opt-in and off by default.
+
 ## 2. Verified Broker & Regulatory Facts (As of 20 October 2026)
 
 All parameters adhere to official documentation verified on **20 October 2026**:
@@ -91,7 +144,12 @@ Copy `.env.example` to `.env` (never commit `.env`):
 Copy-Item .env.example .env
 ```
 Leave `LIVE_TRADING_ENABLED=false` for Paper Trading mode.
-The system starts with ₹15,000 base equity and runs the audited 3-Tier Radar (Core 6 Trend Leaders: HINDALCO, JSWSTEEL, RELIANCE, MARUTI, TCS, TRENT + Extended Radar under the Probation Super-Gate: BHARTIARTL, JIOFIN, TATASTEEL, AXISBANK, TATAPOWER).
+In live mode the engine sizes on whatever your Kite equity account actually holds (see "Trading capital"), and refuses to trade below ₹15,000. In paper mode it starts from `paper_starting_capital` (₹25,000).
+
+It runs the audited 3-Tier Radar from `apex3/config.yaml`:
+- **Tier 1 core (10):** TRENT, HINDUNILVR, ADANIENT, AXISBANK, HINDALCO, BHARTIARTL, BAJAJFINSV, HEROMOTOCO, CIPLA, HDFCLIFE
+- **Tier 2 extended radar (7):** KOTAKBANK, ONGC, RELIANCE, TATASTEEL, ITC, HDFCBANK, M&M
+- **Tier 3:** optional custom list, empty by default
 
 ### Step 3: Run Paper Trading Dashboard
 ```powershell
@@ -113,7 +171,7 @@ Open your browser at `http://127.0.0.1:5000` to monitor:
 ```powershell
 .venv\Scripts\python analyze_trailing_sl.py
 ```
-This writes `strategy_oos_report.json` with the 1.5R, 2R, and 50% partial-at-1R/2R-runner results. It reports the latest available three calendar months and 30 calendar days, each starting with separate ₹15,000 capital, plus a chronological 20-session holdout. It uses the full 15-symbol candidate pool, the configured 0.25% risk sizing, and records the fill, stop-priority, risk-limit, and charge assumptions.
+This writes `strategy_oos_report.json` with the 1.5R, 2R, and 50% partial-at-1R/2R-runner results. The committed copy of that report was produced with a ₹15,000 base and 0.25% risk per trade, which is **not** the current configuration: the engine now sizes on live broker cash at 2.00% risk (see "Trading capital"). Treat the stored report as a historical artifact and re-run this script before quoting a number from it.
 
 ### Step 6: Run Automated Test Suite
 ```powershell
@@ -126,47 +184,62 @@ This writes `strategy_oos_report.json` with the 1.5R, 2R, and 50% partial-at-1R/
 
 ### Time Windows (IST = Asia/Kolkata)
 - **09:15 – 09:30**: Observe only. Constructs the 15-minute Opening Range High and Low. **Zero entries permitted**.
-- **09:30 – 14:15**: Active Entry Window. Evaluates only completed 5-minute candles.
-- **14:15 – 14:55**: Manage Only. Pending entry orders are cancelled. Existing risk is managed.
+- **09:35 – 13:00**: Active Entry Window (`entry_start_time` / `entry_cutoff_time`). Evaluates only completed 5-minute candles; the first possible entry is the bar that closes at 09:35.
+- **13:00 – 14:55**: Manage Only. Pending entry orders are cancelled. Existing risk is managed.
+- **14:15**: Late-day fee-lock step - a trade at or above +1.15R locks +0.35R (`late_day_protection_time`).
 - **14:55 – 14:58**: Controlled Flattening Sequence. Closes all strategy MIS positions.
 - **14:58 – 15:00**: Verification. Confirms flat book. Reports emergency alert if any position remains open.
 
 ### Broad-Market Regime (NIFTY 50)
-- **Long Regime**: NIFTY 50 close > 5m EMA-20, EMA-20 slope > 0, 5m ADX ≥ 22.
-- **Short Regime**: NIFTY 50 close < 5m EMA-20, EMA-20 slope < 0, 5m ADX ≥ 22.
-- **Neutral/Mixed**: ADX < 22, flat slope, or conflicting price. **System returns WAIT**.
+- Evaluated on the **15-minute** NIFTY 50 series (`regime_timeframe_minutes: 15`), with EMA-20 over EMA-50 and a 3-bar EMA-20 slope.
+- **Long Regime**: NIFTY 50 close > EMA-20, EMA-20 slope > 0, ADX-14 rising, and ADX inside the two-zone band: `>= 19.0` while below 22.0 only if ADX is rising, or `>= 22.0` for an established trend (`min_adx` / `strong_adx_threshold`).
+- **Short Regime**: the mirror - close < EMA-20, slope < 0, ADX-14 rising, same two-zone band.
+- **Neutral/Mixed**: ADX < 19.0, flat slope, or conflicting price. **System returns WAIT**.
+- VWAP alignment on the stock is required (`require_vwap_alignment: true`), as is a rising ADX (`require_rising_adx: true`).
 - *Note: NIFTY 50 uses OHLC trend and ADX only. No fake cash-index VWAP is computed.*
 
 ### Stock Signal (Exact Mirror Conditions for Long / Short)
-A candidate stock must satisfy all 8 gates simultaneously on a completed 5-minute bar:
-1. Completed close beyond Opening Range (Close > OR High for Long; Close < OR Low for Short).
+A candidate stock must satisfy every gate simultaneously on a completed 5-minute bar.
+`apex3/strategy/signal.py` evaluates 15 named checks (`ENTRY_WINDOW`, `PRODUCT_ELIGIBILITY`,
+`OPENING_RANGE`, `OR_BREAKOUT`, `OR_WIDTH`, `CANDLE_DATA`, `VWAP_ALIGNMENT`, `RELATIVE_STRENGTH`,
+`VOLUME_CONFIRMATION`, `SPREAD`, `CIRCUIT_DISTANCE`, `QUOTE_FRESHNESS`, `MIN_VOLATILITY`,
+`ADR_EXHAUSTION`, `REGIME_ALIGNMENT`), plus the market regime gate:
+
+1. Completed close beyond the Opening Range, clearing it by at least 0.15 x ATR(14) (`min_breakout_cushion_atr`).
 2. Session VWAP alignment (Close > VWAP for Long; Close < VWAP for Short).
-3. Benchmark relative strength / weakness (> 0% for Long; < 0% for Short).
-4. Relative volume ≥ 1.5× of the prior 20-bar 5m average.
-5. Bid-Ask spread ≤ 8 basis points.
-6. Safe circuit limit distance (≥ 2.0% away from Upper/Lower Circuit).
+3. Benchmark relative strength / weakness over 20 bars (> 0% for Long; < 0% for Short).
+4. Relative volume ≥ **1.70×** the prior 20-bar 5m average (`min_volume_surge_ratio`).
+5. Bid-ask spread ≤ **4 basis points** (`max_spread_bps`).
+6. Safe circuit distance (≥ 2.0% away from the upper/lower circuit).
 7. Quote data fresh (≤ 2.0 seconds stale threshold).
 8. Market regime aligned (BULLISH for Long, BEARISH for Short).
+9. Opening range width ≤ **1.25%** (`max_or_width_pct`).
+10. Stop width inside **0.55% - 0.85%** of price (`min_stop_distance_pct` / `max_stop_distance_pct`).
+11. Volatility floor: ATR(14)/price ≥ 0.22%, with a baseline ADR ≥ 2.5%.
+12. ADR consumption ≤ 60% of the baseline ADR already used (`max_adr_consumed_pct`).
+13. Close Location Value ≥ 0.65 (`min_clv_ratio`) - the close sits in the top/bottom 35% of the bar.
 
 ### Position Sizing & Equal Allocation
-- Usable Margin ($M$): Fresh broker-reported equity after deducting the 5% safety reserve.
-- Leverage ($L$): The minimum of 4.0× ceiling and broker order margin estimate. If broker offers < 4.0×, the symbol is skipped.
-- Qualified Symbols ($N$): Number of symbols passing all gates (up to 3).
+- Trading Capital ($C$): the broker's **net available cash**, re-read every loop (see "Trading capital").
+- Usable Margin ($M$): $C \times (1 - 0.05)$ - the 5% safety reserve stays idle.
+- Leverage ($L$): the minimum of the 4.0× ceiling and the broker's order-margin estimate. If the broker offers < 3.5×, the symbol is skipped.
+- Slots ($N$): 1 concurrent position below ₹25,000 of capital, 2 at or above it, hard-capped at 2.
 - Equal Notional Budget: $B = (M \times L) / N$.
 - Share Quantity: $\min(Q_{\text{notional}}, Q_{\text{risk}}, Q_{\text{margin}})$.
-- Rupee Risk Budget: 0.25% of equity per trade. Combined open risk capped at 0.75%.
+- Rupee Risk Budget: **2.00%** of $C$ per trade, inclusive of statutory charges. Combined open risk is capped at **4.00%**, which is also the hard daily loss stop.
 
-### Protective Stop & Monotonic Trailing
-1. **Initial Stop**: Set beyond the signal candle extreme + ATR pad (rounded to 0.05 tick).
-2. **Immediate Protection**: Placed immediately upon order fill for the exact filled quantity.
-3. **Threshold (+1R)**: Stop stays at initial level until favorable movement reaches $+1.0R$.
-4. **Profit Lock**: At $+1.0R$, stop advances to cover entry + round-trip brokerage/taxes + configured profit lock.
-5. **Beyond $+1.0R$**: Trails monotonically using the highest valid of:
+### Protective Stop & Profit Lock
+1. **Initial Stop**: set beyond the 5-bar swing extreme plus a 1.5 x ATR(14) pad, rounded to tick, bounded to 0.55% - 0.85% of price.
+2. **Immediate Protection**: placed immediately upon fill for the exact filled quantity (SL order with a 0.25% limit buffer).
+3. **Target**: fixed 2.0R limit order (`target_r_multiple: 2.0`).
+4. **Fee lock at +1.60R**: the stop steps to a level that preserves +0.60R net of charges (`fee_lock_enabled`, `fee_lock_trigger_r`, `fee_lock_profit_r`, `fee_lock_offset_pct: 0.15%`).
+5. **Late-day fee lock at 14:15**: if the trade is at or above +1.15R, the stop steps to lock +0.35R.
+6. **Continuous ATR trailing**: implemented in `apex3/strategy/trail.py` but **switched off** (`trail_enabled: false`) because it choked runners. When enabled, it moves monotonically using the highest valid of:
    - Existing stop level (enforcing monotonicity: **Long stop never moves down, Short stop never moves up**)
    - Cost-adjusted profit floor
    - ATR trail from High-Water Mark / Low-Water Mark (normal 2.5×, or tightened 1.5× during exhaustion/late session)
    - Confirmed 1-minute structural swing point
-6. **Modification Budget**: Tracks Kite's 25-mod limit; ceases trailing if modification count exceeds 22.
+7. **Modification Budget**: tracks Kite's 25-modification cap per order and stops modifying with 3 in reserve (`modification_headroom: 3`).
 
 ---
 
