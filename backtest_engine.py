@@ -20,6 +20,40 @@ from apex3.strategy.signal import build_opening_range, evaluate_signal
 from apex3.strategy.trail import calculate_initial_stop, evaluate_trailing_stop, calculate_stop_limit_prices
 from apex3.indicators.atr import compute_atr
 
+def _hhmm(text: str) -> time:
+    """Parse a configured "HH:MM" session time into a datetime.time."""
+    hh, mm = (int(x) for x in str(text).split(":")[:2])
+    return time(hh, mm)
+
+
+def _size_qty(
+    entry_price: float,
+    per_share_risk: float,
+    current_capital: float,
+    config,
+    risk_mode: str,
+    slots_free: int,
+    leverage: float,
+    safety_reserve_pct: float,
+) -> int:
+    """Shares for one candidate: min(notional budget, risk budget). Shared by both fill modes."""
+    if entry_price <= 0 or per_share_risk <= 0:
+        return 0
+    usable_margin = max(0.0, current_capital * (1.0 - safety_reserve_pct / 100.0))
+    symbol_budget = (usable_margin * leverage) / max(1, slots_free)
+    q_notional = math.floor(symbol_budget / entry_price)
+
+    if risk_mode == "strict_config":
+        rupee_risk = current_capital * (config.risk.risk_per_trade_pct / 100.0)
+        q_risk = math.floor(rupee_risk / per_share_risk)
+        return min(q_notional, q_risk)
+    if risk_mode == "one_pct_risk":
+        rupee_risk = current_capital * 0.01
+        q_risk = math.floor(rupee_risk / per_share_risk)
+        return min(q_notional, q_risk)
+    return q_notional
+
+
 def load_data(symbol: str) -> pd.DataFrame:
     path = os.path.join('scratch_data', f'{symbol}.csv')
     df = pd.read_csv(path)
@@ -91,7 +125,12 @@ def calculate_order_charges(side: Side, price: float, qty: int, costs: CostsConf
         'total_charges': round(brokerage + stt + exchange_txn + sebi + gst + stamp_duty, 2),
     }
 
-def run_backtest(watchlist_symbols: list[str], risk_mode: str = 'capital_allocated'):
+def run_backtest(
+    watchlist_symbols: list[str],
+    risk_mode: str = 'capital_allocated',
+    entry_fill: str = 'next_open',
+    slippage_pct: float | None = None,
+):
     """
     risk_mode:
       - 'strict_config': risk_per_trade_pct = 0.25% (literal config.yaml setting, 37.5 Rs risk)
@@ -158,7 +197,11 @@ def run_backtest(watchlist_symbols: list[str], risk_mode: str = 'capital_allocat
 
         # Active positions during session: sym -> position dict
         open_positions = {}
+        pending_entries = {}
         session_trades = []
+        slip = (config.costs.slippage_per_side_pct if slippage_pct is None else slippage_pct) / 100.0
+        entry_start_t = _hhmm(config.schedule.entry_start)
+        entry_cutoff_t = _hhmm(config.schedule.entry_cutoff)
 
         # Iterate 5-min bars of the session
         for bar_idx in range(len(nifty_session)):
@@ -166,6 +209,48 @@ def run_backtest(watchlist_symbols: list[str], risk_mode: str = 'capital_allocat
             current_dt = current_bar['Datetime']
             bar_end_dt = current_dt + pd.Timedelta(minutes=5)
             bar_time = bar_end_dt.time()
+
+            # 0. Fill entries queued on the previous bar at this bar's open.
+            # A signal is only known once its bar has closed, so filling it at that same
+            # close is look-ahead; next-open (plus slippage) is the honest fill.
+            for sym in list(pending_entries):
+                s_bar = stock_bars_by_time[sym].get(current_dt)
+                if s_bar is None:
+                    continue
+                pending = pending_entries.pop(sym)
+                if sym in open_positions or len(open_positions) >= max_positions:
+                    continue
+                raw_open = float(s_bar['Open'])
+                if raw_open <= 0:
+                    continue
+                side = pending['side']
+                entry_price = raw_open * (1.0 + slip) if side == Side.BUY else raw_open * (1.0 - slip)
+                per_share_risk = abs(entry_price - pending['initial_stop']) + (entry_price * 0.001)
+                qty = _size_qty(
+                    entry_price=entry_price,
+                    per_share_risk=per_share_risk,
+                    current_capital=current_capital,
+                    config=config,
+                    risk_mode=risk_mode,
+                    slots_free=max_positions - len(open_positions),
+                    leverage=leverage,
+                    safety_reserve_pct=safety_reserve_pct,
+                )
+                if qty <= 0:
+                    continue
+                open_positions[sym] = {
+                    'symbol': sym,
+                    'side': side,
+                    'entry_price': entry_price,
+                    'initial_stop': pending['initial_stop'],
+                    'current_stop': pending['initial_stop'],
+                    'quantity': qty,
+                    'entry_time': bar_end_dt,
+                    'atr': pending['atr'],
+                    'r_rupees': abs(entry_price - pending['initial_stop']),
+                    'best_favorable': entry_price,
+                    'trail_activated': False,
+                }
 
             # 1. Manage open positions (Check stop loss and trailing stop)
             closed_syms = []
@@ -177,7 +262,7 @@ def run_backtest(watchlist_symbols: list[str], risk_mode: str = 'capital_allocat
                 s_low = float(s_bar['Low'])
                 s_close = float(s_bar['Close'])
 
-                # Check SL hit
+                # Check SL hit. Exit fills carry the same per-side slippage as entries.
                 is_stopped = False
                 exit_price = pos['current_stop']
                 exit_reason = "STOP_LOSS"
@@ -186,18 +271,18 @@ def run_backtest(watchlist_symbols: list[str], risk_mode: str = 'capital_allocat
                     if s_low <= pos['current_stop']:
                         is_stopped = True
                         # If gapped down below stop, exit at open
-                        exit_price = min(pos['current_stop'], float(s_bar['Open']))
+                        exit_price = min(pos['current_stop'], float(s_bar['Open'])) * (1.0 - slip)
                         exit_reason = "TRAILING_STOP_HIT" if pos['trail_activated'] else "STRUCTURAL_STOP_HIT"
                 else:  # Side.SELL
                     if s_high >= pos['current_stop']:
                         is_stopped = True
-                        exit_price = max(pos['current_stop'], float(s_bar['Open']))
+                        exit_price = max(pos['current_stop'], float(s_bar['Open'])) * (1.0 + slip)
                         exit_reason = "TRAILING_STOP_HIT" if pos['trail_activated'] else "STRUCTURAL_STOP_HIT"
 
                 # Check EOD Flatten (14:55 IST or later)
                 if not is_stopped and bar_time >= time(14, 55):
                     is_stopped = True
-                    exit_price = s_close
+                    exit_price = s_close * (1.0 - slip) if pos['side'] == Side.BUY else s_close * (1.0 + slip)
                     exit_reason = "EOD_FLATTEN_1455"
 
                 if is_stopped:
@@ -264,7 +349,7 @@ def run_backtest(watchlist_symbols: list[str], risk_mode: str = 'capital_allocat
                 del open_positions[cs]
 
             # 2. Check for new entries (Only between 09:30 and 14:15 IST)
-            if time(9, 30) <= bar_time <= time(14, 15):
+            if entry_start_t <= bar_time <= entry_cutoff_t:
                 if len(open_positions) >= max_positions:
                     continue
 
@@ -342,8 +427,13 @@ def run_backtest(watchlist_symbols: list[str], risk_mode: str = 'capital_allocat
                         atr_series = compute_atr(highs, lows, closes, period=14)
                         atr_val = atr_series[-1] if atr_series else float(last_bar['Close']) * 0.01
 
-                        entry_price = float(last_bar['Close'])
                         side = sig.side
+                        signal_close = float(last_bar['Close'])
+                        entry_price = signal_close
+                        if entry_fill == 'signal_close':
+                            # Legacy behaviour, kept only for comparison: fills at the
+                            # signal bar's own close, which is optimistic by one bar.
+                            entry_price = signal_close * (1.0 + slip) if side == Side.BUY else signal_close * (1.0 - slip)
 
                         initial_stop = calculate_initial_stop(
                             side=side,
@@ -355,41 +445,44 @@ def run_backtest(watchlist_symbols: list[str], risk_mode: str = 'capital_allocat
                             tick_size=inst.tick_size,
                         )
 
-                        # Sizing
-                        per_share_risk = abs(entry_price - initial_stop) + (entry_price * 0.001)
-                        usable_margin = max(0.0, current_capital * (1.0 - safety_reserve_pct / 100.0))
-                        num_alloc = max_positions - len(open_positions)
-                        symbol_budget = (usable_margin * leverage) / max(1, num_alloc)
-
-                        q_notional = math.floor(symbol_budget / entry_price)
-
-                        if risk_mode == 'strict_config':
-                            # 0.25% risk per trade on capital
-                            rupee_risk = current_capital * (config.risk.risk_per_trade_pct / 100.0)
-                            q_risk = math.floor(rupee_risk / per_share_risk) if per_share_risk > 0 else 0
-                            qty = min(q_notional, q_risk)
-                        elif risk_mode == 'one_pct_risk':
-                            rupee_risk = current_capital * 0.01  # 1% risk per trade
-                            q_risk = math.floor(rupee_risk / per_share_risk) if per_share_risk > 0 else 0
-                            qty = min(q_notional, q_risk)
-                        else:  # 'capital_allocated'
-                            # Sized to fully utilize the 15k capital budget across qualified names
-                            qty = q_notional
-
-                        if qty > 0:
-                            open_positions[sym] = {
-                                'symbol': sym,
+                        if entry_fill == 'signal_close':
+                            # Fill on the signal bar itself (legacy, optimistic).
+                            per_share_risk = abs(entry_price - initial_stop) + (entry_price * 0.001)
+                            qty = _size_qty(
+                                entry_price=entry_price,
+                                per_share_risk=per_share_risk,
+                                current_capital=current_capital,
+                                config=config,
+                                risk_mode=risk_mode,
+                                slots_free=max_positions - len(open_positions),
+                                leverage=leverage,
+                                safety_reserve_pct=safety_reserve_pct,
+                            )
+                            if qty > 0:
+                                open_positions[sym] = {
+                                    'symbol': sym,
+                                    'side': side,
+                                    'entry_price': entry_price,
+                                    'initial_stop': initial_stop,
+                                    'current_stop': initial_stop,
+                                    'quantity': qty,
+                                    'entry_time': bar_end_dt,
+                                    'atr': atr_val,
+                                    'r_rupees': abs(entry_price - initial_stop),
+                                    'best_favorable': entry_price,
+                                    'trail_activated': False,
+                                }
+                        else:
+                            # Queue for the next bar's open; sizing happens at the real fill.
+                            pending_entries[sym] = {
                                 'side': side,
-                                'entry_price': entry_price,
                                 'initial_stop': initial_stop,
-                                'current_stop': initial_stop,
-                                'quantity': qty,
-                                'entry_time': bar_end_dt,
                                 'atr': atr_val,
-                                'r_rupees': abs(entry_price - initial_stop),
-                                'best_favorable': entry_price,
-                                'trail_activated': False,
+                                'signal_close': signal_close,
                             }
+
+        # Anything queued on the last bar never got a fill; it must not leak to tomorrow.
+        pending_entries.clear()
 
         # End of day session record
         daily_stats.append({
@@ -409,8 +502,24 @@ def run_backtest(watchlist_symbols: list[str], risk_mode: str = 'capital_allocat
     }
 
 if __name__ == '__main__':
-    # Test with primary watchlist: RELIANCE, TCS, INFY
-    res_alloc = run_backtest(['RELIANCE', 'TCS', 'INFY'], risk_mode='capital_allocated')
+    import argparse
+
+    ap = argparse.ArgumentParser(description="APEX-3 backtest (5-minute data from scratch_data/).")
+    ap.add_argument('--symbols', default='RELIANCE,TCS,INFY', help='comma-separated watchlist')
+    ap.add_argument('--risk-mode', default='capital_allocated',
+                    choices=['capital_allocated', 'strict_config', 'one_pct_risk'])
+    ap.add_argument('--entry-fill', default='next_open', choices=['next_open', 'signal_close'],
+                    help="next_open (default, no look-ahead) or signal_close (legacy, optimistic)")
+    ap.add_argument('--slippage-pct', type=float, default=None,
+                    help="per-side slippage %%; default comes from costs.slippage_per_side_pct")
+    _args = ap.parse_args()
+
+    res_alloc = run_backtest(
+        [x.strip().upper() for x in _args.symbols.split(',') if x.strip()],
+        risk_mode=_args.risk_mode,
+        entry_fill=_args.entry_fill,
+        slippage_pct=_args.slippage_pct,
+    )
     print("CAPITAL ALLOCATED RESULT:")
     print(f"Total Trades: {len(res_alloc['trades'])}")
     print(f"Ending Capital: Rs. {res_alloc['ending_capital']}")

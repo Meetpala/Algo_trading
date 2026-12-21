@@ -6,7 +6,18 @@ mode: "paper"  # "paper" or "live" — can also be overridden with CLI: --mode l
 paper_starting_capital: 25000.00
 
 account:
-  starting_capital: 25000.00          # Fallback/paper baseline equity in INR (live mode fetches runtime funds from Zerodha)
+  # --- Trading capital: single source of truth ---
+  # "broker" (default): read Kite's equity NET AVAILABLE CASH at startup and again on
+  #   every strategy loop - margins(segment="equity").available.live_balance. Whatever the
+  #   account actually holds is the trading capital: Rs. 21,000 trades as 21,000, Rs. 15,000
+  #   as 15,000, Rs. 32,000 as 32,000, with no edit here. It is cash, not the margin Kite
+  #   would lend, because sizing off borrowed margin multiplies exposure.
+  #   If the read fails the engine refuses to size new positions and says why; it never
+  #   falls back to a hardcoded number.
+  # "config_override": pin the capital to capital_override_inr below. Opt-in only.
+  capital_source: "broker"
+  capital_override_inr: null          # Only read when capital_source is "config_override"
+  starting_capital: 25000.00          # Seeds PaperBroker in paper mode and the backtest harnesses. NOT used as live capital when capital_source is "broker".
   min_live_capital_inr: 15000.00      # Minimum runtime equity required to open new trades
   two_slot_capital_threshold_inr: 25000.00 # < ₹25,000 runs 1 concurrent slot; >= ₹25,000 unlocks 2 concurrent slots
   max_intraday_leverage: 4.0          # Zerodha MIS 4.0x leverage
@@ -171,6 +182,20 @@ rate_limits:
   historical_per_second: 2            # Angel One getCandleData: 2-3 req/s, 80-120 req/min (per client code)
   general_per_second: 10
 
+# --- Execution options ---
+execution:
+  # Allow a MARKET order for the 14:55 flatten and emergency exits ONLY (never entries).
+  # Default false: exits stay marketable LIMIT orders repriced toward the circuit boundary.
+  # Turning this on buys a guaranteed fill at the cost of an unbounded price: in a fast
+  # market or a locked circuit the fill can be materially worse than the last quote.
+  allow_market_orders_on_flatten: false
+
+# --- Clock sanity: every session window and Angel One's TOTP depend on the machine clock ---
+clock:
+  max_skew_seconds: 5.0      # above this, new entries are refused (CLOCK_SKEW_EXCEEDED)
+  totp_warn_seconds: 25.0    # above this, Angel TOTP will start failing
+  min_samples: 2             # exchange timestamps needed before judging
+
 costs:
   brokerage_per_order: 20.0
   stt_pct: 0.025
@@ -178,6 +203,17 @@ costs:
   gst_pct: 18.0
   sebi_turnover_pct: 0.0001
   stamp_duty_pct: 0.003
+  # Per-side slippage on top of the modelled fill. Every backtest must include it;
+  # the older stored reports assumed zero, which overstated the edge.
+  slippage_per_side_pct: 0.05
+
+# --- Benchmarks: what the strategy has to beat, and the floor a result must clear ---
+benchmarks:
+  fd_rate_pct: 7.0                 # Fixed Deposit benchmark, annualised
+  index_symbol: "NIFTY 50"         # buy-and-hold comparison (price index)
+  idle_cash_yield_pct: 5.5         # liquid/overnight fund on cash waiting for a signal
+  min_trades_per_month: 4.0        # fewer trades than this and the sample proves nothing
+  max_drawdown_pct: 10.0           # hard ceiling for a deployable result
 
 journal:
   db_path: "apex3_journal.db"

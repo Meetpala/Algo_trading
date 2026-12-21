@@ -1,5 +1,10 @@
 # APEX-3: Zerodha Intraday Strategy and Execution Blueprint
 
+> **Historical build specification (v2.0, 20 October 2026).** Kept for context only. The shipped
+> system differs; what the code loads is `apex3/config.yaml`, restated in `README.md` under
+> "Configuration source of truth". Do not treat the numbers in this document as configuration.
+
+
 **Version:** 2.0  
 **Prepared:** 20 October 2026  
 **Market:** NSE cash equities, intraday only  

@@ -77,3 +77,6 @@ scratch_data*/
 # (enforced by pre-commit hook below; this is a last-resort pattern)
 *.bin
 *.dat
+
+# 5-minute candle exports (scripts/export_5m_data.py) - never commit market data
+/data/

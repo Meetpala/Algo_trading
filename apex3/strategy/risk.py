@@ -66,6 +66,7 @@ def evaluate_portfolio_risk(
     risk_config: RiskConfig,
     additional_realized_pnl: float = 0.0,
     estimated_charges: float = 0.0,
+    equity_base_override: Optional[float] = None,
 ) -> PortfolioRiskStatus:
     """Evaluate whether a proposed trade can be taken without breaching any risk limits.
 
@@ -77,11 +78,22 @@ def evaluate_portfolio_risk(
         risk_config: RiskConfig (per-trade, combined, daily loss)
         additional_realized_pnl: Realized P&L from closed trades today
         estimated_charges: Estimated brokerage + taxes incurred today
+        equity_base_override: Resolved runtime trading capital (broker net available
+            cash). When supplied it is the equity base for every percentage limit
+            here, so risk percentages are measured against the money actually in the
+            account. Omit to keep the legacy MarginInfo-derived base.
 
     Returns:
         PortfolioRiskStatus containing pass/fail gate and current risk metrics.
     """
-    equity_base = margin_info.net_value if margin_info.net_value > 0 else margin_info.equity_available
+    if (
+        isinstance(equity_base_override, (int, float))
+        and not isinstance(equity_base_override, bool)
+        and float(equity_base_override) > 0
+    ):
+        equity_base = float(equity_base_override)
+    else:
+        equity_base = margin_info.net_value if margin_info.net_value > 0 else margin_info.equity_available
     if equity_base <= 0:
         net_zero_eq_pnl = additional_realized_pnl - estimated_charges
         return PortfolioRiskStatus(
