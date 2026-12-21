@@ -232,3 +232,117 @@ def test_an_order_for_another_symbol_is_never_adopted():
     position = type("P", (), {"symbol": "TRENT", "side": Side.BUY, "entry_order_id": "ENTRY-1"})()
 
     assert engine._adopt_live_exit(position) == ""
+
+
+# --- item 2: a protective stop that is placed but not fillable ---------------------------
+
+def _stop_engine(quote, modify_ok: bool = True):
+    from apex3.strategy.engine import StrategyEngine
+
+    engine = MagicMock(spec=StrategyEngine)
+    engine.broker = MagicMock()
+    engine.broker.get_quote.return_value = quote
+    engine.broker.modify_order.return_value = modify_ok
+    engine.journal = Journal(db_path=":memory:")
+    engine.reconciler = MagicMock()
+    engine.reconciler._calculate_marketable_exit_price.return_value = 99.30
+    for name in ("_classify_resting_stop", "_reprice_stranded_stop", "_ensure_ist"):
+        setattr(engine, name, getattr(StrategyEngine, name).__get__(engine))
+    return engine
+
+
+def _long_position_and_stop():
+    """A long whose protective SELL SL-L sits at trigger 100.00 / limit 99.50."""
+    from types import SimpleNamespace
+
+    from apex3.models import OrderStatus
+
+    pos = SimpleNamespace(symbol="TRENT", side=Side.BUY, current_stop_price=100.0, protective_order_id="SL-1")
+    stop = SimpleNamespace(
+        status=OrderStatus.OPEN,
+        request=OrderRequest(
+            symbol="TRENT", side=Side.SELL, quantity=10, order_type=OrderType.SL,
+            price=99.50, trigger_price=100.0,
+        ),
+    )
+    return pos, stop
+
+
+def _print_at(price: float, when=None):
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    from apex3.models import Quote
+
+    return Quote(
+        symbol="TRENT",
+        exchange="NSE",
+        last_price=price,
+        bid=price,
+        ask=price,
+        volume=1000,
+        timestamp=when or datetime.now(ZoneInfo("Asia/Kolkata")),
+        is_fresh=True,
+    )
+
+
+def test_a_stop_whose_trigger_was_not_crossed_is_never_touched():
+    pos, stop = _long_position_and_stop()
+
+    verdict, why = _stop_engine(_print_at(100.60))._classify_resting_stop(pos, stop, _print_at(100.60))
+
+    assert verdict == "NOT_CROSSED", why
+
+
+def test_a_slow_but_normal_fill_is_told_apart_from_a_gap():
+    """Trigger crossed, last trade still at or better than the limit: queued, not stranded."""
+    pos, stop = _long_position_and_stop()
+
+    verdict, why = _stop_engine(_print_at(99.70))._classify_resting_stop(pos, stop, _print_at(99.70))
+
+    assert verdict == "SLOW_FILL", why
+
+
+def test_a_stop_stranded_beyond_its_limit_is_detected_from_the_exchange_print():
+    pos, stop = _long_position_and_stop()
+
+    verdict, why = _stop_engine(_print_at(99.10))._classify_resting_stop(pos, stop, _print_at(99.10))
+
+    assert verdict == "GAP", why
+
+
+def test_a_print_from_another_session_cannot_move_a_stop():
+    from datetime import datetime, timedelta
+    from zoneinfo import ZoneInfo
+
+    pos, stop = _long_position_and_stop()
+    yesterday = datetime.now(ZoneInfo("Asia/Kolkata")) - timedelta(days=1)
+
+    verdict, _ = _stop_engine(_print_at(99.10, when=yesterday))._classify_resting_stop(
+        pos, stop, _print_at(99.10, when=yesterday)
+    )
+
+    assert verdict == "UNKNOWN"
+
+
+def test_a_stranded_stop_is_repriced_without_moving_its_trigger():
+    pos, stop = _long_position_and_stop()
+    engine = _stop_engine(_print_at(99.10))
+
+    assert engine._reprice_stranded_stop(pos, _print_at(99.10)) is True
+
+    kwargs = engine.broker.modify_order.call_args.kwargs
+    assert kwargs["order_id"] == "SL-1"
+    assert kwargs["price"] == 99.30
+    assert "trigger_price" not in kwargs, "the trigger belongs to the risk plan and must not move"
+    assert [e["event_type"] for e in engine.journal.get_events()] == ["STOP_REPRICED_MARKETABLE"]
+    assert engine.journal.get_warnings(severity="EMERGENCY") == []
+
+
+def test_a_failed_reprice_is_the_only_case_that_raises_emergency():
+    pos, stop = _long_position_and_stop()
+    engine = _stop_engine(_print_at(99.10), modify_ok=False)
+
+    assert engine._reprice_stranded_stop(pos, _print_at(99.10)) is False
+
+    assert [w["code"] for w in engine.journal.get_warnings(severity="EMERGENCY")] == ["STOP_REPRICE_FAILED"]

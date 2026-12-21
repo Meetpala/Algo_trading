@@ -303,6 +303,118 @@ class StrategyEngine:
             time_mod.sleep(0.2)
         return False
 
+    # ── Protective stop fillability ─────────────────────────────────────────
+    #
+    # An SL-L stop carries two prices: a trigger, and a limit beyond it. A fast move can
+    # cross the trigger and skip the limit, so the order triggers, rests on the book at a
+    # price the market has already left, and never fills while the engine still counts the
+    # position as protected. Telling that apart from a slow but normal fill is the whole
+    # safety of the repair below:
+    #
+    #   NOT_CROSSED  the last exchange trade is still on the safe side of the trigger.
+    #                Nothing is wrong and the stop must never be touched.
+    #   SLOW_FILL    the trigger is crossed but the last trade is still at or better than the
+    #                stop's limit, so the resting limit is fillable and the order is simply
+    #                waiting its turn in the queue. Touching it would lose queue position and
+    #                burn a modification for nothing.
+    #   GAP          the trigger is crossed and the last trade is beyond the limit, so no print
+    #                can fill the resting limit at the current price: the order is stranded
+    #                and the position is unprotected. Reprice it inside the band.
+    #
+    # Every comparison uses the exchange timestamp and price of the last trade, never the
+    # engine's own clock, and a print from another session is ignored so a stale tape cannot
+    # move a stop.
+
+    def _classify_resting_stop(self, pos, sl_order, quote, session_date=None) -> tuple[str, str]:
+        """Classify a triggered-but-unfilled protective stop. Returns (verdict, reason)."""
+        request = getattr(sl_order, "request", None)
+        trigger = float(getattr(request, "trigger_price", 0.0) or 0.0)
+        if trigger <= 0.0:
+            trigger = float(getattr(pos, "current_stop_price", 0.0) or 0.0)
+        limit = float(getattr(request, "price", 0.0) or 0.0) or trigger
+        if trigger <= 0.0 or limit <= 0.0:
+            return "UNKNOWN", "the stop carries no trigger or limit price"
+        if quote is None:
+            return "UNKNOWN", "no quote for the last trade"
+        last = float(getattr(quote, "last_price", 0.0) or 0.0)
+        trade_ts = getattr(quote, "timestamp", None)
+        if last <= 0.0 or trade_ts is None:
+            return "UNKNOWN", "no usable exchange print"
+        trade_dt = self._ensure_ist(trade_ts)
+        expected_date = session_date or datetime.now(IST).date()
+        if trade_dt.date() != expected_date:
+            return "UNKNOWN", f"last print is from {trade_dt.date()}, not this session"
+
+        if pos.side == Side.BUY:
+            crossed = last <= trigger
+            stranded = last < limit
+            beyond = "below"
+        else:
+            crossed = last >= trigger
+            stranded = last > limit
+            beyond = "above"
+
+        if not crossed:
+            return "NOT_CROSSED", f"last trade {last} has not crossed the trigger {trigger}"
+        if not stranded:
+            return "SLOW_FILL", (
+                f"last trade {last} is still fillable at the stop limit {limit} "
+                f"(trigger {trigger}); the order is queued, not stranded"
+            )
+        return "GAP", (
+            f"last trade {last} is {beyond} the stop limit {limit} (trigger {trigger}), "
+            "so the resting limit cannot fill at the current price"
+        )
+
+    def _reprice_stranded_stop(self, pos, quote) -> bool:
+        """Reprice a stranded SL-L to a marketable limit inside the exchange band.
+
+        Only the limit price changes. The trigger stays where the risk plan put it and the
+        order keeps its id, so the position is never momentarily unprotected, and a stop that
+        is merely filling slowly never reaches this method.
+        """
+        exit_side = Side.SELL if pos.side == Side.BUY else Side.BUY
+        last = float(getattr(quote, "last_price", 0.0) or 0.0)
+        new_px = 0.0
+        try:
+            new_px = self.reconciler._calculate_marketable_exit_price(
+                symbol=pos.symbol,
+                side=exit_side,
+                current_price=last,
+            )
+        except Exception as exc:
+            logger.error("Could not price a marketable stop for %s: %s", pos.symbol, exc)
+        modified = False
+        if new_px and new_px > 0:
+            try:
+                modified = bool(self.broker.modify_order(order_id=pos.protective_order_id, price=new_px))
+            except Exception as exc:
+                logger.error(
+                    "Could not reprice stranded stop %s for %s: %s", pos.protective_order_id, pos.symbol, exc
+                )
+        if not modified:
+            self.journal.log_warning(
+                severity="EMERGENCY",
+                code="STOP_REPRICE_FAILED",
+                message=(
+                    f"Protective SL {pos.protective_order_id} for {pos.symbol} is stranded beyond its "
+                    f"limit (last trade {last}) and could not be repriced to a marketable limit."
+                ),
+                data={"symbol": pos.symbol, "sl_order_id": pos.protective_order_id, "last_trade": last},
+            )
+            return False
+        self.journal.log_event(
+            event_type="STOP_REPRICED_MARKETABLE",
+            symbol=pos.symbol,
+            side=exit_side.value,
+            data={"sl_order_id": pos.protective_order_id, "new_limit": new_px, "last_trade": last},
+            explanation=(
+                f"Protective SL limit {pos.protective_order_id} for {pos.symbol} was stranded beyond the "
+                f"last trade {last}; repriced to a marketable limit {new_px} inside the band."
+            ),
+        )
+        return True
+
     def _create_exit_order_request(
         self,
         symbol: str,
@@ -1209,16 +1321,51 @@ class StrategyEngine:
                             logger.warning("Gap exit check for %s: quote is stale or missing; skipping gap exit evaluation", pos.symbol)
                             continue
                         px = q_now.last_price if q_now.last_price > 0 else 0.0
-                        limit_px = (
-                            sl_order.request.price
-                            if (getattr(sl_order, "request", None) and sl_order.request.price > 0)
-                            else (getattr(sl_order, "price", 0.0) or pos.current_stop_price)
+                        verdict, verdict_reason = self._classify_resting_stop(
+                            pos, sl_order, q_now, session_date=now.date()
                         )
-                        is_gapped = False
-                        if pos.side == Side.BUY and px > 0 and px < limit_px:
-                            is_gapped = True
-                        elif pos.side == Side.SELL and px > 0 and px > limit_px:
-                            is_gapped = True
+                        if verdict in ("NOT_CROSSED", "UNKNOWN"):
+                            # A resting stop whose trigger has not been crossed is never touched.
+                            logger.debug(
+                                "Resting stop %s for %s left alone: %s",
+                                pos.protective_order_id,
+                                pos.symbol,
+                                verdict_reason,
+                            )
+                        elif verdict == "SLOW_FILL":
+                            # Trigger crossed, limit still fillable: a queued order, not a stranded one.
+                            logger.info(
+                                "Resting stop %s for %s is filling normally: %s",
+                                pos.protective_order_id,
+                                pos.symbol,
+                                verdict_reason,
+                            )
+                        is_gapped = verdict == "GAP"
+                        if is_gapped and self._reprice_stranded_stop(pos, q_now):
+                            decisions.append(
+                                StrategyDecision(
+                                    decision=Decision.MANAGE,
+                                    symbol=pos.symbol,
+                                    side=pos.side,
+                                    timestamp_ist=now,
+                                    reason_codes=["STOP_REPRICED_MARKETABLE"],
+                                    explanation=(
+                                        f"Protective SL limit {pos.protective_order_id} for {pos.symbol} was "
+                                        f"stranded: {verdict_reason}. Repriced inside the band to a marketable limit."
+                                    ),
+                                    current_stop=pos.current_stop_price,
+                                    proposed_stop=pos.current_stop_price,
+                                    broker_action="STOP_REPRICED_MARKETABLE",
+                                )
+                            )
+                            continue
+                        if is_gapped:
+                            logger.critical(
+                                "EMERGENCY: stranded protective SL %s for %s could not be repriced (%s); exiting at market limit.",
+                                pos.protective_order_id,
+                                pos.symbol,
+                                verdict_reason,
+                            )
 
                         if is_gapped:
                             logger.critical(

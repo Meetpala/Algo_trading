@@ -780,6 +780,8 @@ def test_target_and_gap_exit_wait_for_stop_cancellation_and_deduct_partial_fills
     mock_broker.reset_mock()
     mock_broker.is_session_valid.return_value = True
     mock_broker.cancel_order.return_value = True
+    # The in-place reprice fails, so this exercises the fail-closed fallback: cancel and exit the remainder.
+    mock_broker.modify_order.return_value = False
     mock_broker.get_positions.return_value = [PositionState(symbol="TATASTEEL", quantity=50, average_entry=155.0)]
     mock_broker.get_instrument_info.return_value = InstrumentInfo(symbol="TATASTEEL", exchange="NSE", lot_size=1, tick_size=0.05)
     # Market gapped down to 140.0 through limit price 150.0
