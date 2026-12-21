@@ -1,5 +1,13 @@
 # APEX-3 Institutional Intraday Equity Strategy Specification
 
+> **Historical design document (October 2026).** Several numbers below no longer match what the
+> code loads. The authoritative values live in `apex3/config.yaml` and are restated in `README.md`
+> under "Configuration source of truth". Key differences: capital is now read from the broker at
+> runtime instead of a fixed Rs. 15,000; risk per trade is 2.00% (not 0.25%); the ADX floor is 19.0
+> with a rising-ADX requirement (not 22); max spread is 4 bps (not 8); the volume surge gate is 1.70x
+> (not 1.5x); entries run 09:35-13:00 IST (not 09:30-13:00); stop width is bounded to 0.55%-0.85%.
+
+
 > **System Status**: Production-Ready / Paper-Validated  
 > **Target Asset Class**: NSE Cash Equities (Intraday MIS)  
 > **Benchmark Reference**: NIFTY 50 Index  

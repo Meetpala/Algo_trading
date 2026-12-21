@@ -1,5 +1,13 @@
 # APEX-3: Quantitative Intraday Trading System Master Blueprint
 
+> **Historical blueprint (October 2026).** The performance statement below was produced with the
+> configuration of that date. The values the code loads today are in `apex3/config.yaml`, restated in
+> `README.md` under "Configuration source of truth": capital read from the broker at runtime
+> (Rs. 15,000 minimum, second slot at Rs. 25,000), risk per trade 2.00%, combined open risk 4.00%,
+> hard daily stop 4.00%, entries 09:35-13:00 IST, ADX floor 19.0 with rising ADX, max spread 4 bps,
+> volume surge 1.70x. Quote no number from this document without re-running the harness first.
+
+
 > **System Identity**: Institutional-grade, deterministic, rules-based intraday trend-following engine for NSE cash equities.  
 > **Prime Directive**: **Relentless Net Profit Realization**. The system exists solely to generate consistent positive asymmetric returns, enforce mathematical capital preservation, eliminate human emotional bias, and minimize broker/statutory friction.
 
