@@ -25,6 +25,14 @@ What each line proves: Kite session, the Kite margins read and the capital figur
 the live engine would size on, the Angel login including TOTP, the 5-minute feed
 for the universe, universe and Angel token resolution, the clock-skew check, the
 session windows for today, and that the engine itself wires up in paper mode.
+
+Running it on the live VM during market hours. It is built for that: nothing in it
+places, modifies or cancels an order, it never invalidates the Kite access token
+(that would break a running engine for the rest of the day), it opens no websocket,
+and it closes the HTTP session and temp files it created before exiting. One side
+effect is worth knowing: a fresh Angel login can replace the token a running engine
+holds, and the engine's own self-heal re-authenticates within a minute. If a
+position is open and that minute matters, run it before 09:15 instead.
 """
 from __future__ import annotations
 
@@ -478,6 +486,7 @@ def _run(argv: Optional[list[str]] = None) -> int:
     # 10. Engine wiring in paper mode, with the order guard installed first.
     guard_count = 0
     broker = None
+    tmpdir = None
     try:
         paper_broker = PaperBroker(starting_margin=float(getattr(config, "paper_starting_capital", 15000.0)))
         if angel is not None and angel_ok:
@@ -518,6 +527,9 @@ def _run(argv: Optional[list[str]] = None) -> int:
         record("order guard", False, f"{type(exc).__name__}: {exc}")
 
     _print_checks(checks)
+    print("")
+    print("session release: " + _release_sessions(angel, kite, tmpdir))
+
     failed = [c for c in checks if not c.ok]
     if failed:
         print("")
@@ -527,6 +539,42 @@ def _run(argv: Optional[list[str]] = None) -> int:
     print("")
     print(f"RESULT: PASS - all {len(checks)} checks passed. No order was placed.")
     return 0
+
+
+def _release_sessions(angel, kite, temp_dir) -> str:
+    """Close what this run opened, and leave his sessions alone.
+
+    Deliberately no logout calls: an Angel logout can invalidate the token a
+    running engine holds, and invalidating the Kite access token would break the
+    engine for the rest of the day. The HTTP session we opened is closed and the
+    client is discarded instead.
+    """
+    notes: list[str] = []
+    if angel is not None:
+        api = getattr(angel, "_smart_api", None)
+        http_session = getattr(api, "session", None)
+        if http_session is not None and hasattr(http_session, "close"):
+            try:
+                http_session.close()
+                notes.append("Angel HTTP session closed")
+            except Exception:
+                notes.append("Angel HTTP session close failed (process exit closes it anyway)")
+        for attribute in ("_auth_token", "_refresh_token", "_feed_token"):
+            if hasattr(angel, attribute):
+                setattr(angel, attribute, None)
+        notes.append("Angel client discarded, no logout call")
+    if kite is not None:
+        notes.append("Kite access token left untouched")
+    if temp_dir is not None:
+        try:
+            import shutil
+
+            shutil.rmtree(temp_dir, ignore_errors=True)
+            notes.append("temp journal and log removed")
+        except Exception:
+            notes.append(f"temp dir left at {temp_dir}")
+    notes.append("no websocket opened")
+    return "; ".join(notes)
 
 
 def _build_clock_guard(config):

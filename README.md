@@ -219,6 +219,18 @@ invalidates your Kite access token and opens no websocket. A fresh Angel login c
 a running engine holds, and the engine's own self-heal re-authenticates within a minute, so run it
 before 09:15 if a position is open.
 
+### Step 9: Rank the Universe Out of Sample
+```powershell
+.venv\Scripts\python scripts\rank_universe_oos.py
+```
+Run this after the data export. It splits the exported history at a date (`--train-frac`, default 60%
+in-sample, or an explicit `--train-end YYYY-MM-DD`), runs the strategy on each radar symbol over the
+later window only, and ranks them by net rupees per trade after brokerage, STT, exchange charges and
+slippage. Each row carries its trade count and a sample label: under 10 trades is "very thin", under
+30 "thin". The `halves` column compares the two halves of the window, because a sign flip is what
+noise looks like. A portfolio line puts the whole universe over the same window against FD, and
+`--out rank_oos.json` writes the ranking out for the record.
+
 ---
 
 ## 4. Strategy Rules & Deterministic Pipeline
