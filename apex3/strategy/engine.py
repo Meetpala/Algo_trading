@@ -2209,15 +2209,16 @@ class StrategyEngine:
             tick = inst.tick_size if inst and inst.tick_size > 0 else 0.05
             slip_cfg = getattr(getattr(self.config, "entry", None), "max_slippage_pct", 0.15)
             slip_pct = (slip_cfg / 100.0) if slip_cfg >= 0.01 else (slip_cfg if slip_cfg > 0 else 0.0015)
+            passive_at_sig = bool(getattr(getattr(self.config, "entry", None), "passive_limit_at_signal", False))
 
             if side == Side.BUY:
-                cand_price = round_to_tick(sig_price + tick, tick_size=tick)
+                cand_price = round_to_tick(sig_price if passive_at_sig else (sig_price + tick), tick_size=tick)
                 cap_price = round_to_tick(sig_price * (1.0 + slip_pct), tick_size=tick)
                 marketable_entry_price = min(cand_price, cap_price)
                 if inst and inst.upper_circuit > 0:
                     marketable_entry_price = min(marketable_entry_price, round_to_tick(inst.upper_circuit, tick_size=tick))
             else:
-                cand_price = round_to_tick(sig_price - tick, tick_size=tick)
+                cand_price = round_to_tick(sig_price if passive_at_sig else (sig_price - tick), tick_size=tick)
                 cap_price = round_to_tick(sig_price * (1.0 - slip_pct), tick_size=tick)
                 marketable_entry_price = max(cand_price, cap_price)
                 if inst and inst.lower_circuit > 0:

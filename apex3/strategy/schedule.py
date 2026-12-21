@@ -171,7 +171,13 @@ class SessionScheduler:
         Args:
             at_time: Time to check. Defaults to now IST.
         """
-        return self.get_session_state(at_time) == SessionState.ENTRY_WINDOW
+        if self.get_session_state(at_time) != SessionState.ENTRY_WINDOW:
+            return False
+        now = at_time or self.now_ist()
+        now_time = now.timetz().replace(tzinfo=None)
+        if hasattr(self._config, "is_midday_pause") and self._config.is_midday_pause(now_time):
+            return False
+        return True
 
     def should_flatten(self, at_time: Optional[datetime] = None) -> bool:
         """Check if the system should begin flattening positions.

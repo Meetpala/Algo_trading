@@ -119,6 +119,7 @@ radar:
 entry:
   order_type: "LIMIT"
   exit_order_type: "LIMIT"          # "LIMIT" (marketable limit) strictly enforced per NSE algo rules
+  passive_limit_at_signal: true     # Place LIMIT at signal_price (zero breakout chase; +8Y net & higher PF)
   marketable_limit_buffer_pct: 0.15 # Bounded by max_slippage_pct (0.15%)
   max_slippage_pct: 0.15
   unfilled_timeout_sec: 30

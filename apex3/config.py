@@ -161,6 +161,7 @@ class EntryConfig:
     max_retries: int = 1
     exit_order_type: str = "LIMIT"
     marketable_limit_buffer_pct: float = 0.5
+    passive_limit_at_signal: bool = False
 
 
 @dataclass(frozen=True)
@@ -207,6 +208,8 @@ class ScheduleConfig:
     market_close: str = "15:30"
     hard_deadline: str = "15:00"
     stale_threshold_sec: int = 15
+    midday_pause_start: str = ""
+    midday_pause_end: str = ""
     holidays: list[str] = field(default_factory=list)
     special_sessions: dict[str, str] = field(default_factory=dict)
 
@@ -231,6 +234,16 @@ class ScheduleConfig:
         if date_str in self.special_sessions:
             return True, self.special_sessions[date_str]
         return False, ""
+
+    def is_midday_pause(self, check_time: time) -> bool:
+        """Return True if check_time falls inside the configured midday chop pause (start, end]."""
+        if not self.midday_pause_start or not self.midday_pause_end:
+            return False
+        s_parts = self.midday_pause_start.split(":")
+        e_parts = self.midday_pause_end.split(":")
+        s_t = time(int(s_parts[0]), int(s_parts[1]) if len(s_parts) > 1 else 0)
+        e_t = time(int(e_parts[0]), int(e_parts[1]) if len(e_parts) > 1 else 0)
+        return s_t < check_time <= e_t
 
 
 @dataclass(frozen=True)
@@ -385,6 +398,8 @@ def _parse_schedule(raw: dict, fallback_raw: Optional[dict] = None) -> ScheduleC
         market_close=str(merged.get("market_close", "15:30")),
         hard_deadline=str(merged.get("hard_deadline", "15:00")),
         stale_threshold_sec=int(merged.get("stale_threshold_sec", 15)),
+        midday_pause_start=str(merged.get("midday_pause_start", "")),
+        midday_pause_end=str(merged.get("midday_pause_end", "")),
         holidays=sorted(holidays),
         special_sessions=special_sessions,
     )
@@ -632,6 +647,7 @@ def load_config(config_path: Optional[str] = None) -> AppConfig:
             max_retries=int(entry_raw.get("max_retries", 1)),
             exit_order_type=str(entry_raw.get("exit_order_type", "LIMIT")),
             marketable_limit_buffer_pct=float(entry_raw.get("marketable_limit_buffer_pct", 0.15)),
+            passive_limit_at_signal=bool(entry_raw.get("passive_limit_at_signal", False)),
         ),
         stops=StopsConfig(
             initial_atr_multiplier=float(stops_raw.get("atr_stop_multiplier", stops_raw.get("initial_atr_multiplier", 1.5))),

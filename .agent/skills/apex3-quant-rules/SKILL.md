@@ -132,3 +132,6 @@ Before declaring any changes complete on `@apex3/` or `@backtest_3months.py`:
    pytest apex3/tests -q
    ```
    * All 72 unit tests (including `test_live_blockers.py` and `test_radar_conviction.py`) must pass with **0 failures and 0 errors**.
+
+
+  

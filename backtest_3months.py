@@ -513,6 +513,7 @@ def run_fast_backtest(
     min_stop_dist = min_stop_distance_pct if min_stop_distance_pct is not None else float(getattr(config.signal, "min_stop_distance_pct", 0.0055))
     max_stop_dist = float(getattr(config.signal, "max_stop_distance_pct", 0.0090))
     max_entry_slip_pct = float(getattr(config.entry, "max_slippage_pct", 0.15)) / 100.0
+    passive_at_sig = bool(getattr(config.entry, "passive_limit_at_signal", False))
     sl_limit_buf_pct = float(getattr(config.stops, "sl_limit_buffer_pct", 0.25)) / 100.0
 
     nifty_candles = data['NSEI']['candles']
@@ -645,25 +646,37 @@ def run_fast_backtest(
                     sig_px = pending['signal_price']
                     # Bounded marketable LIMIT entry cap (signal_price +/- max_entry_slip_pct)
                     if side == Side.BUY:
-                        cap_price = round(math.floor((sig_px * (1.0 + max_entry_slip_pct)) / 0.05 + 1e-10) * 0.05, 2)
+                        cap_price = (
+                            round(sig_px / 0.05) * 0.05
+                            if passive_at_sig
+                            else round(math.floor((sig_px * (1.0 + max_entry_slip_pct)) / 0.05 + 1e-10) * 0.05, 2)
+                        )
                         # Unfilled limit order: bar opened above cap and never pulled back inside limit
                         if s_bar.open > cap_price and s_bar.low > cap_price:
                             unfilled_limit_skips += 1
                             can_fill = False
                         elif s_bar.open > cap_price:
                             entry_price = cap_price
+                        elif passive_at_sig:
+                            entry_price = round(min(s_bar.open, cap_price) / 0.05) * 0.05
                         else:
                             entry_price = min(
                                 cap_price,
                                 apply_adverse_spread(s_bar.open, Side.BUY, execution_spread_bps + latency_slippage_bps, 0.05),
                             )
                     else:
-                        cap_price = round(math.ceil((sig_px * (1.0 - max_entry_slip_pct)) / 0.05 - 1e-10) * 0.05, 2)
+                        cap_price = (
+                            round(sig_px / 0.05) * 0.05
+                            if passive_at_sig
+                            else round(math.ceil((sig_px * (1.0 - max_entry_slip_pct)) / 0.05 - 1e-10) * 0.05, 2)
+                        )
                         if s_bar.open < cap_price and s_bar.high < cap_price:
                             unfilled_limit_skips += 1
                             can_fill = False
                         elif s_bar.open < cap_price:
                             entry_price = cap_price
+                        elif passive_at_sig:
+                            entry_price = round(max(s_bar.open, cap_price) / 0.05) * 0.05
                         else:
                             entry_price = max(
                                 cap_price,
@@ -861,6 +874,7 @@ def run_fast_backtest(
                 and not daily_halted
                 and len(open_positions) < max_positions
                 and time(9, 35) <= bar_close_dt.time() <= cutoff_time
+                and not config.schedule.is_midday_pause(bar_close_dt.time())
             ):
                 risk_cfg = config.raw_dict.get("risk_management", {})
                 req_r_slot2 = float(risk_cfg.get("second_slot_requires_slot1_profit_r", 0.0))

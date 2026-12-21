@@ -270,3 +270,20 @@ def test_structural_target_anchoring_avoids_three_x_slippage_drift():
     assert entry_anchored_target == 2821.80
     assert (entry_anchored_target - structural_target) == pytest.approx(1.80, abs=0.01)
 
+
+def test_midday_chop_pause_and_passive_limit_config():
+    """Verify ScheduleConfig.is_midday_pause helper and passive_limit_at_signal config."""
+    from apex3.config import ScheduleConfig
+
+    cfg = load_config()
+    assert cfg.entry.passive_limit_at_signal is True
+    assert cfg.schedule.is_midday_pause(time(11, 30)) is False
+
+    sched = ScheduleConfig(midday_pause_start="10:30", midday_pause_end="12:00")
+    assert sched.is_midday_pause(time(10, 30)) is False
+    assert sched.is_midday_pause(time(10, 35)) is True
+    assert sched.is_midday_pause(time(11, 30)) is True
+    assert sched.is_midday_pause(time(12, 0)) is True
+    assert sched.is_midday_pause(time(12, 5)) is False
+
+

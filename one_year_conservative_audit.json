@@ -2,16 +2,16 @@
   "audit_period": "2025-12-04 to 2026-12-04",
   "sessions_count": 248,
   "starting_capital": 25000.0,
-  "ending_capital": 27087.93,
-  "net_pnl": 2087.93,
-  "profit_pct": 8.35,
+  "ending_capital": 27306.7,
+  "net_pnl": 2306.7,
+  "profit_pct": 9.23,
   "total_trades": 12,
   "win_rate": 83.33,
-  "profit_factor": 4.43,
-  "statutory_friction_pct": 17.59,
-  "max_drawdown_inr": 446.76,
-  "max_drawdown_pct": 1.77,
-  "sharpe_ratio": 0.37,
+  "profit_factor": 4.86,
+  "statutory_friction_pct": 16.77,
+  "max_drawdown_inr": 430.77,
+  "max_drawdown_pct": 1.71,
+  "sharpe_ratio": 0.52,
   "entry_cutoff": "12:00",
   "execution_realism": {
     "spread_bps": 4.0,
@@ -21,94 +21,94 @@
     "stop_gap_events": 0
   },
   "charges_breakdown": {
-    "brokerage": 345.43,
-    "stt": 144.26,
-    "exchange_txn": 36.61,
+    "brokerage": 347.35,
+    "stt": 145.11,
+    "exchange_txn": 36.82,
     "sebi": 1.2,
-    "gst": 68.96,
-    "stamp_duty": 17.24
+    "gst": 69.34,
+    "stamp_duty": 17.32
   },
   "monthly_summary": [
     {
       "Period": "2025-12",
       "Trades": 2,
       "Win Rate": "100.0%",
-      "Gross (Rs)": "+185.10",
-      "Charges (Rs)": "99.55",
-      "Net (Rs)": "+85.55",
-      "ROI (%)": "+0.34%"
+      "Gross (Rs)": "+214.85",
+      "Charges (Rs)": "99.54",
+      "Net (Rs)": "+115.31",
+      "ROI (%)": "+0.46%"
     },
     {
       "Period": "2026-01",
       "Trades": 1,
       "Win Rate": "0.0%",
-      "Gross (Rs)": "-393.60",
-      "Charges (Rs)": "50.03",
-      "Net (Rs)": "-443.63",
-      "ROI (%)": "-1.77%"
+      "Gross (Rs)": "-379.20",
+      "Charges (Rs)": "50.02",
+      "Net (Rs)": "-429.22",
+      "ROI (%)": "-1.72%"
     },
     {
       "Period": "2026-02",
       "Trades": 2,
       "Win Rate": "100.0%",
-      "Gross (Rs)": "+1,386.35",
-      "Charges (Rs)": "100.02",
-      "Net (Rs)": "+1,286.33",
-      "ROI (%)": "+5.15%"
+      "Gross (Rs)": "+1,434.15",
+      "Charges (Rs)": "100.03",
+      "Net (Rs)": "+1,334.12",
+      "ROI (%)": "+5.34%"
     },
     {
       "Period": "2026-03",
       "Trades": 1,
       "Win Rate": "100.0%",
-      "Gross (Rs)": "+230.10",
-      "Charges (Rs)": "50.81",
-      "Net (Rs)": "+179.29",
-      "ROI (%)": "+0.72%"
+      "Gross (Rs)": "+253.80",
+      "Charges (Rs)": "52.76",
+      "Net (Rs)": "+201.04",
+      "ROI (%)": "+0.80%"
     },
     {
       "Period": "2026-05",
       "Trades": 2,
       "Win Rate": "100.0%",
-      "Gross (Rs)": "+356.70",
-      "Charges (Rs)": "105.55",
-      "Net (Rs)": "+251.15",
-      "ROI (%)": "+1.00%"
+      "Gross (Rs)": "+390.50",
+      "Charges (Rs)": "105.53",
+      "Net (Rs)": "+284.97",
+      "ROI (%)": "+1.14%"
     },
     {
       "Period": "2026-06",
       "Trades": 1,
       "Win Rate": "0.0%",
-      "Gross (Rs)": "-393.90",
-      "Charges (Rs)": "52.86",
-      "Net (Rs)": "-446.76",
-      "ROI (%)": "-1.79%"
+      "Gross (Rs)": "-377.40",
+      "Charges (Rs)": "53.37",
+      "Net (Rs)": "-430.77",
+      "ROI (%)": "-1.72%"
     },
     {
       "Period": "2026-09",
       "Trades": 2,
       "Win Rate": "100.0%",
-      "Gross (Rs)": "+1,053.30",
-      "Charges (Rs)": "101.89",
-      "Net (Rs)": "+951.41",
-      "ROI (%)": "+3.81%"
+      "Gross (Rs)": "+1,089.60",
+      "Charges (Rs)": "102.95",
+      "Net (Rs)": "+986.65",
+      "ROI (%)": "+3.95%"
     },
     {
       "Period": "2026-11",
       "Trades": 1,
       "Win Rate": "100.0%",
-      "Gross (Rs)": "+277.50",
-      "Charges (Rs)": "52.91",
-      "Net (Rs)": "+224.59",
-      "ROI (%)": "+0.90%"
+      "Gross (Rs)": "+297.50",
+      "Charges (Rs)": "52.90",
+      "Net (Rs)": "+244.60",
+      "ROI (%)": "+0.98%"
     },
     {
       "Period": "Full 1-Year Total (248 sess)",
       "Trades": 12,
       "Win Rate": "83.3%",
-      "Gross (Rs)": "+2,701.55",
-      "Charges (Rs)": "613.62",
-      "Net (Rs)": "+2,087.93",
-      "ROI (%)": "+8.35%"
+      "Gross (Rs)": "+2,923.80",
+      "Charges (Rs)": "617.10",
+      "Net (Rs)": "+2,306.70",
+      "ROI (%)": "+9.23%"
     }
   ],
   "quarterly_summary": [
@@ -116,46 +116,46 @@
       "Period": "2025Q4",
       "Trades": 2,
       "Win Rate": "100.0%",
-      "Gross (Rs)": "+185.10",
-      "Charges (Rs)": "99.55",
-      "Net (Rs)": "+85.55",
-      "ROI (%)": "+0.34%"
+      "Gross (Rs)": "+214.85",
+      "Charges (Rs)": "99.54",
+      "Net (Rs)": "+115.31",
+      "ROI (%)": "+0.46%"
     },
     {
       "Period": "2026Q1",
       "Trades": 4,
       "Win Rate": "75.0%",
-      "Gross (Rs)": "+1,222.85",
-      "Charges (Rs)": "200.86",
-      "Net (Rs)": "+1,021.99",
-      "ROI (%)": "+4.09%"
+      "Gross (Rs)": "+1,308.75",
+      "Charges (Rs)": "202.81",
+      "Net (Rs)": "+1,105.94",
+      "ROI (%)": "+4.42%"
     },
     {
       "Period": "2026Q2",
       "Trades": 3,
       "Win Rate": "66.7%",
-      "Gross (Rs)": "-37.20",
-      "Charges (Rs)": "158.41",
-      "Net (Rs)": "-195.61",
-      "ROI (%)": "-0.78%"
+      "Gross (Rs)": "+13.10",
+      "Charges (Rs)": "158.90",
+      "Net (Rs)": "-145.80",
+      "ROI (%)": "-0.58%"
     },
     {
       "Period": "2026Q3",
       "Trades": 2,
       "Win Rate": "100.0%",
-      "Gross (Rs)": "+1,053.30",
-      "Charges (Rs)": "101.89",
-      "Net (Rs)": "+951.41",
-      "ROI (%)": "+3.81%"
+      "Gross (Rs)": "+1,089.60",
+      "Charges (Rs)": "102.95",
+      "Net (Rs)": "+986.65",
+      "ROI (%)": "+3.95%"
     },
     {
       "Period": "2026Q4",
       "Trades": 1,
       "Win Rate": "100.0%",
-      "Gross (Rs)": "+277.50",
-      "Charges (Rs)": "52.91",
-      "Net (Rs)": "+224.59",
-      "ROI (%)": "+0.90%"
+      "Gross (Rs)": "+297.50",
+      "Charges (Rs)": "52.90",
+      "Net (Rs)": "+244.60",
+      "ROI (%)": "+0.98%"
     }
   ],
   "symbol_summary": [
@@ -163,89 +163,89 @@
       "Symbol": "ADANIENT",
       "Trades": 1,
       "Win Rate": "100.0%",
-      "Gross (Rs)": "+715.20",
-      "Charges (Rs)": "49.98",
-      "Net (Rs)": "+665.22"
+      "Gross (Rs)": "+729.60",
+      "Charges (Rs)": "49.99",
+      "Net (Rs)": "+679.61"
     },
     {
       "Symbol": "AXISBANK",
       "Trades": 1,
       "Win Rate": "100.0%",
-      "Gross (Rs)": "+197.60",
-      "Charges (Rs)": "53.00",
-      "Net (Rs)": "+144.60"
+      "Gross (Rs)": "+216.60",
+      "Charges (Rs)": "52.99",
+      "Net (Rs)": "+163.61"
     },
     {
       "Symbol": "BHARTIARTL",
       "Trades": 1,
       "Win Rate": "100.0%",
-      "Gross (Rs)": "+230.10",
-      "Charges (Rs)": "50.81",
-      "Net (Rs)": "+179.29"
+      "Gross (Rs)": "+253.80",
+      "Charges (Rs)": "52.76",
+      "Net (Rs)": "+201.04"
     },
     {
       "Symbol": "CIPLA",
       "Trades": 1,
       "Win Rate": "100.0%",
-      "Gross (Rs)": "+159.10",
-      "Charges (Rs)": "52.55",
-      "Net (Rs)": "+106.55"
+      "Gross (Rs)": "+173.90",
+      "Charges (Rs)": "52.54",
+      "Net (Rs)": "+121.36"
     },
     {
       "Symbol": "HDFCLIFE",
       "Trades": 2,
       "Win Rate": "100.0%",
-      "Gross (Rs)": "+719.70",
-      "Charges (Rs)": "99.61",
-      "Net (Rs)": "+620.09"
+      "Gross (Rs)": "+767.95",
+      "Charges (Rs)": "99.62",
+      "Net (Rs)": "+668.33"
     },
     {
       "Symbol": "HEROMOTOCO",
       "Trades": 1,
       "Win Rate": "100.0%",
-      "Gross (Rs)": "+128.40",
+      "Gross (Rs)": "+142.40",
       "Charges (Rs)": "49.13",
-      "Net (Rs)": "+79.27"
+      "Net (Rs)": "+93.27"
     },
     {
       "Symbol": "HINDALCO",
       "Trades": 1,
       "Win Rate": "100.0%",
-      "Gross (Rs)": "+338.10",
-      "Charges (Rs)": "51.91",
-      "Net (Rs)": "+286.19"
+      "Gross (Rs)": "+360.00",
+      "Charges (Rs)": "52.96",
+      "Net (Rs)": "+307.04"
     },
     {
       "Symbol": "HINDUNILVR",
       "Trades": 1,
       "Win Rate": "100.0%",
-      "Gross (Rs)": "+277.50",
-      "Charges (Rs)": "52.91",
-      "Net (Rs)": "+224.59"
+      "Gross (Rs)": "+297.50",
+      "Charges (Rs)": "52.90",
+      "Net (Rs)": "+244.60"
     },
     {
       "Symbol": "ONGC",
       "Trades": 1,
       "Win Rate": "0.0%",
-      "Gross (Rs)": "-393.90",
-      "Charges (Rs)": "52.86",
-      "Net (Rs)": "-446.76"
+      "Gross (Rs)": "-377.40",
+      "Charges (Rs)": "53.37",
+      "Net (Rs)": "-430.77"
     },
     {
       "Symbol": "RELIANCE",
       "Trades": 1,
       "Win Rate": "0.0%",
-      "Gross (Rs)": "-393.60",
-      "Charges (Rs)": "50.03",
-      "Net (Rs)": "-443.63"
+      "Gross (Rs)": "-379.20",
+      "Charges (Rs)": "50.02",
+      "Net (Rs)": "-429.22"
     },
     {
       "Symbol": "TRENT",
       "Trades": 1,
       "Win Rate": "100.0%",
-      "Gross (Rs)": "+723.35",
-      "Charges (Rs)": "50.83",
-      "Net (Rs)": "+672.52"
+      "Gross (Rs)": "+738.65",
+      "Charges (Rs)": "50.82",
+      "Net (Rs)": "+687.83"
     }
   ],
   "trades": [
@@ -257,26 +257,26 @@
       "entry_time": "11:20",
       "signal_time": "11:20",
       "signal_price": 750.6,
-      "entry_price": 750.7,
+      "entry_price": 750.45,
       "exit_time": "14:55",
       "exit_price": 751.6,
       "exit_reason": "EOD_FLATTEN_1455",
-      "gross_pnl": 56.7,
+      "gross_pnl": 72.45,
       "charges": {
-        "buy_turnover": 47294.100000000006,
+        "buy_turnover": 47278.350000000006,
         "sell_turnover": 47350.8,
-        "total_turnover": 94644.90000000001,
-        "brokerage": 28.4,
+        "total_turnover": 94629.15000000001,
+        "brokerage": 28.39,
         "stt": 11.84,
         "exchange_txn": 3.01,
         "sebi": 0.1,
         "gst": 5.67,
         "stamp_duty": 1.42,
-        "total_charges": 50.42
+        "total_charges": 50.41
       },
-      "total_charges": 50.42,
-      "net_pnl": 6.28,
-      "r_multiple": 0.15
+      "total_charges": 50.41,
+      "net_pnl": 22.04,
+      "r_multiple": 0.2
     },
     {
       "date": "2025-12-31",
@@ -286,15 +286,15 @@
       "entry_time": "11:55",
       "signal_time": "11:55",
       "signal_price": 5753.5,
-      "entry_price": 5755.25,
+      "entry_price": 5753.5,
       "exit_time": "14:55",
       "exit_price": 5771.3,
       "exit_reason": "EOD_FLATTEN_1455",
-      "gross_pnl": 128.4,
+      "gross_pnl": 142.4,
       "charges": {
-        "buy_turnover": 46042.0,
+        "buy_turnover": 46028.0,
         "sell_turnover": 46170.4,
-        "total_turnover": 92212.4,
+        "total_turnover": 92198.4,
         "brokerage": 27.66,
         "stt": 11.54,
         "exchange_txn": 2.93,
@@ -304,8 +304,8 @@
         "total_charges": 49.13
       },
       "total_charges": 49.13,
-      "net_pnl": 79.27,
-      "r_multiple": 0.36
+      "net_pnl": 93.27,
+      "r_multiple": 0.42
     },
     {
       "date": "2026-01-16",
@@ -315,26 +315,26 @@
       "entry_time": "11:40",
       "signal_time": "11:40",
       "signal_price": 1474.5,
-      "entry_price": 1474.75,
+      "entry_price": 1474.3,
       "exit_time": "12:45",
       "exit_price": 1462.45,
       "exit_reason": "STOP_LOSS",
-      "gross_pnl": -393.6,
+      "gross_pnl": -379.2,
       "charges": {
-        "buy_turnover": 47192.0,
+        "buy_turnover": 47177.600000000006,
         "sell_turnover": 46798.4,
-        "total_turnover": 93990.4,
-        "brokerage": 28.2,
+        "total_turnover": 93976.0,
+        "brokerage": 28.19,
         "stt": 11.7,
         "exchange_txn": 2.99,
         "sebi": 0.1,
         "gst": 5.63,
         "stamp_duty": 1.42,
-        "total_charges": 50.03
+        "total_charges": 50.02
       },
-      "total_charges": 50.03,
-      "net_pnl": -443.63,
-      "r_multiple": -1.02
+      "total_charges": 50.02,
+      "net_pnl": -429.22,
+      "r_multiple": -1.03
     },
     {
       "date": "2026-02-06",
@@ -344,26 +344,26 @@
       "entry_time": "10:25",
       "signal_time": "10:25",
       "signal_price": 714.85,
-      "entry_price": 714.35,
+      "entry_price": 714.85,
       "exit_time": "12:10",
       "exit_price": 704.15,
       "exit_reason": "TARGET_HIT",
-      "gross_pnl": 663.0,
+      "gross_pnl": 695.5,
       "charges": {
         "buy_turnover": 45769.75,
-        "sell_turnover": 46432.75,
-        "total_turnover": 92202.5,
-        "brokerage": 27.66,
-        "stt": 11.61,
+        "sell_turnover": 46465.25,
+        "total_turnover": 92235.0,
+        "brokerage": 27.67,
+        "stt": 11.62,
         "exchange_txn": 2.94,
         "sebi": 0.1,
         "gst": 5.52,
         "stamp_duty": 1.37,
-        "total_charges": 49.19
+        "total_charges": 49.21
       },
-      "total_charges": 49.19,
-      "net_pnl": 613.81,
-      "r_multiple": 1.74
+      "total_charges": 49.21,
+      "net_pnl": 646.29,
+      "r_multiple": 2.0
     },
     {
       "date": "2026-02-09",
@@ -373,55 +373,55 @@
       "entry_time": "11:40",
       "signal_time": "11:40",
       "signal_price": 2779.67,
-      "entry_price": 2780.55,
+      "entry_price": 2779.65,
       "exit_time": "13:40",
       "exit_price": 2823.1,
       "exit_reason": "TARGET_HIT",
-      "gross_pnl": 723.35,
+      "gross_pnl": 738.65,
       "charges": {
-        "buy_turnover": 47269.350000000006,
+        "buy_turnover": 47254.05,
         "sell_turnover": 47992.7,
-        "total_turnover": 95262.05,
+        "total_turnover": 95246.75,
         "brokerage": 28.58,
         "stt": 12.0,
         "exchange_txn": 3.03,
         "sebi": 0.1,
         "gst": 5.7,
         "stamp_duty": 1.42,
-        "total_charges": 50.83
+        "total_charges": 50.82
       },
-      "total_charges": 50.83,
-      "net_pnl": 672.52,
-      "r_multiple": 1.88
+      "total_charges": 50.82,
+      "net_pnl": 687.83,
+      "r_multiple": 2.0
     },
     {
       "date": "2026-03-25",
       "symbol": "BHARTIARTL",
       "side": "BUY",
-      "qty": 26,
+      "qty": 27,
       "entry_time": "11:40",
       "signal_time": "11:40",
       "signal_price": 1828.5,
-      "entry_price": 1829.05,
+      "entry_price": 1828.5,
       "exit_time": "14:55",
       "exit_price": 1837.9,
       "exit_reason": "EOD_FLATTEN_1455",
-      "gross_pnl": 230.1,
+      "gross_pnl": 253.8,
       "charges": {
-        "buy_turnover": 47555.299999999996,
-        "sell_turnover": 47785.4,
-        "total_turnover": 95340.7,
-        "brokerage": 28.61,
-        "stt": 11.95,
-        "exchange_txn": 3.03,
+        "buy_turnover": 49369.5,
+        "sell_turnover": 49623.3,
+        "total_turnover": 98992.8,
+        "brokerage": 29.7,
+        "stt": 12.41,
+        "exchange_txn": 3.15,
         "sebi": 0.1,
-        "gst": 5.71,
-        "stamp_duty": 1.43,
-        "total_charges": 50.81
+        "gst": 5.93,
+        "stamp_duty": 1.48,
+        "total_charges": 52.76
       },
-      "total_charges": 50.81,
-      "net_pnl": 179.29,
-      "r_multiple": 0.57
+      "total_charges": 52.76,
+      "net_pnl": 201.04,
+      "r_multiple": 0.63
     },
     {
       "date": "2026-05-04",
@@ -431,26 +431,26 @@
       "entry_time": "11:15",
       "signal_time": "11:15",
       "signal_price": 1329.9,
-      "entry_price": 1330.3,
+      "entry_price": 1329.9,
       "exit_time": "14:55",
       "exit_price": 1334.6,
       "exit_reason": "EOD_FLATTEN_1455",
-      "gross_pnl": 159.1,
+      "gross_pnl": 173.9,
       "charges": {
-        "buy_turnover": 49221.1,
+        "buy_turnover": 49206.3,
         "sell_turnover": 49380.2,
-        "total_turnover": 98601.29999999999,
-        "brokerage": 29.58,
+        "total_turnover": 98586.5,
+        "brokerage": 29.57,
         "stt": 12.35,
-        "exchange_txn": 3.14,
+        "exchange_txn": 3.13,
         "sebi": 0.1,
         "gst": 5.91,
         "stamp_duty": 1.48,
-        "total_charges": 52.55
+        "total_charges": 52.54
       },
-      "total_charges": 52.55,
-      "net_pnl": 106.55,
-      "r_multiple": 0.39
+      "total_charges": 52.54,
+      "net_pnl": 121.36,
+      "r_multiple": 0.45
     },
     {
       "date": "2026-05-25",
@@ -460,84 +460,84 @@
       "entry_time": "10:35",
       "signal_time": "10:35",
       "signal_price": 1305.5,
-      "entry_price": 1306.0,
+      "entry_price": 1305.5,
       "exit_time": "14:55",
       "exit_price": 1311.2,
       "exit_reason": "EOD_FLATTEN_1455",
-      "gross_pnl": 197.6,
+      "gross_pnl": 216.6,
       "charges": {
-        "buy_turnover": 49628.0,
+        "buy_turnover": 49609.0,
         "sell_turnover": 49825.6,
-        "total_turnover": 99453.6,
-        "brokerage": 29.84,
+        "total_turnover": 99434.6,
+        "brokerage": 29.83,
         "stt": 12.46,
         "exchange_txn": 3.16,
         "sebi": 0.1,
         "gst": 5.95,
         "stamp_duty": 1.49,
-        "total_charges": 53.0
+        "total_charges": 52.99
       },
-      "total_charges": 53.0,
-      "net_pnl": 144.6,
-      "r_multiple": 0.49
+      "total_charges": 52.99,
+      "net_pnl": 163.61,
+      "r_multiple": 0.57
     },
     {
       "date": "2026-06-16",
       "symbol": "ONGC",
       "side": "BUY",
-      "qty": 202,
+      "qty": 204,
       "entry_time": "10:20",
       "signal_time": "10:20",
       "signal_price": 246.75,
-      "entry_price": 246.8,
+      "entry_price": 246.7,
       "exit_time": "11:40",
       "exit_price": 244.85,
       "exit_reason": "STOP_LOSS",
-      "gross_pnl": -393.9,
+      "gross_pnl": -377.4,
       "charges": {
-        "buy_turnover": 49853.600000000006,
-        "sell_turnover": 49459.7,
-        "total_turnover": 99313.3,
-        "brokerage": 29.8,
-        "stt": 12.36,
-        "exchange_txn": 3.16,
+        "buy_turnover": 50326.8,
+        "sell_turnover": 49949.4,
+        "total_turnover": 100276.20000000001,
+        "brokerage": 30.08,
+        "stt": 12.49,
+        "exchange_txn": 3.19,
         "sebi": 0.1,
-        "gst": 5.95,
-        "stamp_duty": 1.5,
-        "total_charges": 52.86
+        "gst": 6.0,
+        "stamp_duty": 1.51,
+        "total_charges": 53.37
       },
-      "total_charges": 52.86,
-      "net_pnl": -446.76,
+      "total_charges": 53.37,
+      "net_pnl": -430.77,
       "r_multiple": -1.03
     },
     {
       "date": "2026-09-23",
       "symbol": "HINDALCO",
       "side": "BUY",
-      "qty": 49,
+      "qty": 50,
       "entry_time": "11:25",
       "signal_time": "11:25",
       "signal_price": 989.9,
-      "entry_price": 990.2,
+      "entry_price": 989.9,
       "exit_time": "14:55",
       "exit_price": 997.1,
       "exit_reason": "EOD_FLATTEN_1455",
-      "gross_pnl": 338.1,
+      "gross_pnl": 360.0,
       "charges": {
-        "buy_turnover": 48519.8,
-        "sell_turnover": 48857.9,
-        "total_turnover": 97377.70000000001,
-        "brokerage": 29.22,
-        "stt": 12.21,
-        "exchange_txn": 3.09,
+        "buy_turnover": 49495.00000000001,
+        "sell_turnover": 49855.0,
+        "total_turnover": 99350.0,
+        "brokerage": 29.81,
+        "stt": 12.46,
+        "exchange_txn": 3.16,
         "sebi": 0.1,
-        "gst": 5.84,
-        "stamp_duty": 1.46,
-        "total_charges": 51.91
+        "gst": 5.95,
+        "stamp_duty": 1.48,
+        "total_charges": 52.96
       },
-      "total_charges": 51.91,
-      "net_pnl": 286.19,
-      "r_multiple": 1.05
+      "total_charges": 52.96,
+      "net_pnl": 307.04,
+      "r_multiple": 1.14
     },
     {
       "date": "2026-09-24",
@@ -547,26 +547,26 @@
       "entry_time": "11:10",
       "signal_time": "11:10",
       "signal_price": 2950.6,
-      "entry_price": 2949.7,
+      "entry_price": 2950.6,
       "exit_time": "13:55",
       "exit_price": 2905.0,
       "exit_reason": "TARGET_HIT",
-      "gross_pnl": 715.2,
+      "gross_pnl": 729.6,
       "charges": {
         "buy_turnover": 46480.0,
-        "sell_turnover": 47195.2,
-        "total_turnover": 93675.2,
+        "sell_turnover": 47209.600000000006,
+        "total_turnover": 93689.6,
         "brokerage": 28.1,
         "stt": 11.8,
         "exchange_txn": 2.98,
         "sebi": 0.1,
         "gst": 5.61,
         "stamp_duty": 1.39,
-        "total_charges": 49.98
+        "total_charges": 49.99
       },
-      "total_charges": 49.98,
-      "net_pnl": 665.22,
-      "r_multiple": 1.89
+      "total_charges": 49.99,
+      "net_pnl": 679.61,
+      "r_multiple": 2.0
     },
     {
       "date": "2026-11-06",
@@ -576,26 +576,26 @@
       "entry_time": "11:45",
       "signal_time": "11:45",
       "signal_price": 1978.8,
-      "entry_price": 1979.6,
+      "entry_price": 1978.8,
       "exit_time": "14:55",
       "exit_price": 1990.7,
       "exit_reason": "EOD_FLATTEN_1455",
-      "gross_pnl": 277.5,
+      "gross_pnl": 297.5,
       "charges": {
-        "buy_turnover": 49490.0,
+        "buy_turnover": 49470.00000000001,
         "sell_turnover": 49767.5,
-        "total_turnover": 99257.5,
-        "brokerage": 29.78,
+        "total_turnover": 99237.5,
+        "brokerage": 29.77,
         "stt": 12.44,
         "exchange_txn": 3.15,
         "sebi": 0.1,
         "gst": 5.94,
         "stamp_duty": 1.48,
-        "total_charges": 52.91
+        "total_charges": 52.9
       },
-      "total_charges": 52.91,
-      "net_pnl": 224.59,
-      "r_multiple": 0.72
+      "total_charges": 52.9,
+      "net_pnl": 244.6,
+      "r_multiple": 0.81
     }
   ]
 }

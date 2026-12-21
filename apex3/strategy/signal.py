@@ -969,8 +969,12 @@ def evaluate_candidate_signal(
 
     start_t = sched.get("entry_start_time", sched.get("entry_start", "09:35"))
     cutoff_t = sched.get("entry_cutoff_time", sched.get("entry_cutoff", "12:30"))
-    # Gate 0: Session Window [09:35, 12:30] IST
+    # Gate 0: Session Window [09:35, cutoff) IST (plus optional midday chop skip)
     if not (start_t <= bar.timestamp_hhmm < cutoff_t):
+        return None
+    mid_s = sched.get("midday_pause_start", "")
+    mid_e = sched.get("midday_pause_end", "")
+    if mid_s and mid_e and (mid_s < bar.timestamp_hhmm <= mid_e):
         return None
 
     # Active Position Capacity Check
