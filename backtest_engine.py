@@ -54,8 +54,8 @@ def _size_qty(
     return q_notional
 
 
-def load_data(symbol: str) -> pd.DataFrame:
-    path = os.path.join('scratch_data', f'{symbol}.csv')
+def load_data(symbol: str, data_dir: str = 'scratch_data') -> pd.DataFrame:
+    path = os.path.join(data_dir, f'{symbol}.csv')
     df = pd.read_csv(path)
     df['Datetime'] = pd.to_datetime(df['Datetime'])
     df = df.sort_values('Datetime').reset_index(drop=True)
@@ -130,25 +130,39 @@ def run_backtest(
     risk_mode: str = 'capital_allocated',
     entry_fill: str = 'next_open',
     slippage_pct: float | None = None,
+    start_date=None,
+    end_date=None,
+    data_dir: str = 'scratch_data',
+    starting_capital: float = 15000.0,
+    benchmark_symbol: str = 'NSEI',
+    quiet: bool = False,
 ):
     """
     risk_mode:
       - 'strict_config': risk_per_trade_pct = 0.25% (literal config.yaml setting, 37.5 Rs risk)
       - 'capital_allocated': Q sized by notional budget (15k capital * 4x leverage / N)
       - 'one_pct_risk': 1.0% risk per trade (150 Rs risk)
+
+    start_date / end_date (datetime.date, optional) bound the sessions tested. Omit
+    both for the historical default, the last 30 calendar days in the data set.
+    data_dir is where <SYMBOL>.csv lives, so the harness can read the exported
+    5-minute files under data/5m as well as the older scratch_data set.
     """
     config = load_config()
-    nifty_df = load_data('NSEI')
-    stock_dfs = {s: load_data(s) for s in watchlist_symbols}
+    nifty_df = load_data(benchmark_symbol, data_dir)
+    stock_dfs = {s: load_data(s, data_dir) for s in watchlist_symbols}
 
-    # Distinct dates
     dates = sorted(list(set(nifty_df['Datetime'].dt.date)))
-    # Use the most recent 30 calendar days available in the local data set.
     last_data_date = dates[-1]
-    test_start_date = (pd.Timestamp(last_data_date) - pd.Timedelta(days=30)).date()
+    if end_date is not None:
+        last_data_date = min(last_data_date, end_date)
+    if start_date is not None:
+        test_start_date = start_date
+    else:
+        # Historical default: the most recent 30 calendar days in the local data set.
+        test_start_date = (pd.Timestamp(last_data_date) - pd.Timedelta(days=30)).date()
     test_dates = [d for d in dates if test_start_date <= d <= last_data_date]
 
-    starting_capital = 15000.0
     current_capital = starting_capital
     leverage = 4.0
     safety_reserve_pct = 5.0
@@ -157,11 +171,12 @@ def run_backtest(
     trades = []
     daily_stats = []
 
-    print(f"\n=======================================================")
-    print(f"RUNNING BACKTEST: {len(test_dates)} Trading Sessions (Last 30 Days)")
-    print(f"Watchlist: {watchlist_symbols}")
-    print(f"Sizing Mode: {risk_mode} | Capital: Rs. {starting_capital:.2f}")
-    print(f"=======================================================\n")
+    if not quiet:
+        print(f"\n=======================================================")
+        print(f"RUNNING BACKTEST: {len(test_dates)} Trading Sessions ({test_start_date} to {last_data_date})")
+        print(f"Watchlist: {watchlist_symbols}")
+        print(f"Sizing Mode: {risk_mode} | Capital: Rs. {starting_capital:.2f}")
+        print(f"=======================================================\n")
 
     for session_date in test_dates:
         # Pre-filter session bars

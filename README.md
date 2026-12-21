@@ -178,6 +178,59 @@ This writes `strategy_oos_report.json` with the 1.5R, 2R, and 50% partial-at-1R/
 .venv\Scripts\python -m pytest -v
 ```
 
+### Step 7: Get the 5-Minute Data
+```powershell
+.venv\Scripts\python scripts\export_5m_data.py
+```
+Run this from the repository root with the same `.env` the engine uses. It takes the universe from
+`config.yaml`, pulls Kite historical candles in 60-day windows with retries on rate limits, and is
+read-only throughout: profile, instruments and historical only, never an order and never margin.
+It writes:
+
+- `data/5m/<SYMBOL>.csv` - one file per symbol, `Datetime,Open,High,Low,Close,Volume`, IST
+  timestamps, the same layout `backtest_engine.py` and the audit harnesses read.
+- `data/5m/_manifest.json` - row counts, first and last candle, per-symbol errors.
+
+Options: `--years` (default 4), `--out`, `--env`, `--interval`, `--sleep`, `--symbols`. `/data/` is
+gitignored, so exported candles never land in a commit.
+
+The two failures you will hit:
+
+1. `ERROR: ... not found` - you are not in the repository root. `cd` to it, or pass
+   `--env /path/to/.env`.
+2. `ERROR: Kite rejected the session` - the daily access token has expired. Log in once today
+   through the dashboard or `scripts/login_zerodha.py`, then rerun. Kite tokens last one trading
+   day.
+
+### Step 8: Prove the Live Connections (Paper Mode)
+```powershell
+.venv\Scripts\python scripts\paper_boot_smoke.py
+```
+Run this on the machine that holds the real `.env`. It prints PASS or FAIL for one line each: the
+Kite session, the margins read and the capital figure the live engine would size on, the Angel login
+and TOTP, the 5-minute feed for the universe, universe and Angel token resolution, the clock-skew
+check, the session windows for today, and the engine wiring in paper mode. It exits 0 only when
+every line passed.
+
+It cannot place an order. It refuses a live-mode config, the execution side is `PaperBroker`, the
+Kite adapter is built with live orders disabled, and every order method on the broker is replaced by
+a stub that raises; the last check calls `place_order` on purpose and requires it to raise. It never
+invalidates your Kite access token and opens no websocket. A fresh Angel login can replace the token
+a running engine holds, and the engine's own self-heal re-authenticates within a minute, so run it
+before 09:15 if a position is open.
+
+### Step 9: Rank the Universe Out of Sample
+```powershell
+.venv\Scripts\python scripts\rank_universe_oos.py
+```
+Run this after the data export. It splits the exported history at a date (`--train-frac`, default 60%
+in-sample, or an explicit `--train-end YYYY-MM-DD`), runs the strategy on each radar symbol over the
+later window only, and ranks them by net rupees per trade after brokerage, STT, exchange charges and
+slippage. Each row carries its trade count and a sample label: under 10 trades is "very thin", under
+30 "thin". The `halves` column compares the two halves of the window, because a sign flip is what
+noise looks like. A portfolio line puts the whole universe over the same window against FD, and
+`--out rank_oos.json` writes the ranking out for the record.
+
 ---
 
 ## 4. Strategy Rules & Deterministic Pipeline

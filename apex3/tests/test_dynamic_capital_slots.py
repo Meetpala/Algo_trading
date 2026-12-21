@@ -195,3 +195,16 @@ def test_engine_blocks_below_15k_and_trades_1_slot_at_20k_sequentially_same_day(
     broker._margin_available = 30000.0
     engine.evaluate_step(t_eval + timedelta(minutes=30))
     assert engine.latest_effective_max_slots == 2
+
+
+def test_live_margin_read_failure_does_not_fall_back_to_config_capital():
+    """A live client that raises must not become a hardcoded capital figure."""
+    kite = MagicMock()
+    kite.margins.side_effect = RuntimeError("network down")
+
+    assert fetch_zerodha_live_capital(kite, fallback_capital=25000.0) == 0.0
+
+    cfg = load_config().raw_dict
+    cfg["account"]["fetch_live_zerodha_margin"] = True
+    # No capital established -> sizing refuses instead of trading a guess.
+    assert calculate_position_size(1000.0, 7.0, 1014.0, cfg, kite_client=kite) is None
