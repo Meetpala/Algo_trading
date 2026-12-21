@@ -87,6 +87,10 @@ class Quote:
     volume: int
     timestamp: datetime
     is_fresh: bool = True  # False if older than stale threshold
+    # Top-of-book quantities. 0 means the exchange showed no depth on that side, which is what
+    # a circuit-locked stock looks like: a price pinned at the band with nothing on the book.
+    bid_qty: int = 0
+    ask_qty: int = 0
 
 
 def round_to_tick(price: float, tick_size: float, direction: str = "nearest") -> float:

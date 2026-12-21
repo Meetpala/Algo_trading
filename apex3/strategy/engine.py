@@ -51,6 +51,14 @@ from apex3.models import (
     StrategyDecision,
     make_broker_tag,
 )
+from apex3.reconciliation.corporate_actions import (
+    ScaleChange,
+    default_baseline_path,
+    detect_scale_changes,
+    load_baseline,
+    snapshot_from_dump,
+    write_baseline,
+)
 from apex3.reconciliation.reconciler import Reconciler
 from apex3.reconciliation.state_machine import PositionPhase, StateMachine
 from apex3.strategy.accounting import build_session_pnl
@@ -160,6 +168,9 @@ class StrategyEngine:
         self.latest_clock_status: Optional[ClockStatus] = None
         self._last_clock_signature: Optional[tuple] = None
         self._late_start_catchup_done: set[str] = set()
+        # Symbols a corporate action has taken out of play for this session (split or bonus).
+        self._corporate_action_blocked: set[str] = set()
+        self._corporate_action_checked_date: Optional[date] = None
 
     def _ensure_ist(self, dt: datetime) -> datetime:
         """Normalize any naive or aware datetime to Asia/Kolkata (IST)."""
@@ -199,6 +210,92 @@ class StrategyEngine:
                 )
                 return order_id
         return ""
+
+    def refresh_corporate_actions(self, now: Optional[datetime] = None) -> list[ScaleChange]:
+        """Skip or flatten symbols whose price or lot scale changed overnight.
+
+        A split or bonus moves the scale under the recorded average price, the stop and the
+        target, so the position is no longer the one the risk plan approved. Runs once per
+        session: the first call compares the instruments dump against the last recorded
+        snapshot and then records today's, so a symbol is reported once, not every cycle.
+        """
+        get_dump = getattr(self.broker, "get_instrument_dump", None)
+        if not callable(get_dump):
+            return []
+        now_ist = self._ensure_ist(now or datetime.now(IST))
+        if self._corporate_action_checked_date == now_ist.date():
+            return []
+
+        universe = set(self.get_active_watchlist())
+        universe.update(p.symbol for p in self.state_machine.positions.values() if p.quantity > 0)
+        try:
+            dump = get_dump()
+        except Exception as exc:
+            logger.warning("Corporate-action check skipped: the instruments dump could not be read (%s)", exc)
+            return []
+
+        self._corporate_action_checked_date = now_ist.date()
+        current = snapshot_from_dump(dump, universe)
+        path = default_baseline_path(getattr(getattr(self.config, "journal", None), "db_path", None))
+        changes = detect_scale_changes(load_baseline(path), current)
+
+        for change in changes:
+            self._corporate_action_blocked.add(change.symbol)
+            self.journal.log_warning(
+                severity="EMERGENCY",
+                code="CORPORATE_ACTION_DETECTED",
+                message=(
+                    f"{change.symbol}: {change.describe()}. The recorded price, stop and target are on the old "
+                    "scale, so the symbol is skipped for this session and any open position in it is flattened."
+                ),
+                data={
+                    "symbol": change.symbol,
+                    "kind": change.kind,
+                    "previous": change.previous,
+                    "current": change.current,
+                    "ratio": round(change.ratio, 4),
+                },
+            )
+            position = self.state_machine.positions.get(change.symbol)
+            if position is not None and position.quantity > 0:
+                self._flatten_corporate_action_position(position, now_ist)
+
+        if current:
+            write_baseline(path, current)
+        return changes
+
+    def _flatten_corporate_action_position(self, pos, now: datetime) -> None:
+        """Exit a position whose symbol changed scale, rather than manage it on a stale scale."""
+        exit_side = Side.SELL if pos.side == Side.BUY else Side.BUY
+        try:
+            request = self._create_exit_order_request(
+                symbol=pos.symbol,
+                side=exit_side,
+                quantity=pos.quantity,
+                tag=make_broker_tag(self.session_tag, pos.symbol, "CA"),
+                current_price=pos.average_entry,
+            )
+            order_id = self.broker.place_order(request)
+            pos.exit_order_id = order_id
+            pos.phase = PositionPhase.EXITING
+            self.journal.log_event(
+                event_type="CORPORATE_ACTION_FLATTEN",
+                symbol=pos.symbol,
+                side=exit_side.value,
+                data={"exit_order_id": order_id, "quantity": pos.quantity},
+                explanation=(
+                    f"Flattening {pos.symbol} because a corporate action changed its price or lot scale; "
+                    "the stop and target recorded on the old scale no longer describe this position."
+                ),
+            )
+        except Exception as exc:
+            logger.critical("Could not flatten %s after a corporate action: %s", pos.symbol, exc)
+            self.journal.log_warning(
+                severity="EMERGENCY",
+                code="CORPORATE_ACTION_FLATTEN_FAILED",
+                message=f"Position in {pos.symbol} changed scale overnight and the exit could not be placed: {exc}",
+                data={"symbol": pos.symbol, "quantity": pos.quantity},
+            )
 
     def _resolve_trading_capital(self, margin_info: Optional[MarginInfo], now: datetime) -> TradingCapital:
         """Resolve this cycle's trading capital, then log what was read, when, and from where.
@@ -269,6 +366,58 @@ class StrategyEngine:
                 res.append(c)
         return res or [c for c in candles if getattr(c, "is_complete", True)]
 
+    # ── Missing-bar detection ──────────────────────────────────────────────
+    #
+    # Nothing downstream can tell a quiet market from a bar that never arrived: a gap
+    # silently shortens the opening range, the ATR window and the regime lookback, and every
+    # signal is then computed on a window nobody chose. So the engine counts the bars it
+    # actually has against the bars the session clock says should exist by now.
+
+    def expected_5m_bars_since_open(self, now: datetime) -> int:
+        """Completed 5-minute bars the exchange should have printed since the session open."""
+        now_ist = self._ensure_ist(now)
+        open_dt = datetime.combine(now_ist.date(), self.config.schedule.get_time("market_open"), tzinfo=IST)
+        elapsed_min = (now_ist - open_dt).total_seconds() / 60.0
+        if elapsed_min <= 0:
+            return 0
+        return int(elapsed_min // 5)
+
+    def count_session_5m_bars(self, candles: list[Candle], session_date: date) -> int:
+        """Distinct completed 5-minute bars this session, ignoring the forming bar and other days."""
+        stamps = set()
+        for candle in candles or []:
+            if not getattr(candle, "is_complete", True):
+                continue
+            ts = getattr(candle, "timestamp", None)
+            if ts is None:
+                continue
+            ts_ist = self._ensure_ist(ts)
+            if ts_ist.date() == session_date:
+                stamps.add(ts_ist.replace(second=0, microsecond=0))
+        return len(stamps)
+
+    def missing_bar_shortfall(
+        self, symbol: str, candles: list[Candle], session_date: date, now: datetime
+    ) -> tuple[int, int]:
+        """(bars present, bars expected) for this symbol and session."""
+        return self.count_session_5m_bars(candles, session_date), self.expected_5m_bars_since_open(now)
+
+    def _missing_bars_decision(
+        self, symbol: str, have: int, expected: int, now: datetime, is_benchmark: bool = False
+    ) -> StrategyDecision:
+        """WAIT decision for a symbol whose 5-minute bar count is short of the session."""
+        role = "benchmark" if is_benchmark else "symbol"
+        return StrategyDecision(
+            decision=Decision.WAIT,
+            symbol="" if is_benchmark else symbol,
+            timestamp_ist=now,
+            reason_codes=["MISSING_BARS"],
+            explanation=(
+                f"{symbol} ({role}) has {have} of {expected} expected 5-minute bars for this session; "
+                "no signals are computed on a window that a missing bar shortened."
+            ),
+        )
+
 
     def _confirm_order_terminal(self, order_id: str, timeout_sec: float = 3.0) -> Optional[OrderState]:
         """Poll broker until order reaches a terminal state (CANCELLED, REJECTED, COMPLETE)."""
@@ -302,6 +451,118 @@ class StrategyEngine:
                     break
             time_mod.sleep(0.2)
         return False
+
+    # ── Protective stop fillability ─────────────────────────────────────────
+    #
+    # An SL-L stop carries two prices: a trigger, and a limit beyond it. A fast move can
+    # cross the trigger and skip the limit, so the order triggers, rests on the book at a
+    # price the market has already left, and never fills while the engine still counts the
+    # position as protected. Telling that apart from a slow but normal fill is the whole
+    # safety of the repair below:
+    #
+    #   NOT_CROSSED  the last exchange trade is still on the safe side of the trigger.
+    #                Nothing is wrong and the stop must never be touched.
+    #   SLOW_FILL    the trigger is crossed but the last trade is still at or better than the
+    #                stop's limit, so the resting limit is fillable and the order is simply
+    #                waiting its turn in the queue. Touching it would lose queue position and
+    #                burn a modification for nothing.
+    #   GAP          the trigger is crossed and the last trade is beyond the limit, so no print
+    #                can fill the resting limit at the current price: the order is stranded
+    #                and the position is unprotected. Reprice it inside the band.
+    #
+    # Every comparison uses the exchange timestamp and price of the last trade, never the
+    # engine's own clock, and a print from another session is ignored so a stale tape cannot
+    # move a stop.
+
+    def _classify_resting_stop(self, pos, sl_order, quote, session_date=None) -> tuple[str, str]:
+        """Classify a triggered-but-unfilled protective stop. Returns (verdict, reason)."""
+        request = getattr(sl_order, "request", None)
+        trigger = float(getattr(request, "trigger_price", 0.0) or 0.0)
+        if trigger <= 0.0:
+            trigger = float(getattr(pos, "current_stop_price", 0.0) or 0.0)
+        limit = float(getattr(request, "price", 0.0) or 0.0) or trigger
+        if trigger <= 0.0 or limit <= 0.0:
+            return "UNKNOWN", "the stop carries no trigger or limit price"
+        if quote is None:
+            return "UNKNOWN", "no quote for the last trade"
+        last = float(getattr(quote, "last_price", 0.0) or 0.0)
+        trade_ts = getattr(quote, "timestamp", None)
+        if last <= 0.0 or trade_ts is None:
+            return "UNKNOWN", "no usable exchange print"
+        trade_dt = self._ensure_ist(trade_ts)
+        expected_date = session_date or datetime.now(IST).date()
+        if trade_dt.date() != expected_date:
+            return "UNKNOWN", f"last print is from {trade_dt.date()}, not this session"
+
+        if pos.side == Side.BUY:
+            crossed = last <= trigger
+            stranded = last < limit
+            beyond = "below"
+        else:
+            crossed = last >= trigger
+            stranded = last > limit
+            beyond = "above"
+
+        if not crossed:
+            return "NOT_CROSSED", f"last trade {last} has not crossed the trigger {trigger}"
+        if not stranded:
+            return "SLOW_FILL", (
+                f"last trade {last} is still fillable at the stop limit {limit} "
+                f"(trigger {trigger}); the order is queued, not stranded"
+            )
+        return "GAP", (
+            f"last trade {last} is {beyond} the stop limit {limit} (trigger {trigger}), "
+            "so the resting limit cannot fill at the current price"
+        )
+
+    def _reprice_stranded_stop(self, pos, quote) -> bool:
+        """Reprice a stranded SL-L to a marketable limit inside the exchange band.
+
+        Only the limit price changes. The trigger stays where the risk plan put it and the
+        order keeps its id, so the position is never momentarily unprotected, and a stop that
+        is merely filling slowly never reaches this method.
+        """
+        exit_side = Side.SELL if pos.side == Side.BUY else Side.BUY
+        last = float(getattr(quote, "last_price", 0.0) or 0.0)
+        new_px = 0.0
+        try:
+            new_px = self.reconciler._calculate_marketable_exit_price(
+                symbol=pos.symbol,
+                side=exit_side,
+                current_price=last,
+            )
+        except Exception as exc:
+            logger.error("Could not price a marketable stop for %s: %s", pos.symbol, exc)
+        modified = False
+        if new_px and new_px > 0:
+            try:
+                modified = bool(self.broker.modify_order(order_id=pos.protective_order_id, price=new_px))
+            except Exception as exc:
+                logger.error(
+                    "Could not reprice stranded stop %s for %s: %s", pos.protective_order_id, pos.symbol, exc
+                )
+        if not modified:
+            self.journal.log_warning(
+                severity="EMERGENCY",
+                code="STOP_REPRICE_FAILED",
+                message=(
+                    f"Protective SL {pos.protective_order_id} for {pos.symbol} is stranded beyond its "
+                    f"limit (last trade {last}) and could not be repriced to a marketable limit."
+                ),
+                data={"symbol": pos.symbol, "sl_order_id": pos.protective_order_id, "last_trade": last},
+            )
+            return False
+        self.journal.log_event(
+            event_type="STOP_REPRICED_MARKETABLE",
+            symbol=pos.symbol,
+            side=exit_side.value,
+            data={"sl_order_id": pos.protective_order_id, "new_limit": new_px, "last_trade": last},
+            explanation=(
+                f"Protective SL limit {pos.protective_order_id} for {pos.symbol} was stranded beyond the "
+                f"last trade {last}; repriced to a marketable limit {new_px} inside the band."
+            ),
+        )
+        return True
 
     def _create_exit_order_request(
         self,
@@ -1209,16 +1470,51 @@ class StrategyEngine:
                             logger.warning("Gap exit check for %s: quote is stale or missing; skipping gap exit evaluation", pos.symbol)
                             continue
                         px = q_now.last_price if q_now.last_price > 0 else 0.0
-                        limit_px = (
-                            sl_order.request.price
-                            if (getattr(sl_order, "request", None) and sl_order.request.price > 0)
-                            else (getattr(sl_order, "price", 0.0) or pos.current_stop_price)
+                        verdict, verdict_reason = self._classify_resting_stop(
+                            pos, sl_order, q_now, session_date=now.date()
                         )
-                        is_gapped = False
-                        if pos.side == Side.BUY and px > 0 and px < limit_px:
-                            is_gapped = True
-                        elif pos.side == Side.SELL and px > 0 and px > limit_px:
-                            is_gapped = True
+                        if verdict in ("NOT_CROSSED", "UNKNOWN"):
+                            # A resting stop whose trigger has not been crossed is never touched.
+                            logger.debug(
+                                "Resting stop %s for %s left alone: %s",
+                                pos.protective_order_id,
+                                pos.symbol,
+                                verdict_reason,
+                            )
+                        elif verdict == "SLOW_FILL":
+                            # Trigger crossed, limit still fillable: a queued order, not a stranded one.
+                            logger.info(
+                                "Resting stop %s for %s is filling normally: %s",
+                                pos.protective_order_id,
+                                pos.symbol,
+                                verdict_reason,
+                            )
+                        is_gapped = verdict == "GAP"
+                        if is_gapped and self._reprice_stranded_stop(pos, q_now):
+                            decisions.append(
+                                StrategyDecision(
+                                    decision=Decision.MANAGE,
+                                    symbol=pos.symbol,
+                                    side=pos.side,
+                                    timestamp_ist=now,
+                                    reason_codes=["STOP_REPRICED_MARKETABLE"],
+                                    explanation=(
+                                        f"Protective SL limit {pos.protective_order_id} for {pos.symbol} was "
+                                        f"stranded: {verdict_reason}. Repriced inside the band to a marketable limit."
+                                    ),
+                                    current_stop=pos.current_stop_price,
+                                    proposed_stop=pos.current_stop_price,
+                                    broker_action="STOP_REPRICED_MARKETABLE",
+                                )
+                            )
+                            continue
+                        if is_gapped:
+                            logger.critical(
+                                "EMERGENCY: stranded protective SL %s for %s could not be repriced (%s); exiting at market limit.",
+                                pos.protective_order_id,
+                                pos.symbol,
+                                verdict_reason,
+                            )
 
                         if is_gapped:
                             logger.critical(
@@ -2066,9 +2362,38 @@ class StrategyEngine:
         # 1. Pre-warm historical candles for benchmark and eligible symbols FIRST
         bench_candles = self.broker.get_historical(self.config.regime.benchmark_symbol, "5minute", hist_from_5m, now)
 
+        # Corporate actions first: a split or bonus invalidates the scale of everything below.
+        try:
+            self.refresh_corporate_actions(now)
+        except Exception as ca_err:
+            logger.warning("Corporate-action check failed; continuing without it: %s", ca_err)
+
         stock_candles_map: dict[str, list[Candle]] = {}
         inst_map: dict[str, InstrumentInfo] = {}
         session_date = (now if now.tzinfo else now.replace(tzinfo=IST)).astimezone(IST).date()
+
+        # The regime lookback is the benchmark's bar count, so a short benchmark blocks the cycle.
+        bench_have, bench_expected = self.missing_bar_shortfall(
+            self.config.regime.benchmark_symbol, bench_candles, session_date, now
+        )
+        if bench_have < bench_expected:
+            self.journal.log_warning(
+                severity="WARNING",
+                code="MISSING_BARS",
+                message=(
+                    f"Benchmark {self.config.regime.benchmark_symbol} has {bench_have} of {bench_expected} "
+                    "expected 5-minute bars for this session; the regime lookback would be distorted."
+                ),
+                data={"symbol": self.config.regime.benchmark_symbol, "have": bench_have, "expected": bench_expected},
+            )
+            decisions.append(
+                self._missing_bars_decision(
+                    self.config.regime.benchmark_symbol, bench_have, bench_expected, now, is_benchmark=True
+                )
+            )
+            return decisions
+
+        missing_bars: dict[str, tuple[int, int]] = {}
         for sym in symbols:
             # Skip if already open or in flight
             if any(
@@ -2077,11 +2402,29 @@ class StrategyEngine:
             ):
                 continue
             inst_map[sym] = self.broker.get_instrument_info(sym)
+            if sym in self._corporate_action_blocked:
+                continue
             s_candles = self.broker.get_historical(sym, "5minute", hist_from_5m, now)
             stock_candles_map[sym] = s_candles
+            have, expected = self.missing_bar_shortfall(sym, s_candles, session_date, now)
+            if have < expected:
+                missing_bars[sym] = (have, expected)
+                continue
             # Pre-build/cache opening range so late starts (e.g. 09:50 IST) reconstruct immediately
             if sym not in self.opening_ranges or not self.opening_ranges[sym].is_complete:
                 self.opening_ranges[sym] = build_opening_range(sym, s_candles, session_date=session_date)
+
+        if missing_bars:
+            self.journal.log_warning(
+                severity="WARNING",
+                code="MISSING_BARS",
+                message=(
+                    "5-minute bars are missing for "
+                    + ", ".join(f"{s} ({h}/{e})" for s, (h, e) in sorted(missing_bars.items()))
+                    + "; those symbols are skipped rather than evaluated on a distorted window."
+                ),
+                data={s: f"{h}/{e}" for s, (h, e) in missing_bars.items()},
+            )
 
         # 2. Batch-fetch quotes IMMEDIATELY AFTER historical pre-warm so quotes are ultra-fresh (< 0.2s old)
         all_symbols_to_quote = [self.config.regime.benchmark_symbol] + [s for s in symbols if s != self.config.regime.benchmark_symbol]
@@ -2162,6 +2505,26 @@ class StrategyEngine:
                 p.symbol == sym and (p.quantity > 0 or p.phase in (PositionPhase.ENTERING, PositionPhase.OPEN_UNPROTECTED, PositionPhase.EXITING))
                 for p in self.state_machine.positions.values()
             ):
+                continue
+
+            if sym in missing_bars:
+                have, expected = missing_bars[sym]
+                decisions.append(self._missing_bars_decision(sym, have, expected, now))
+                continue
+
+            if sym in self._corporate_action_blocked:
+                decisions.append(
+                    StrategyDecision(
+                        decision=Decision.WAIT,
+                        symbol=sym,
+                        timestamp_ist=now,
+                        reason_codes=["CORPORATE_ACTION_EX_DATE"],
+                        explanation=(
+                            f"{sym} changed price or lot scale overnight (split/bonus); no entries until the "
+                            "recorded price, stop and target are back on the same scale."
+                        ),
+                    )
+                )
                 continue
 
             inst = inst_map.get(sym)

@@ -260,8 +260,8 @@ def test_kite_adapter_blocks_market_and_slm_orders():
 # 5. Stop-Limit Gap Handling & Non-Tick Circuit Clamping (P1)
 # ---------------------------------------------------------------------------
 
-def test_stop_limit_gap_through_cancels_sl_and_dispatches_bounded_limit_exit(tmp_path):
-    """When SL triggers to OPEN and price gaps past limit, engine cancels SL and places bounded LIMIT exit."""
+def test_stop_limit_gap_through_reprices_the_same_stop_inside_the_band(tmp_path):
+    """When SL triggers to OPEN and price gaps past its limit, the same order is repriced, not cancelled."""
     cfg = load_config()
     journal = Journal(db_path=str(tmp_path / "gap_test.db"))
     broker = MagicMock()
@@ -333,11 +333,15 @@ def test_stop_limit_gap_through_cancels_sl_and_dispatches_bounded_limit_exit(tmp
     decisions = engine.evaluate_step(now)
     exit_dec = next((d for d in decisions if d.symbol == "TRENT"), None)
     assert exit_dec is not None
-    assert "STOP_TRIGGERED_UNFILLED_GAP_EXIT" in exit_dec.reason_codes
-    broker.cancel_order.assert_called_once_with("SL_101")
-    placed_req = broker.place_order.call_args[0][0]
-    assert placed_req.order_type == OrderType.LIMIT
-    assert placed_req.price >= 2520.05  # Clamped inside lower_circuit
+    assert "STOP_REPRICED_MARKETABLE" in exit_dec.reason_codes
+    # The stranded stop is repaired in place: same order id, marketable limit, trigger untouched.
+    broker.modify_order.assert_called_once()
+    assert broker.modify_order.call_args.kwargs["order_id"] == "SL_101"
+    assert broker.modify_order.call_args.kwargs["price"] >= 2520.05  # Clamped inside lower_circuit
+    assert broker.modify_order.call_args.kwargs["price"] <= 2750.0  # At or below the last trade
+    assert "trigger_price" not in broker.modify_order.call_args.kwargs
+    broker.cancel_order.assert_not_called()
+    broker.place_order.assert_not_called()
 
 
 def test_non_tick_circuit_clamp_never_rounds_outside_circuit(tmp_path):
@@ -707,8 +711,8 @@ def test_recovered_completed_stop_fill_is_not_applied_twice(tmp_path):
     assert pos.protective_order_id == "SL_RETRY_2"
 
 
-def test_aud05_triggered_open_stop_one_tick_past_limit_immediately_triggers_emergency_chase(tmp_path):
-    """When SL triggers to OPEN and price is even 1 tick (0.05) past limit_px, engine immediately chases without 0.1% dead band."""
+def test_aud05_triggered_open_stop_one_tick_past_limit_is_repaired_at_once(tmp_path):
+    """When SL triggers to OPEN and price is even 1 tick (0.05) past limit_px, the stop is repriced at once, no dead band."""
     cfg = load_config()
     journal = Journal(db_path=str(tmp_path / "gap_1tick.db"))
     broker = MagicMock()
@@ -756,6 +760,9 @@ def test_aud05_triggered_open_stop_one_tick_past_limit_immediately_triggers_emer
     decisions = engine.evaluate_step(now)
     exit_dec = next((d for d in decisions if d.symbol == "TRENT"), None)
     assert exit_dec is not None
-    assert "STOP_TRIGGERED_UNFILLED_GAP_EXIT" in exit_dec.reason_codes
-    broker.cancel_order.assert_called_once_with("SL_1TICK")
+    assert "STOP_REPRICED_MARKETABLE" in exit_dec.reason_codes
+    broker.modify_order.assert_called_once()
+    assert broker.modify_order.call_args.kwargs["order_id"] == "SL_1TICK"
+    assert broker.modify_order.call_args.kwargs["price"] <= 2772.95  # One tick past the limit still counts as stranded
+    broker.cancel_order.assert_not_called()
 

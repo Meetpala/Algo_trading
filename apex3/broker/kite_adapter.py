@@ -253,6 +253,14 @@ class KiteAdapter(BrokerInterface):
             logger.error("Failed to fetch instruments from Kite for %s: %s", exchange, e)
         return self._instruments_cache.get(exchange, {})
 
+    def get_instrument_dump(self, exchange: str = "NSE") -> dict[str, dict]:
+        """The exchange's daily instruments dump, keyed by tradingsymbol. Read-only.
+
+        Exposed so the engine can compare a symbol's price and lot scale against the last
+        session it recorded, which is how a split or a bonus is noticed on its ex-date.
+        """
+        return self._get_instruments(exchange)
+
     def _resolve_instrument_token(self, symbol: str, exchange: str = "NSE") -> int:
         """Resolve instrument token for a given symbol."""
         cache = self._get_instruments(exchange)
@@ -714,9 +722,13 @@ class KiteAdapter(BrokerInterface):
         if has_depth:
             bid = float(buys[0]["price"])
             ask = float(sells[0]["price"])
+            bid_qty = int(buys[0].get("quantity", 0) or 0)
+            ask_qty = int(sells[0].get("quantity", 0) or 0)
         else:
             bid = 0.0
             ask = 0.0
+            bid_qty = 0
+            ask_qty = 0
 
         source_ts = q.get("timestamp") or q.get("last_trade_time")
         quote_ts = None
@@ -756,6 +768,8 @@ class KiteAdapter(BrokerInterface):
             volume=int(q.get("volume", 0)),
             timestamp=quote_ts,
             is_fresh=is_fresh,
+            bid_qty=bid_qty,
+            ask_qty=ask_qty,
         )
 
     def get_quotes_batch(self, symbols: list[str], exchange: str = "NSE") -> dict[str, Quote]:
