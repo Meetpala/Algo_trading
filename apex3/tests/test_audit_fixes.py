@@ -595,3 +595,47 @@ def test_an_affected_symbol_is_skipped_and_its_open_position_flattened(tmp_path,
     # Once per session: a second call neither reports the symbol again nor re-flattens it.
     assert engine.refresh_corporate_actions(datetime.now(ist)) == []
     broker.place_order.assert_called_once()
+
+
+# --- daily loss lock: a restart must not clear a halt earned today -----------------------
+
+def test_a_daily_loss_halt_survives_a_restart(tmp_path):
+    from datetime import date, datetime
+    from zoneinfo import ZoneInfo
+
+    from apex3.strategy.engine import StrategyEngine
+
+    ist = ZoneInfo("Asia/Kolkata")
+    db = str(tmp_path / "halt.db")
+    config = load_config()
+
+    first = StrategyEngine(config=config, broker=MagicMock(), journal=Journal(db_path=db))
+    first.is_paused = True
+    first.pause_reason = "DAILY_LOSS_LIMIT_BREACHED"
+    first._daily_loss_halt_date = datetime.now(ist).date()
+    first.journal.record_daily_halt(first._daily_loss_halt_date, first.pause_reason)
+
+    # Same journal, brand new engine object: what a restart on the same day looks like.
+    restarted = StrategyEngine(config=config, broker=MagicMock(), journal=Journal(db_path=db))
+
+    assert restarted.is_paused is True
+    assert restarted.pause_reason == "DAILY_LOSS_LIMIT_BREACHED"
+    assert restarted._daily_loss_halt_date == datetime.now(ist).date()
+
+
+def test_a_halt_from_a_previous_day_does_not_carry_into_today(tmp_path):
+    from datetime import datetime, timedelta
+    from zoneinfo import ZoneInfo
+
+    from apex3.strategy.engine import StrategyEngine
+
+    ist = ZoneInfo("Asia/Kolkata")
+    db = str(tmp_path / "halt_old.db")
+    journal = Journal(db_path=db)
+    journal.record_daily_halt(datetime.now(ist).date() - timedelta(days=1), "DAILY_LOSS_LIMIT_BREACHED")
+
+    restarted = StrategyEngine(config=load_config(), broker=MagicMock(), journal=Journal(db_path=db))
+
+    assert restarted.is_paused is False
+    assert restarted.pause_reason == ""
+    assert restarted._daily_loss_halt_date is None
