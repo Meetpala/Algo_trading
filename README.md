@@ -178,6 +178,30 @@ This writes `strategy_oos_report.json` with the 1.5R, 2R, and 50% partial-at-1R/
 .venv\Scripts\python -m pytest -v
 ```
 
+### Step 7: Get the 5-Minute Data
+```powershell
+.venv\Scripts\python scripts\export_5m_data.py
+```
+Run this from the repository root with the same `.env` the engine uses. It takes the universe from
+`config.yaml`, pulls Kite historical candles in 60-day windows with retries on rate limits, and is
+read-only throughout: profile, instruments and historical only, never an order and never margin.
+It writes:
+
+- `data/5m/<SYMBOL>.csv` - one file per symbol, `Datetime,Open,High,Low,Close,Volume`, IST
+  timestamps, the same layout `backtest_engine.py` and the audit harnesses read.
+- `data/5m/_manifest.json` - row counts, first and last candle, per-symbol errors.
+
+Options: `--years` (default 4), `--out`, `--env`, `--interval`, `--sleep`, `--symbols`. `/data/` is
+gitignored, so exported candles never land in a commit.
+
+The two failures you will hit:
+
+1. `ERROR: ... not found` - you are not in the repository root. `cd` to it, or pass
+   `--env /path/to/.env`.
+2. `ERROR: Kite rejected the session` - the daily access token has expired. Log in once today
+   through the dashboard or `scripts/login_zerodha.py`, then rerun. Kite tokens last one trading
+   day.
+
 ---
 
 ## 4. Strategy Rules & Deterministic Pipeline
