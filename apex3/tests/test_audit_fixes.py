@@ -179,3 +179,56 @@ def test_live_boot_refuses_a_locked_dashboard_with_no_token():
     source = (REPO_ROOT / "apex3" / "main.py").read_text(encoding="utf-8")
 
     assert "dashboard.auth_required is true but no" in source
+
+
+# --- item 4: adopt a live exit before retrying ------------------------------------------
+
+def _engine_with_orders(orders):
+    from unittest.mock import MagicMock as MM
+
+    from apex3.strategy.engine import StrategyEngine
+
+    engine = MM(spec=StrategyEngine)
+    engine.broker = MM()
+    engine.broker.get_orders.return_value = orders
+    engine.session_tag = "APXEQ"
+    engine._adopt_live_exit = StrategyEngine._adopt_live_exit.__get__(engine)
+    return engine
+
+
+def test_a_timed_out_but_accepted_exit_is_adopted_instead_of_duplicated():
+    from types import SimpleNamespace
+
+    from apex3.models import OrderStatus
+
+    live_exit = SimpleNamespace(order_id="EXIT-1", symbol="TRENT", status=OrderStatus.OPEN, side=Side.SELL, quantity=10)
+    engine = _engine_with_orders([live_exit])
+    position = type("P", (), {"symbol": "TRENT", "side": Side.BUY, "entry_order_id": "ENTRY-1"})()
+
+    adopted = engine._adopt_live_exit(position)
+
+    assert adopted == "EXIT-1", "a live exit already at the broker must be adopted, not re-placed"
+
+
+def test_a_rejected_exit_is_not_adopted_so_the_retry_still_runs():
+    from types import SimpleNamespace
+
+    from apex3.models import OrderStatus
+
+    rejected = SimpleNamespace(order_id="EXIT-2", symbol="TRENT", status=OrderStatus.REJECTED, side=Side.SELL, quantity=10)
+    engine = _engine_with_orders([rejected])
+    position = type("P", (), {"symbol": "TRENT", "side": Side.BUY, "entry_order_id": "ENTRY-1"})()
+
+    assert engine._adopt_live_exit(position) == ""
+
+
+def test_an_order_for_another_symbol_is_never_adopted():
+    from types import SimpleNamespace
+
+    from apex3.models import OrderStatus
+
+    other = SimpleNamespace(order_id="EXIT-3", symbol="INFY", status=OrderStatus.OPEN, side=Side.SELL, quantity=10)
+    engine = _engine_with_orders([other])
+    position = type("P", (), {"symbol": "TRENT", "side": Side.BUY, "entry_order_id": "ENTRY-1"})()
+
+    assert engine._adopt_live_exit(position) == ""
