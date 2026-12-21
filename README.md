@@ -202,6 +202,23 @@ The two failures you will hit:
    through the dashboard or `scripts/login_zerodha.py`, then rerun. Kite tokens last one trading
    day.
 
+### Step 8: Prove the Live Connections (Paper Mode)
+```powershell
+.venv\Scripts\python scripts\paper_boot_smoke.py
+```
+Run this on the machine that holds the real `.env`. It prints PASS or FAIL for one line each: the
+Kite session, the margins read and the capital figure the live engine would size on, the Angel login
+and TOTP, the 5-minute feed for the universe, universe and Angel token resolution, the clock-skew
+check, the session windows for today, and the engine wiring in paper mode. It exits 0 only when
+every line passed.
+
+It cannot place an order. It refuses a live-mode config, the execution side is `PaperBroker`, the
+Kite adapter is built with live orders disabled, and every order method on the broker is replaced by
+a stub that raises; the last check calls `place_order` on purpose and requires it to raise. It never
+invalidates your Kite access token and opens no websocket. A fresh Angel login can replace the token
+a running engine holds, and the engine's own self-heal re-authenticates within a minute, so run it
+before 09:15 if a position is open.
+
 ---
 
 ## 4. Strategy Rules & Deterministic Pipeline
