@@ -346,3 +346,88 @@ def test_a_failed_reprice_is_the_only_case_that_raises_emergency():
     assert engine._reprice_stranded_stop(pos, _print_at(99.10)) is False
 
     assert [w["code"] for w in engine.journal.get_warnings(severity="EMERGENCY")] == ["STOP_REPRICE_FAILED"]
+
+
+# --- item 7: a missing 5-minute bar cannot silently shorten the windows ------------------
+
+def _bar_engine():
+    from apex3.strategy.engine import StrategyEngine
+
+    engine = MagicMock(spec=StrategyEngine)
+    engine.config = load_config()
+    engine.journal = Journal(db_path=":memory:")
+    for name in (
+        "expected_5m_bars_since_open",
+        "count_session_5m_bars",
+        "missing_bar_shortfall",
+        "_missing_bars_decision",
+        "_ensure_ist",
+    ):
+        setattr(engine, name, getattr(StrategyEngine, name).__get__(engine))
+    return engine
+
+
+def test_the_expected_bar_count_follows_the_session_clock():
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    engine = _bar_engine()
+    ist = ZoneInfo("Asia/Kolkata")
+
+    assert engine.expected_5m_bars_since_open(datetime(2026, 12, 22, 9, 14, tzinfo=ist)) == 0
+    assert engine.expected_5m_bars_since_open(datetime(2026, 12, 22, 9, 20, tzinfo=ist)) == 1
+    assert engine.expected_5m_bars_since_open(datetime(2026, 12, 22, 9, 44, tzinfo=ist)) == 5
+    assert engine.expected_5m_bars_since_open(datetime(2026, 12, 22, 10, 15, tzinfo=ist)) == 12
+
+
+def test_a_bar_that_never_arrived_is_counted_as_a_shortfall():
+    from datetime import datetime, timedelta
+    from zoneinfo import ZoneInfo
+
+    from apex3.models import Candle
+
+    ist = ZoneInfo("Asia/Kolkata")
+    engine = _bar_engine()
+    day = datetime(2026, 12, 22, 9, 15, tzinfo=ist)
+    # 09:45 should have 09:15, 09:20, 09:25, 09:30, 09:35 and 09:40; the 09:30 bar never arrived.
+    bars = [day + timedelta(minutes=5 * i) for i in range(6) if i != 3]
+    candles = [Candle(timestamp=t, open=1.0, high=2.0, low=0.5, close=1.5, volume=10) for t in bars]
+
+    have, expected = engine.missing_bar_shortfall(
+        "TRENT", candles, day.date(), datetime(2026, 12, 22, 9, 45, tzinfo=ist)
+    )
+
+    assert (have, expected) == (5, 6)
+
+
+def test_the_forming_bar_and_other_days_are_not_counted_as_present():
+    from datetime import datetime, timedelta
+    from zoneinfo import ZoneInfo
+
+    from apex3.models import Candle
+
+    ist = ZoneInfo("Asia/Kolkata")
+    engine = _bar_engine()
+    day = datetime(2026, 12, 22, 9, 15, tzinfo=ist)
+    candles = [
+        Candle(timestamp=day - timedelta(days=1), open=1, high=2, low=0.5, close=1.5, volume=10),
+        Candle(timestamp=day, open=1, high=2, low=0.5, close=1.5, volume=10),
+        Candle(timestamp=day + timedelta(minutes=5), open=1, high=2, low=0.5, close=1.5, volume=10, is_complete=False),
+    ]
+
+    assert engine.count_session_5m_bars(candles, day.date()) == 1
+
+
+def test_a_short_bar_count_returns_wait_with_a_missing_bars_code():
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    from apex3.models import Decision
+
+    engine = _bar_engine()
+
+    decision = engine._missing_bars_decision("TRENT", 5, 6, datetime(2026, 12, 22, 9, 45, tzinfo=ZoneInfo("Asia/Kolkata")))
+
+    assert decision.decision == Decision.WAIT
+    assert decision.reason_codes == ["MISSING_BARS"]
+    assert decision.symbol == "TRENT"

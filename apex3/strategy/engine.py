@@ -269,6 +269,58 @@ class StrategyEngine:
                 res.append(c)
         return res or [c for c in candles if getattr(c, "is_complete", True)]
 
+    # ── Missing-bar detection ──────────────────────────────────────────────
+    #
+    # Nothing downstream can tell a quiet market from a bar that never arrived: a gap
+    # silently shortens the opening range, the ATR window and the regime lookback, and every
+    # signal is then computed on a window nobody chose. So the engine counts the bars it
+    # actually has against the bars the session clock says should exist by now.
+
+    def expected_5m_bars_since_open(self, now: datetime) -> int:
+        """Completed 5-minute bars the exchange should have printed since the session open."""
+        now_ist = self._ensure_ist(now)
+        open_dt = datetime.combine(now_ist.date(), self.config.schedule.get_time("market_open"), tzinfo=IST)
+        elapsed_min = (now_ist - open_dt).total_seconds() / 60.0
+        if elapsed_min <= 0:
+            return 0
+        return int(elapsed_min // 5)
+
+    def count_session_5m_bars(self, candles: list[Candle], session_date: date) -> int:
+        """Distinct completed 5-minute bars this session, ignoring the forming bar and other days."""
+        stamps = set()
+        for candle in candles or []:
+            if not getattr(candle, "is_complete", True):
+                continue
+            ts = getattr(candle, "timestamp", None)
+            if ts is None:
+                continue
+            ts_ist = self._ensure_ist(ts)
+            if ts_ist.date() == session_date:
+                stamps.add(ts_ist.replace(second=0, microsecond=0))
+        return len(stamps)
+
+    def missing_bar_shortfall(
+        self, symbol: str, candles: list[Candle], session_date: date, now: datetime
+    ) -> tuple[int, int]:
+        """(bars present, bars expected) for this symbol and session."""
+        return self.count_session_5m_bars(candles, session_date), self.expected_5m_bars_since_open(now)
+
+    def _missing_bars_decision(
+        self, symbol: str, have: int, expected: int, now: datetime, is_benchmark: bool = False
+    ) -> StrategyDecision:
+        """WAIT decision for a symbol whose 5-minute bar count is short of the session."""
+        role = "benchmark" if is_benchmark else "symbol"
+        return StrategyDecision(
+            decision=Decision.WAIT,
+            symbol="" if is_benchmark else symbol,
+            timestamp_ist=now,
+            reason_codes=["MISSING_BARS"],
+            explanation=(
+                f"{symbol} ({role}) has {have} of {expected} expected 5-minute bars for this session; "
+                "no signals are computed on a window that a missing bar shortened."
+            ),
+        )
+
 
     def _confirm_order_terminal(self, order_id: str, timeout_sec: float = 3.0) -> Optional[OrderState]:
         """Poll broker until order reaches a terminal state (CANCELLED, REJECTED, COMPLETE)."""
@@ -2216,6 +2268,29 @@ class StrategyEngine:
         stock_candles_map: dict[str, list[Candle]] = {}
         inst_map: dict[str, InstrumentInfo] = {}
         session_date = (now if now.tzinfo else now.replace(tzinfo=IST)).astimezone(IST).date()
+
+        # The regime lookback is the benchmark's bar count, so a short benchmark blocks the cycle.
+        bench_have, bench_expected = self.missing_bar_shortfall(
+            self.config.regime.benchmark_symbol, bench_candles, session_date, now
+        )
+        if bench_have < bench_expected:
+            self.journal.log_warning(
+                severity="WARNING",
+                code="MISSING_BARS",
+                message=(
+                    f"Benchmark {self.config.regime.benchmark_symbol} has {bench_have} of {bench_expected} "
+                    "expected 5-minute bars for this session; the regime lookback would be distorted."
+                ),
+                data={"symbol": self.config.regime.benchmark_symbol, "have": bench_have, "expected": bench_expected},
+            )
+            decisions.append(
+                self._missing_bars_decision(
+                    self.config.regime.benchmark_symbol, bench_have, bench_expected, now, is_benchmark=True
+                )
+            )
+            return decisions
+
+        missing_bars: dict[str, tuple[int, int]] = {}
         for sym in symbols:
             # Skip if already open or in flight
             if any(
@@ -2226,9 +2301,25 @@ class StrategyEngine:
             inst_map[sym] = self.broker.get_instrument_info(sym)
             s_candles = self.broker.get_historical(sym, "5minute", hist_from_5m, now)
             stock_candles_map[sym] = s_candles
+            have, expected = self.missing_bar_shortfall(sym, s_candles, session_date, now)
+            if have < expected:
+                missing_bars[sym] = (have, expected)
+                continue
             # Pre-build/cache opening range so late starts (e.g. 09:50 IST) reconstruct immediately
             if sym not in self.opening_ranges or not self.opening_ranges[sym].is_complete:
                 self.opening_ranges[sym] = build_opening_range(sym, s_candles, session_date=session_date)
+
+        if missing_bars:
+            self.journal.log_warning(
+                severity="WARNING",
+                code="MISSING_BARS",
+                message=(
+                    "5-minute bars are missing for "
+                    + ", ".join(f"{s} ({h}/{e})" for s, (h, e) in sorted(missing_bars.items()))
+                    + "; those symbols are skipped rather than evaluated on a distorted window."
+                ),
+                data={s: f"{h}/{e}" for s, (h, e) in missing_bars.items()},
+            )
 
         # 2. Batch-fetch quotes IMMEDIATELY AFTER historical pre-warm so quotes are ultra-fresh (< 0.2s old)
         all_symbols_to_quote = [self.config.regime.benchmark_symbol] + [s for s in symbols if s != self.config.regime.benchmark_symbol]
@@ -2309,6 +2400,11 @@ class StrategyEngine:
                 p.symbol == sym and (p.quantity > 0 or p.phase in (PositionPhase.ENTERING, PositionPhase.OPEN_UNPROTECTED, PositionPhase.EXITING))
                 for p in self.state_machine.positions.values()
             ):
+                continue
+
+            if sym in missing_bars:
+                have, expected = missing_bars[sym]
+                decisions.append(self._missing_bars_decision(sym, have, expected, now))
                 continue
 
             inst = inst_map.get(sym)
