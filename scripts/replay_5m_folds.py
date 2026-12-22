@@ -111,6 +111,7 @@ def main() -> None:
     sessions = sorted(set.intersection(*sess_sets))
     slip = cfg.costs.slippage_per_side_pct / 100.0
     entry_start, entry_cutoff = cfg.schedule.get_time("entry_start"), cfg.schedule.get_time("entry_cutoff")
+    flatten_start = cfg.schedule.get_time("flatten_start")
     fee_lock_t, fee_lock_r = cfg.stops.fee_lock_trigger_r, cfg.stops.fee_lock_profit_r
     ld_t, ld_trig, ld_lock = cfg.stops.late_day_protection_time, cfg.stops.late_day_lock_trigger_r, cfg.stops.late_day_lock_profit_r
     ld_h, ld_m = (int(x) for x in ld_t.split(":"))
@@ -256,9 +257,9 @@ def main() -> None:
                     if (side == Side.BUY and new > pos["stop"]) or (side == Side.SELL and new < pos["stop"]):
                         pos["stop"] = new
                     pos["ld_locked"] = True
-                if btime >= time(14, 55):
+                if btime >= flatten_start:
                     exitp = cl * (1 - slip) if side == Side.BUY else cl * (1 + slip)
-                    close_pos(sym, pos, pos["remaining"], exitp, "EOD_FLATTEN_1455", bar_end, abs(exitp - cl) * pos["remaining"])
+                    close_pos(sym, pos, pos["remaining"], exitp, f"EOD_FLATTEN_{flatten_start.strftime('%H%M')}", bar_end, abs(exitp - cl) * pos["remaining"])
 
             # daily loss halt
             unreal = 0.0
