@@ -34,7 +34,7 @@ structural candidates described in the document.
 from __future__ import annotations
 import argparse, bisect, json, math, sys
 from collections import Counter, defaultdict
-from datetime import date, time
+from datetime import date, time, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -276,7 +276,11 @@ def main() -> None:
             bend = bisect.bisect_right(bench_list, cur)
             if bend <= 0:
                 continue
-            bench = candles["NSEI"][max(0, bend - 100):bend]
+            # Live fetches 25 days of benchmark bars and passes all of them
+            # (engine.py: hist_from_5m = now - timedelta(days=25)); a fixed 100-bar slice gives
+            # the regime a ~1.5-day EMA-50 instead of a 25-day one and is far too permissive.
+            bench_from = bisect.bisect_left(bench_list, cur - timedelta(days=25))
+            bench = candles["NSEI"][max(0, bench_from):bend]
             reg = evaluate_market_regime(bench, cfg.regime)
             if reg.regime == MarketRegime.NEUTRAL:
                 regime_neutral_bars += 1
