@@ -226,3 +226,15 @@ sudo docker compose restart
 # Stop the engine
 sudo docker compose down
 ```
+
+**Never rebuild or restart between 09:15 and 15:35 IST on a trading day.** `docker compose
+build` plus `up -d` takes the container down for a minute or more: no stop management while it
+is down, and if it lands near the close, no flatten at all. On 2026-12-22 a rebuild at 14:39
+took the engine out mid-session and it stayed 502 through the flatten window.
+
+`deploy_cloud.sh` now refuses to run in that window (`scripts/market_hours_guard.sh`). If a
+restart is genuinely unavoidable mid-session, say so explicitly:
+
+```bash
+APEX3_FORCE_DEPLOY=1 bash deploy_cloud.sh    # overrides the guard, warns loudly
+```
