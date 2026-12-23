@@ -9,6 +9,11 @@ gates -> sizing -> 2R target / fee lock / late-day lock / 14:55 flatten. Fills a
 signal on a completed bar fills at the NEXT bar's open, with costs.slippage_per_side_pct adverse
 slippage on both legs, and charges computed from the actual turnover of every order.
 
+The gates are fed the same history live feeds them: 25 days of 5-minute bars (`--history-days`).
+Feeding them today's bars only is not the production path - relative strength returns 0.0 below 20
+bars and the ADR gate falls back to the 2.5% floor, so entries start late and the exhaustion gate
+silently loosens. See docs/evidence-floor.md.
+
 Data layout matches scripts/export_5m_data.py: one CSV per symbol in data/5m with
 Datetime,Open,High,Low,Close,Volume and IST timestamps, plus NSEI.csv for the benchmark.
 
@@ -84,6 +89,8 @@ def main() -> None:
     ap.add_argument("--diagnostics", action="store_true")
     ap.add_argument("--start-idx", type=int, default=0)
     ap.add_argument("--rank", default="rs", choices=["rs","volume"])
+    ap.add_argument("--history-days", type=int, default=25,
+                    help="days of 5-minute history fed to evaluate_signal; live uses 25 (engine.py hist_from_5m)")
     ap.add_argument("--nifty-vwap", action="store_true")
     ap.add_argument("--end-idx", type=int, default=10**6)
     args = ap.parse_args()
@@ -301,9 +308,9 @@ def main() -> None:
                 if len(today) < 4:
                     continue
                 se = bisect.bisect_right(dtnp[sym], cur)
-                sc = candles[sym][max(0, se - 60):se]
-                sp = day_span[sym][sd]
-                tc = candles[sym][sp[0]:sp[0] + te + 1]
+                h0 = bisect.bisect_left(dtnp[sym], cur - pd.Timedelta(days=args.history_days))
+                sc = candles[sym][h0:se]
+                tc = candles[sym][h0:se]
                 inst = InstrumentInfo(symbol=sym, upper_circuit=float(today.iloc[0]["Open"]) * 1.10,
                                       lower_circuit=float(today.iloc[0]["Open"]) * 0.90, tick_size=0.05)
                 cp = float(sb["Close"])
