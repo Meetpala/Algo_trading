@@ -152,3 +152,19 @@ Before declaring changes complete on `@apex3/` or `@backtest_3months.py`:
    (`strategy_oos_report.json`, `backtest_summary.json`, the `*_audit.json` family) were produced with a
    **Rs. 15,000 base and 0.25% risk**, which is not the current configuration. Quote them only with that
    caveat, and re-run the script before claiming a fresh number.
+
+---
+
+## 6. Core Logic Change Gate: Beat 1-Year FD Benchmark
+
+* **No core trading logic change without beating the 1-year FD return.**
+  * Before modifying any core signal, regime, stop/target, sizing, or entry/exit parameter in
+    `apex3/config.yaml` or `apex3/strategy/`, run the execution-realistic 1-year replay (`backtest_1year.py` /
+    `run_fast_backtest` with exact Zerodha + statutory charges, spread, and slippage) on the active
+    configuration.
+  * **Hard acceptance threshold**: the proposed change **must** deliver **net realized 1-year ROI strictly
+    greater than a standard 1-year Indian Bank Fixed Deposit (~7.0% p.a.)** AND beat (or improve
+    risk-adjusted return/drawdown over) the current baseline without inflating drawdown or friction
+    above the 18% / 26% caps.
+  * If a proposed tweak fails to beat 1-year FD returns net of all charges, **reject the change and
+    keep the existing core logic**.

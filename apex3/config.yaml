@@ -1,5 +1,11 @@
 
 # apex3/config.yaml — Single Source of Truth for APEX-3 High-Profit Configuration
+#
+# CORE CHANGE GATE (PERMANENT RULE):
+#   Do NOT modify core trading logic (signal_gates, regime_filter, stops_and_targets,
+#   entry, or session_schedule cutoffs) unless execution-realistic 1-year backtest ROI
+#   (net of all Zerodha + statutory charges) strictly beats a 1-year Bank FD (~7.0% p.a.)
+#   and improves upon or preserves the current baseline risk-adjusted return.
 
 # --- Operating Mode ---
 mode: "paper"  # "paper" or "live" — can also be overridden with CLI: --mode live
