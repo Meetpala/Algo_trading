@@ -761,7 +761,7 @@ def load_config(config_path: Optional[str] = None) -> AppConfig:
             port=int(dashboard_raw.get("port", 5000)),
             refresh_interval_sec=int(dashboard_raw.get("refresh_interval_sec", 2)),
             auth_required=bool(dashboard_raw.get("auth_required", False)),
-            api_token=str(dashboard_raw.get("api_token", "")),
+            api_token=str(dashboard_raw.get("api_token") or os.environ.get("DASHBOARD_API_TOKEN", "")).strip(),
         ),
         secrets=_load_secrets(),
         raw_dict=raw,
