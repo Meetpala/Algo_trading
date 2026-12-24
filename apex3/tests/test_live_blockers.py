@@ -1379,10 +1379,13 @@ def test_calendar_freshness_validation():
     is_valid, msg = sched.validate_calendar_freshness(2026)
     assert is_valid is True
 
-    # 2027 calendar is unconfigured and must fail
     is_valid_2027, msg_2027 = sched.validate_calendar_freshness(2027)
-    assert is_valid_2027 is False
-    assert "No exchange holidays configured for year 2027" in msg_2027
+    assert is_valid_2027 is True
+
+    # 2028 calendar is unconfigured and must fail
+    is_valid_2028, msg_2028 = sched.validate_calendar_freshness(2028)
+    assert is_valid_2028 is False
+    assert "No exchange holidays configured for year 2028" in msg_2028
 
 
 def test_audit_startup_state_cancels_orphaned_unfilled_entry():

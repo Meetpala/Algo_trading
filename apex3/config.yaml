@@ -166,8 +166,23 @@ schedule:
     - "2026-11-24"  # Prakash Gurpurb Sri Guru Nanak Dev
     - "2026-12-25"  # Christmas
 
+  holidays_2027:
+    - "2027-01-26"  # Republic Day
+    - "2027-03-10"  # Id-Ul-Fitr (Ramadan Eid)
+    - "2027-03-22"  # Holi
+    - "2027-03-26"  # Good Friday
+    - "2027-04-14"  # Dr. Baba Saheb Ambedkar Jayanti
+    - "2027-04-15"  # Shri Ram Navami
+    - "2027-04-19"  # Shri Mahavir Jayanti
+    - "2027-05-17"  # Bakri Id
+    - "2027-06-16"  # Muharram
+    - "2027-10-29"  # Diwali Laxmi Pujan (Muhurat Trading)
+
   special_sessions_2026:
     "2026-11-08": "Muhurat Trading"
+
+  special_sessions_2027:
+    "2027-10-29": "Muhurat Trading"
 
 dashboard:
   host: "127.0.0.1"

@@ -463,8 +463,11 @@ def test_aud01_configured_holidays_exclude_open_nse_equity_trading_days():
     """Verify the 4 open NSE trading days (Feb 19, Mar 19, Apr 1, Aug 26) are not configured as holidays."""
     cfg = load_config()
     holidays = set(cfg.schedule.holidays)
-    assert len(holidays) == 16
-    assert "2026-01-15" in holidays
+    holidays_2026 = {d for d in holidays if d.startswith("2026-")}
+    holidays_2027 = {d for d in holidays if d.startswith("2027-")}
+    assert len(holidays_2026) == 16
+    assert len(holidays_2027) == 10
+    assert "2026-01-15" in holidays_2026
     for open_trading_day in ("2026-02-19", "2026-03-19", "2026-04-01", "2026-08-26"):
         assert open_trading_day not in holidays
 
