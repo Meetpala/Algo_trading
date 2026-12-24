@@ -168,9 +168,30 @@ class StrategyEngine:
         self.latest_clock_status: Optional[ClockStatus] = None
         self._last_clock_signature: Optional[tuple] = None
         self._late_start_catchup_done: set[str] = set()
+        # A halt earned earlier today survives a restart: restarting is not a way back into the market.
+        self.restore_daily_halt()
         # Symbols a corporate action has taken out of play for this session (split or bonus).
         self._corporate_action_blocked: set[str] = set()
         self._corporate_action_checked_date: Optional[date] = None
+
+    def restore_daily_halt(self, now: Optional[datetime] = None) -> bool:
+        """Re-arm a halt earned earlier this session. A previous day's halt never carries over."""
+        session_date = self._ensure_ist(now or datetime.now(IST)).date()
+        try:
+            reason = self.journal.get_daily_halt(session_date)
+        except Exception as exc:
+            logger.warning("Could not read today's halt state from the journal: %s", exc)
+            return False
+        if not isinstance(reason, str) or not reason:
+            # Only a real recorded reason re-arms the lock; a mocked or empty journal must not.
+            return False
+        self._daily_loss_halt_date = session_date
+        self.is_paused = True
+        self.pause_reason = reason
+        logger.critical(
+            "Restored the daily halt earned earlier in this session (%s). A restart does not clear it.", reason
+        )
+        return True
 
     def _ensure_ist(self, dt: datetime) -> datetime:
         """Normalize any naive or aware datetime to Asia/Kolkata (IST)."""
@@ -2110,6 +2131,7 @@ class StrategyEngine:
             self._daily_loss_halt_date = session_date
             self.is_paused = True
             self.pause_reason = "DAILY_PNL_ACCOUNTING_FAILED"
+            self.journal.record_daily_halt(session_date, self.pause_reason)
             self.journal.log_warning(
                 severity="CRITICAL",
                 code="DAILY_PNL_ACCOUNTING_FAILED",
@@ -2128,6 +2150,7 @@ class StrategyEngine:
             self._daily_loss_halt_date = session_date
             self.is_paused = True
             self.pause_reason = "DAILY_LOSS_LIMIT_BREACHED"
+            self.journal.record_daily_halt(session_date, self.pause_reason)
             has_open = any(
                 p.quantity > 0 or p.phase in (PositionPhase.ENTERING, PositionPhase.OPEN_UNPROTECTED, PositionPhase.EXITING)
                 for p in self.state_machine.positions.values()

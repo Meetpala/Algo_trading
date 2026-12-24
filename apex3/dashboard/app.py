@@ -107,6 +107,7 @@ def create_app(engine: StrategyEngine, config: AppConfig, journal: Journal) -> F
     )
 
     _runtime_token = secrets.token_hex(16)
+    _app_started_at = datetime.now(IST)
 
     app.secret_key = (
         os.environ.get("FLASK_SECRET_KEY")
@@ -164,6 +165,17 @@ def create_app(engine: StrategyEngine, config: AppConfig, journal: Journal) -> F
     _LOGIN_RATE_BLOCK_SEC = 300.0
     _login_hits: dict[str, list[float]] = {}
     _login_blocked_until: dict[str, float] = {}
+
+    # A test order sends a real order to the broker, so two of them must never overlap and a
+    # double-click must not become two orders.
+    _TEST_ORDER_COOLDOWN_SEC = 60.0
+    _test_order_state: dict[str, Any] = {
+        "lock": threading.Lock(),
+        "in_flight": False,
+        "in_flight_since": 0.0,
+        "last_ok_at": 0.0,
+        "last_order_id": None,
+    }
 
     def _client_ip() -> str:
         return request.remote_addr or "unknown"
@@ -498,6 +510,20 @@ def create_app(engine: StrategyEngine, config: AppConfig, journal: Journal) -> F
         return limited
 
     @app.after_request
+    def _clear_test_order_state(response):
+        """Release the test-order in-flight flag and remember a successful placement."""
+        if request.path == "/api/test_order":
+            with _test_order_state["lock"]:
+                _test_order_state["in_flight"] = False
+                if response.status_code == 200:
+                    _test_order_state["last_ok_at"] = time.monotonic()
+                    try:
+                        _test_order_state["last_order_id"] = (response.get_json() or {}).get("order_id")
+                    except Exception:
+                        _test_order_state["last_order_id"] = None
+        return response
+
+    @app.after_request
     def _apply_operator_auth_response(response):
         """Turn a rate-limited rejection into 429 and clear a stale operator cookie."""
         if getattr(g, "drop_operator_cookie", False):
@@ -574,6 +600,12 @@ def create_app(engine: StrategyEngine, config: AppConfig, journal: Journal) -> F
         return jsonify({
             "status": "ready" if can_trade_live else "not_ready",
             "commit": _git_sha(),
+            # How long this process has been up: the only way to tell from outside whether a
+            # container restarted mid-session, or whether a deploy actually took effect.
+            "process": {
+                "started_at_ist": _app_started_at.isoformat(),
+                "uptime_sec": round((now_ist - _app_started_at).total_seconds(), 1),
+            },
             "mode": config.mode.upper(),
             "broker_session_valid": session_valid,
             "is_paused": bool(getattr(engine, "is_paused", False)),
@@ -1059,6 +1091,26 @@ def create_app(engine: StrategyEngine, config: AppConfig, journal: Journal) -> F
         """Places a safe 1-share AMO test order on Zerodha directly from the VM and cancels it immediately."""
         if not _is_authorized():
             return jsonify({"status": "error", "message": "Unauthorized: valid operator token required"}), 401
+        now_m = time.monotonic()
+        with _test_order_state["lock"]:
+            if _test_order_state["in_flight"] and now_m - _test_order_state["in_flight_since"] < 120.0:
+                return jsonify({
+                    "status": "error",
+                    "message": "A test order is already in progress; wait for it to finish.",
+                }), 409
+            last_at = _test_order_state["last_ok_at"]
+            if last_at and (now_m - last_at) < _TEST_ORDER_COOLDOWN_SEC:
+                return jsonify({
+                    "status": "error",
+                    "message": (
+                        "A test order was already placed "
+                        f"{int(now_m - last_at)}s ago (order {_test_order_state['last_order_id']}). "
+                        f"Refusing a second one inside {int(_TEST_ORDER_COOLDOWN_SEC)}s."
+                    ),
+                }), 429
+            _test_order_state["in_flight"] = True
+            _test_order_state["in_flight_since"] = now_m
+
         if os.environ.get("APEX3_ENABLE_TEST_ORDER", "").strip().lower() not in ("1", "true", "yes"):
             # This endpoint sends an order straight to Zerodha, bypassing paper mode, sizing and
             # risk checks. It stays disabled unless the operator switches it on for a connectivity test.
@@ -1152,7 +1204,6 @@ def create_app(engine: StrategyEngine, config: AppConfig, journal: Journal) -> F
                 test_price = 12.60 if symbol == "IDEA" else 100.0
 
         try:
-            import time
             try:
                 order_id = kite.place_order(
                     variety=variety,

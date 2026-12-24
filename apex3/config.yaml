@@ -41,8 +41,8 @@ session_schedule:
   entry_start_time: "09:35"           # Morning Stability Window: requires first post-OR 5m bar to complete
   entry_cutoff_time: "13:00"          # Entry cutoff extended to 13:00 IST (validated with 15m macro regime + 0.85% stop)
   late_day_protection_time: "14:15"   # Time-based fee-lock evaluation
-  square_off_time: "14:55"            # Orderly MIS liquidation before Zerodha 15:15 RMS
-  flat_verification_time: "14:58"     # Verify zero open positions and zero pending SL/Target orders
+  square_off_time: "14:25"            # Orderly MIS liquidation before Zerodha 15:15 RMS (see docs/exit-flatten-time.md)
+  flat_verification_time: "14:28"     # Verify zero open positions and zero pending SL/Target orders
 
 regime_filter:
   benchmark_symbol: "NIFTY 50"
@@ -142,8 +142,8 @@ schedule:
   # with the other, and the signal gate read the copy.
   market_open: "09:15"
   opening_range_end: "09:30"
-  flatten_start: "14:55"
-  flat_target: "14:58"
+  flatten_start: "14:25"
+  flat_target: "14:28"
   market_close: "15:30"
   hard_deadline: "15:00"
   stale_threshold_sec: 15

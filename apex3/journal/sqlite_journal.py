@@ -426,6 +426,25 @@ class Journal:
         return cursor.lastrowid  # type: ignore[return-value]
 
     @_never_raise
+    def record_daily_halt(self, session_date, reason: str) -> int:
+        """Persist the session halt so a restart cannot clear a lock that was earned today."""
+        return self.log_event(
+            event_type="DAILY_HALT_LOCK",
+            data={"session_date": session_date.isoformat(), "reason": reason},
+            explanation=f"Daily halt locked for {session_date.isoformat()}: {reason}",
+        )
+
+    def get_daily_halt(self, session_date):
+        """The reason this session is halted, or None. Only today's lock counts."""
+        for row in self.get_events(event_type="DAILY_HALT_LOCK", limit=50):
+            try:
+                data = json.loads(row.get("data") or "{}")
+            except Exception:
+                continue
+            if data.get("session_date") == session_date.isoformat():
+                return str(data.get("reason") or "DAILY_LOSS_LIMIT_BREACHED")
+        return None
+
     def log_daily_summary(
         self,
         mode: str,

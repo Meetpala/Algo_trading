@@ -102,7 +102,7 @@
                 </div>
                 <div class="input-group">
                     <input type="text" id="input-symbols" placeholder="Custom: e.g. TCS, RELIANCE" />
-                    <button class="btn btn-primary btn-sm" onclick="saveWatchlist()">Update</button>
+                    <button id="btn-watchlist" class="btn btn-primary btn-sm" onclick="saveWatchlist()">Update</button>
                 </div>
                 <p class="text-muted text-sm mt-1">10 Core + 7 Extended Radar Universe active (13:00 cutoff).</p>
             </div>
@@ -197,6 +197,25 @@
         let pollFallbackTimer = null;
 
 
+
+        // Disable a button while its request is in flight, so a double-click cannot send the
+        // same POST twice. The test-order endpoint places a real broker order, and flatten is
+        // not something to fire twice either.
+        async function withBusyButton(btn, busyLabel, work) {
+            if (!btn) return work();
+            if (btn.dataset.busy === "1") return;
+            const original = btn.innerHTML;
+            btn.dataset.busy = "1";
+            btn.disabled = true;
+            if (busyLabel) btn.innerText = busyLabel;
+            try {
+                return await work();
+            } finally {
+                btn.dataset.busy = "";
+                btn.disabled = false;
+                btn.innerHTML = original;
+            }
+        }
 
         function updateStreamingBadge(isLive) {
 
@@ -824,8 +843,7 @@
 
             const btn = document.getElementById('btn-test-order');
 
-            if (btn) btn.innerText = "⏳ Placing on Zerodha...";
-
+            return withBusyButton(btn, "⏳ Placing on Zerodha...", async () => {
             try {
 
                 const res = await fetch('/api/test_order', {
@@ -861,17 +879,16 @@
 
                 alert(`Error executing test order: ${err}`);
 
-            } finally {
-
-                if (btn) btn.innerText = "🧪 Test Order on VM";
-
             }
+            });
 
         }
 
 
 
         async function togglePause() {
+
+            return withBusyButton(document.getElementById('btn-pause'), null, async () => {
 
             await fetch('/api/pause', {
 
@@ -890,11 +907,15 @@
 
             fetchStatus();
 
+            });
+
         }
 
 
 
         async function emergencyFlatten() {
+
+            return withBusyButton(document.getElementById('btn-flatten'), null, async () => {
 
             if (confirm("CONFIRM EMERGENCY FLATTEN: This will cancel all strategy orders and market exit all strategy MIS positions immediately.")) {
 
@@ -919,11 +940,15 @@
 
             }
 
+            });
+
         }
 
 
 
         async function saveWatchlist() {
+
+            return withBusyButton(document.getElementById('btn-watchlist'), null, async () => {
 
             const val = document.getElementById('input-symbols').value;
 
@@ -953,6 +978,8 @@
             document.getElementById('input-symbols').value = '';
 
             fetchStatus();
+
+            });
 
         }
 

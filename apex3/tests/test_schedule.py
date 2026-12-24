@@ -77,3 +77,24 @@ def test_holiday_and_weekend(scheduler):
     t_holiday = datetime(2026, 1, 26, 11, 0, tzinfo=IST)
     assert scheduler.get_session_state(t_holiday) == SessionState.HOLIDAY
     assert not scheduler.is_trading_day(t_holiday.date())
+
+
+def test_shipped_config_flattens_at_1425():
+    """The shipped config must begin the flatten at 14:25 IST.
+
+    A 60-session replay of the radar (14 trades) and a 66-symbol replay (42 trades) both show
+    every flatten time from 14:00 to 14:40 beating the old 14:55 on net P&L, with 14:25
+    winning four of six contiguous folds and no fold losing more than Rs 226. See
+    docs/exit-flatten-time.md for the numbers and the caveat that 42 trades cannot settle it.
+    """
+    from apex3.config import load_config
+
+    cfg = load_config()
+    scheduler = SessionScheduler(cfg.schedule)
+
+    inside_manage_only = datetime(2026, 10, 21, 14, 24, tzinfo=IST)
+    just_flattened = datetime(2026, 10, 21, 14, 26, tzinfo=IST)
+
+    assert scheduler.get_session_state(inside_manage_only) == SessionState.MANAGE_ONLY
+    assert scheduler.get_session_state(just_flattened) == SessionState.FLATTEN
+    assert cfg.schedule.get_time("flat_target") > cfg.schedule.get_time("flatten_start")

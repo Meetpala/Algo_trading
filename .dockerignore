@@ -5,3 +5,16 @@ __pycache__
 *.pyc
 scratch_data
 
+# Secrets and runtime state must never enter the image layer. Compose mounts .env at
+# runtime; without these lines `COPY . /app` bakes the real credentials, the journal
+# and the logs into the image, where `docker save` or a pushed tag exposes them.
+.env
+.env.*
+*.env
+*.env.local
+info.log
+logs/
+apex3_journal.db
+*.db
+*.db-journal
+.pytest_cache

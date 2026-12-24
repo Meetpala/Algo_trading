@@ -39,6 +39,16 @@ if [ "$APEX3_MODE" = "live" ]; then
     done
 fi
 
+# 0. Refuse to restart the engine while it is supposed to be trading.
+#    `docker compose build` + `up -d` takes the container down for a minute or more: no stop
+#    management, and near the close no flatten. This runs before anything else touches the
+#    host, so a badly timed deploy stops here. Override with APEX3_FORCE_DEPLOY=1.
+if ! bash "$APP_DIR/scripts/market_hours_guard.sh"; then
+    echo "ERROR: deploy refused during market hours (09:15-15:35 IST on a weekday)." >&2
+    echo "       Deploy before the open or after 15:35, or re-run with APEX3_FORCE_DEPLOY=1." >&2
+    exit 1
+fi
+
 # 1. Configure system timezone to Asia/Kolkata & enforce NTP synchronization
 echo "[1/6] Configuring system timezone to Asia/Kolkata (IST) & NTP sync..."
 sudo timedatectl set-timezone Asia/Kolkata
